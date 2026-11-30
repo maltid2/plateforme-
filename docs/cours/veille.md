@@ -912,3 +912,10 @@ Pas de nouvel avis de ta liste lu ; pannes non vérifiées ; aucune issue ATLAS.
 
 **Catalogue CISA (KEV) :** version **2026.11.27**, **1808** entrées, **inchangée** depuis le 28 novembre. Pas de nouvel avis de ta liste lu ; pannes non vérifiées ; aucune issue ATLAS. Rappel : vCenter CVE-2026-123890 et Cisco Expressway CVE-2026-76466 (échéance du 23 novembre passée) restent à vérifier si ce n'est pas fait.
 **Livraison :** synthèse de la semaine du 23 au 29 novembre ; bloc d'anglais avec test blanc n°2 (texte rédigé par moi, non officiel).
+
+---
+
+## 2026-11-30 (lundi)
+
+**Catalogue CISA (KEV) :** version **2026.11.27**, **1808** entrées, **inchangée** depuis le 28 novembre. Échéance du 30 novembre (OSGeo GeoServer, Drupal Core) : **hors de ta liste d'éditeurs**, avis non lus. Pas de nouvel avis de ta liste lu ; pannes non vérifiées ; aucune issue ATLAS. Rappel : vCenter CVE-2026-123890 et Cisco Expressway CVE-2026-76466 (échéance du 23 novembre passée).
+**Fiche :** réseau, DHCP (RFC 2131 lue).

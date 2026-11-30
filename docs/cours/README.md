@@ -119,6 +119,7 @@ Statuts : `vu` · `à revoir` · `acquis`. Mis à jour à chaque fiche.
 | Projet : relire un outillage tiers embarqué (compétences, mod et hook `blast-radius`) | 1/5 | 2026-11-27 | vu (fiche rédigée, en attente de lecture) |
 | Poste de travail : session sans contrôleur de domaine, identifiants mis en cache | 2/6 | 2026-11-28 | vu (fiche rédigée, en attente de lecture) |
 | Synthèse de la semaine 23-29 novembre + bloc d'anglais (15 termes, texte à trous SPN, test blanc n°2) | 1/2/3/4/AD/SQL | 2026-11-29 | à revoir (aucune réponse ni copie reçue) |
+| Réseau : DHCP, de la découverte au renouvellement (RFC 2131) | 2 | 2026-11-30 | vu (fiche rédigée, en attente de lecture) |
 
 ## Calibrage
 

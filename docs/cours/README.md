@@ -121,6 +121,7 @@ Statuts : `vu` · `à revoir` · `acquis`. Mis à jour à chaque fiche.
 | Synthèse de la semaine 23-29 novembre + bloc d'anglais (15 termes, texte à trous SPN, test blanc n°2) | 1/2/3/4/AD/SQL | 2026-11-29 | à revoir (aucune réponse ni copie reçue) |
 | Réseau : DHCP, de la découverte au renouvellement (RFC 2131) | 2 | 2026-11-30 | vu (fiche rédigée, en attente de lecture) |
 | Active Directory : d'où vient l'heure du domaine (W32Time, PDC emulator, NTP) | AD | 2026-12-01 | vu (fiche rédigée, en attente de lecture) ; calibrage AD toujours sans réponse |
+| SQL : Index Condition Pushdown, `Using index condition` (MariaDB) | SQL | 2026-12-02 | vu (fiche rédigée, en attente de lecture) ; calibrage SQL toujours sans réponse |
 
 ## Calibrage
 

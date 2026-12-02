@@ -927,3 +927,10 @@ Pas de nouvel avis de ta liste lu ; pannes non vérifiées ; aucune issue ATLAS.
 **Catalogue CISA (KEV) :** version **2026.11.30**, **1810** entrées (+2 depuis 2026.11.27), ajoutées le 2026-11-30 : TYPO3 CMS CVE-2026-125160 (échéance 2026-12-14) ; Rejetto HTTP File Server CVE-2026-61500 (échéance **2026-12-03**). **Aucun éditeur de ta liste ; avis non lus.** Pas de nouvel avis de ta liste lu ; pannes non vérifiées ; aucune issue ATLAS. Rappel : vCenter CVE-2026-123890 et Cisco Expressway CVE-2026-76466 (échéance du 23 novembre passée).
 **Note d'exploitation :** les outils GitHub intégrés ont été retirés ; accès par `gh api` seulement (non utilisé aujourd'hui). La PR #47 reste ouverte.
 **Fiche :** AD, hiérarchie de temps W32Time (Microsoft Learn lu).
+
+---
+
+## 2026-12-02 (mercredi)
+
+**Catalogue CISA (KEV) :** version **2026.11.30**, **1810** entrées, **inchangée** depuis hier. Échéance proche : Rejetto HTTP File Server CVE-2026-61500 (**2026-12-03**), hors de ta liste, avis non lu. Pas de nouvel avis de ta liste lu ; pannes non vérifiées ; aucune issue ATLAS. Rappel : vCenter CVE-2026-123890 et Cisco Expressway CVE-2026-76466 (échéance du 23 novembre passée).
+**Fiche :** SQL, Index Condition Pushdown (documentation MariaDB lue).

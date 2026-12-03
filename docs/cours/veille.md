@@ -934,3 +934,10 @@ Pas de nouvel avis de ta liste lu ; pannes non vérifiées ; aucune issue ATLAS.
 
 **Catalogue CISA (KEV) :** version **2026.11.30**, **1810** entrées, **inchangée** depuis hier. Échéance proche : Rejetto HTTP File Server CVE-2026-61500 (**2026-12-03**), hors de ta liste, avis non lu. Pas de nouvel avis de ta liste lu ; pannes non vérifiées ; aucune issue ATLAS. Rappel : vCenter CVE-2026-123890 et Cisco Expressway CVE-2026-76466 (échéance du 23 novembre passée).
 **Fiche :** SQL, Index Condition Pushdown (documentation MariaDB lue).
+
+---
+
+## 2026-12-03 (jeudi)
+
+**Catalogue CISA (KEV) :** version **2026.11.30**, **1810** entrées, **inchangée** depuis le 1ᵉʳ décembre. Aucune entrée d'un éditeur de ta liste ajoutée depuis le 20 novembre (vCenter, Expressway) : dernières échéances de ta liste toutes **passées** (Check Point 16/11, SonicWall 20/11, Synology 21/11, vCenter et Expressway 23/11, Outlook, BroadWorks et Chromium 24/11). **Aucun avis marquant nouveau cette semaine** pour tes éditeurs ; pages d'avis Ivanti et CISA (BOD 26-04) **illisibles** aujourd'hui. Une recherche web n'a renvoyé que des éléments plus anciens (non repris). Pannes non vérifiées ; aucune issue ATLAS.
+**Fiche :** sécurité de l'infrastructure, lire une entrée du catalogue KEV (champs, échéances, limites). Chiffres cités calculés par moi sur le flux lu aujourd'hui.

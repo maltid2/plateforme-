@@ -941,3 +941,11 @@ Pas de nouvel avis de ta liste lu ; pannes non vérifiées ; aucune issue ATLAS.
 
 **Catalogue CISA (KEV) :** version **2026.11.30**, **1810** entrées, **inchangée** depuis le 1ᵉʳ décembre. Aucune entrée d'un éditeur de ta liste ajoutée depuis le 20 novembre (vCenter, Expressway) : dernières échéances de ta liste toutes **passées** (Check Point 16/11, SonicWall 20/11, Synology 21/11, vCenter et Expressway 23/11, Outlook, BroadWorks et Chromium 24/11). **Aucun avis marquant nouveau cette semaine** pour tes éditeurs ; pages d'avis Ivanti et CISA (BOD 26-04) **illisibles** aujourd'hui. Une recherche web n'a renvoyé que des éléments plus anciens (non repris). Pannes non vérifiées ; aucune issue ATLAS.
 **Fiche :** sécurité de l'infrastructure, lire une entrée du catalogue KEV (champs, échéances, limites). Chiffres cités calculés par moi sur le flux lu aujourd'hui.
+
+---
+
+## 2026-12-04 (vendredi)
+
+**Catalogue CISA (KEV) :** version **2026.12.03**, **1811** entrées (+1 depuis 2026.11.30) : Acronis Backup (plugin cPanel/WHM et extension Plesk) CVE-2026-87887, ajouté le 2026-12-03, échéance **2026-12-17** ; **Acronis n'est pas dans ta liste d'éditeurs** ; avis non lu. Pas de nouvel avis de ta liste lu ; pannes non vérifiées ; aucune issue ATLAS. Rappel : vCenter CVE-2026-123890 et Cisco Expressway CVE-2026-76466 (échéance du 23 novembre passée).
+**Pile de production :** aucun commit d'agent sur `main` depuis le 27 novembre (seulement le robot d'audit). PR ouvertes : #47 (cette série) et **#54** (ATLAS, Next 16.4.6, ouverte le 17 novembre) : **redondante** avec `f5295a7` sur `main` ; la fusion à blanc ne change rien. À toi de décider de la fermer.
+**Fiche :** projet, prouver qu'une PR est redondante (merge-base, fusion à blanc).

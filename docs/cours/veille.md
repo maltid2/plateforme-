@@ -949,3 +949,13 @@ Pas de nouvel avis de ta liste lu ; pannes non vérifiées ; aucune issue ATLAS.
 **Catalogue CISA (KEV) :** version **2026.12.03**, **1811** entrées (+1 depuis 2026.11.30) : Acronis Backup (plugin cPanel/WHM et extension Plesk) CVE-2026-87887, ajouté le 2026-12-03, échéance **2026-12-17** ; **Acronis n'est pas dans ta liste d'éditeurs** ; avis non lu. Pas de nouvel avis de ta liste lu ; pannes non vérifiées ; aucune issue ATLAS. Rappel : vCenter CVE-2026-123890 et Cisco Expressway CVE-2026-76466 (échéance du 23 novembre passée).
 **Pile de production :** aucun commit d'agent sur `main` depuis le 27 novembre (seulement le robot d'audit). PR ouvertes : #47 (cette série) et **#54** (ATLAS, Next 16.4.6, ouverte le 17 novembre) : **redondante** avec `f5295a7` sur `main` ; la fusion à blanc ne change rien. À toi de décider de la fermer.
 **Fiche :** projet, prouver qu'une PR est redondante (merge-base, fusion à blanc).
+
+---
+
+## 2026-12-05 (samedi)
+
+**Catalogue CISA (KEV) :** version **2026.12.04**, **1814** entrées (+3 depuis 2026.12.03), ajoutées le 2026-12-04, échéance **2026-12-07** :
+- **Microsoft Azure API Management (APIM), CVE-2026-139934** (NVD : **CVSS 9,8** `AV:N/AC:L/PR:N/UI:N`, source Microsoft ; statut *Analyzed*) : autorisation incorrecte : un attaquant distant non authentifié peut envoyer des requêtes spécialement construites à des instances **APIM « Classic »** et effectuer des **opérations d'administration non autorisées, y compris la gestion de secrets** ; le champ `notes` du flux demande aussi de **faire tourner les identifiants et secrets concernés** et d'examiner les activités inattendues sur les systèmes auxquels ils donnent accès ; `forensicTriage: Yes`. **Avis éditeur (MSRC) non lu** (liens fournis par NVD) : ni versions ni correctifs. **Éditeur Microsoft dans ta liste, mais produit cloud hors de ta liste (Windows Server, AD, Exchange, SQL Server, Entra)** : à vérifier **si** ton organisation utilise Azure API Management (niveau « Classic »).
+- Ping Identity PingIDM CVE-2026-80325 et CVE-2026-80326 : éditeur hors liste, avis non lus.
+Pannes non vérifiées ; aucune issue ATLAS. Rappel : vCenter CVE-2026-123890 et Cisco Expressway CVE-2026-76466 (échéance du 23 novembre passée).
+**Fiche :** poste de travail, d'où vient la mise à jour et quel journal lire (Microsoft Learn lu).

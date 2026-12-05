@@ -124,6 +124,7 @@ Statuts : `vu` · `à revoir` · `acquis`. Mis à jour à chaque fiche.
 | SQL : Index Condition Pushdown, `Using index condition` (MariaDB) | SQL | 2026-12-02 | vu (fiche rédigée, en attente de lecture) ; calibrage SQL toujours sans réponse |
 | Sécurité infra : lire une entrée du catalogue KEV (champs, échéances, limites) | 4 | 2026-12-03 | vu (fiche rédigée, en attente de lecture) |
 | Projet : une PR ouverte déjà dans `main` (merge-base, fusion à blanc, PR #54) | 1/5 | 2026-12-04 | vu (fiche rédigée, en attente de lecture) |
+| Poste de travail : poste pas à jour, source des mises à jour et journaux (WSUS, ETL, CBS) | 2/6 | 2026-12-05 | vu (fiche rédigée, en attente de lecture) |
 
 ## Calibrage
 

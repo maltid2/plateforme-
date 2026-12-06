@@ -959,3 +959,10 @@ Pas de nouvel avis de ta liste lu ; pannes non vérifiées ; aucune issue ATLAS.
 - Ping Identity PingIDM CVE-2026-80325 et CVE-2026-80326 : éditeur hors liste, avis non lus.
 Pannes non vérifiées ; aucune issue ATLAS. Rappel : vCenter CVE-2026-123890 et Cisco Expressway CVE-2026-76466 (échéance du 23 novembre passée).
 **Fiche :** poste de travail, d'où vient la mise à jour et quel journal lire (Microsoft Learn lu).
+
+---
+
+## 2026-12-06 (dimanche)
+
+**Catalogue CISA (KEV) :** version **2026.12.04**, **1814** entrées, **inchangée** depuis le 5 décembre. Rappel (déjà consigné) : **Microsoft Azure API Management « Classic » CVE-2026-139934**, échéance CISA **demain 2026-12-07** ; avis Microsoft non lu. Pas de nouvel avis de ta liste lu ; pannes non vérifiées ; aucune issue ATLAS. Rappel : vCenter CVE-2026-123890 et Cisco Expressway CVE-2026-76466 (échéance du 23 novembre passée).
+**Livraison :** synthèse de la semaine du 30 novembre au 6 décembre, bloc d'anglais (15 termes, texte à trous MariaDB).

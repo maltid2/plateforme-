@@ -966,3 +966,11 @@ Pannes non vérifiées ; aucune issue ATLAS. Rappel : vCenter CVE-2026-123890 et
 
 **Catalogue CISA (KEV) :** version **2026.12.04**, **1814** entrées, **inchangée** depuis le 5 décembre. Rappel (déjà consigné) : **Microsoft Azure API Management « Classic » CVE-2026-139934**, échéance CISA **demain 2026-12-07** ; avis Microsoft non lu. Pas de nouvel avis de ta liste lu ; pannes non vérifiées ; aucune issue ATLAS. Rappel : vCenter CVE-2026-123890 et Cisco Expressway CVE-2026-76466 (échéance du 23 novembre passée).
 **Livraison :** synthèse de la semaine du 30 novembre au 6 décembre, bloc d'anglais (15 termes, texte à trous MariaDB).
+
+---
+
+## 2026-12-07 (lundi)
+
+**Catalogue CISA (KEV) :** version **2026.12.04**, **1814** entrées, **inchangée**. **Échéance aujourd'hui (2026-12-07) :** **Microsoft Azure API Management « Classic » CVE-2026-139934** (voir entrée du 5 décembre ; avis MSRC non lu). Pas de nouvel avis de ta liste lu ; pannes non vérifiées ; aucune issue ATLAS. Rappel : vCenter CVE-2026-123890 et Cisco Expressway CVE-2026-76466 (échéance du 23 novembre passée). **Demain 8 décembre : Patch Tuesday** (2ᵉ mardi).
+**Point mensuel « Métier » (premier lundi) :** **non fait aujourd'hui** (aucune source lisible nouvelle consultée) ; reporté à une prochaine occasion si une source lisible apparaît.
+**Fiche :** réseau, 802.1X (RFC 3748 et 3580 lues ; norme IEEE non lue).

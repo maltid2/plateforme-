@@ -127,6 +127,7 @@ Statuts : `vu` · `à revoir` · `acquis`. Mis à jour à chaque fiche.
 | Poste de travail : poste pas à jour, source des mises à jour et journaux (WSUS, ETL, CBS) | 2/6 | 2026-12-05 | vu (fiche rédigée, en attente de lecture) |
 | Synthèse de la semaine 30 nov.-6 déc. + bloc d'anglais (15 termes, texte à trous MariaDB) | 1/2/3/4/AD/SQL | 2026-12-06 | à revoir (aucune réponse ni copie reçue) |
 | Réseau : 802.1X, qui parle à qui (authentificateur, supplicant, RADIUS, VLAN) | 2 | 2026-12-07 | vu (fiche rédigée, en attente de lecture) |
+| Windows Server : Patch Tuesday, lire la publication MSRC (CVRF) et l'alerte Exchange CVE-2026-145693 | AD | 2026-12-08 | vu (fiche rédigée, en attente de lecture) ; calibrage AD toujours sans réponse |
 
 ## Calibrage
 

@@ -974,3 +974,20 @@ Pannes non vérifiées ; aucune issue ATLAS. Rappel : vCenter CVE-2026-123890 et
 **Catalogue CISA (KEV) :** version **2026.12.04**, **1814** entrées, **inchangée**. **Échéance aujourd'hui (2026-12-07) :** **Microsoft Azure API Management « Classic » CVE-2026-139934** (voir entrée du 5 décembre ; avis MSRC non lu). Pas de nouvel avis de ta liste lu ; pannes non vérifiées ; aucune issue ATLAS. Rappel : vCenter CVE-2026-123890 et Cisco Expressway CVE-2026-76466 (échéance du 23 novembre passée). **Demain 8 décembre : Patch Tuesday** (2ᵉ mardi).
 **Point mensuel « Métier » (premier lundi) :** **non fait aujourd'hui** (aucune source lisible nouvelle consultée) ; reporté à une prochaine occasion si une source lisible apparaît.
 **Fiche :** réseau, 802.1X (RFC 3748 et 3580 lues ; norme IEEE non lue).
+
+---
+
+## 2026-12-08 (mardi, Patch Tuesday)
+
+### 1. Microsoft Exchange Server (SE) — CVE-2026-145693 : EXPLOITÉE, éditeur de ta liste (tête de veille)
+- **Sources lues le 2026-12-08 :** KEV (ajout 2026-12-07, **échéance 2026-12-10**, `forensicTriage: Yes`) ; NVD (**CVSS 9,3**, `AV:N/AC:L/PR:N/UI:R/S:C`, source Microsoft) ; fichier CVRF MSRC `2026-Dec` (« Exploited:Yes », « Exploitation Detected », sévérité Critical) ; blog Exchange du 6 décembre (mis à jour le 7) https://techcommunity.microsoft.com/blog/exchange/addressing-the-exchange-server-december-2026-vulnerability-cve-2026-145693/4579588.
+- **Faille :** XSS dans OWA ; courriel construit ; JavaScript dans la session de l'utilisateur, lecture ou envoi de courrier à son nom. **Affecté :** **Exchange Server SE (tout niveau)** ; **Exchange Online non touché** ; **2016 et 2019 hors support = définitivement vulnérables** (Microsoft). **Correctif définitif : non publié.**
+- **Mitigation (même que CVE-2026-42897, mai 2026) :** EM Service (automatique pour SE à jour de juin 2026 ou plus récent) ; ou EOMT (`-CVE "CVE-2026-145693"`). **Ne protège pas** si OWA est utilisé avec Internet Explorer / mode IE d'Edge. Effets de bord annoncés : impression du calendrier OWA, images en ligne, sonde `OWACalendar.Proxy`, calendriers publiés (erreur 500).
+- **Ce que tu vérifies chez toi :** si tu as Exchange SE : niveau de mise à jour, EM Service actif, mitigation appliquée (Health Checker / `Viewing Applied Mitigations`), **OWA exposé à Internet ?**, navigateurs utilisés. Je ne connais pas d'indicateur de compromission de l'éditeur : je n'en invente pas.
+
+### 2. Rappel : Azure API Management « Classic » CVE-2026-139934
+Exploitée ; échéance CISA du 2026-12-07 **passée**. Fichier CVRF : **aucune remédiation listée** dans le document de décembre pour cette entrée ; notes du flux CISA : faire tourner identifiants et secrets. Avis MSRC détaillé non lu.
+
+**Patch Tuesday (fichier CVRF `2026-Dec`, « December 2026 Early Security Updates ») :** 498 vulnérabilités ; **2** marquées `Exploited:Yes` (les deux ci-dessus). Je n'ai pas trié les entrées concernant Windows Server, Active Directory ou les contrôleurs de domaine.
+**Catalogue CISA (KEV) :** version **2026.12.07**, **1815** entrées (+1 depuis 2026.12.04 : Exchange). Pannes non vérifiées ; **issue ATLAS :** aucune (pas la pile de production). Rappel : vCenter CVE-2026-123890 et Cisco Expressway CVE-2026-76466 (échéance du 23 novembre passée).
+**Fiche :** AD / Windows Server, lire la publication Patch Tuesday du MSRC (CVRF) et l'alerte Exchange.

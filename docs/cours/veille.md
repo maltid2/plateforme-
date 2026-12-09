@@ -991,3 +991,9 @@ Exploitée ; échéance CISA du 2026-12-07 **passée**. Fichier CVRF : **aucune 
 **Patch Tuesday (fichier CVRF `2026-Dec`, « December 2026 Early Security Updates ») :** 498 vulnérabilités ; **2** marquées `Exploited:Yes` (les deux ci-dessus). Je n'ai pas trié les entrées concernant Windows Server, Active Directory ou les contrôleurs de domaine.
 **Catalogue CISA (KEV) :** version **2026.12.07**, **1815** entrées (+1 depuis 2026.12.04 : Exchange). Pannes non vérifiées ; **issue ATLAS :** aucune (pas la pile de production). Rappel : vCenter CVE-2026-123890 et Cisco Expressway CVE-2026-76466 (échéance du 23 novembre passée).
 **Fiche :** AD / Windows Server, lire la publication Patch Tuesday du MSRC (CVRF) et l'alerte Exchange.
+
+## 2026-12-09 (mercredi)
+- **Catalogue CISA (KEV) :** version **2026.12.08**, **1815** entrées, **aucune entrée nouvelle** depuis l'ajout d'Exchange (12-07).
+- **Tête de veille inchangée : Exchange Server SE CVE-2026-145693** (XSS OWA, CVSS 9,3, exploitée, **échéance KEV 2026-12-10, demain**). Blog Exchange relu : « Updated Dec 08, 2026, Version 9.0 », **aucun changement de fond** repéré par comparaison avec ma copie du 12-08 ; **pas de correctif permanent**, mitigation EM Service / EOMT. **Ce que tu vérifies chez toi :** si tu as Exchange SE : mitigation appliquée avant demain, OWA exposé à Internet ?, navigateurs (IE/mode IE non protégés).
+- Rappels non revérifiés aujourd'hui : vCenter CVE-2026-123890, Cisco Expressway CVE-2026-76466, Azure APIM « Classic » CVE-2026-139934. Pannes non vérifiées. **Issue ATLAS :** aucune (pile de production non concernée).
+- **Fiche :** SQL, index couvrant et `Using index`.

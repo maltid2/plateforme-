@@ -1,7 +1,7 @@
 {
  "_comment": "Fichier GÉNÉRÉ automatiquement — ne pas éditer à la main. Source : enthec/webappanalyzer (GPL-3.0). Fusionné au runtime avec data/fingerprints.json (base curée prioritaire). Régénéré par scripts/update-fingerprints.js.",
  "_source": "enthec/webappanalyzer",
- "_generatedAt": "2026-12-08",
+ "_generatedAt": "2026-12-09",
  "technologies": [
   {
    "name": "Adminer",
@@ -1275,6 +1275,15 @@
    ]
   },
   {
+   "name": "Keycloak",
+   "cpe": "cpe:2.3:a:redhat:keycloak",
+   "category": "Authentication",
+   "cookies": [
+    "KC_AUTH_SESSION_HASH",
+    "KC_RESTART"
+   ]
+  },
+  {
    "name": "Kibana",
    "cpe": "cpe:2.3:a:elasticsearch:kibana",
    "category": "Search engines",
@@ -1471,6 +1480,14 @@
    "html": [
     "<!-- Rendered with Melis CMS V2",
     "<!-- Rendered with Melis Platform"
+   ]
+  },
+  {
+   "name": "Metabase",
+   "cpe": "cpe:2.3:a:metabase:metabase",
+   "category": "Analytics",
+   "cookies": [
+    "metabase.DEVICE"
    ]
   },
   {

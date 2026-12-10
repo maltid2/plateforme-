@@ -997,3 +997,18 @@ Exploitée ; échéance CISA du 2026-12-07 **passée**. Fichier CVRF : **aucune 
 - **Tête de veille inchangée : Exchange Server SE CVE-2026-145693** (XSS OWA, CVSS 9,3, exploitée, **échéance KEV 2026-12-10, demain**). Blog Exchange relu : « Updated Dec 08, 2026, Version 9.0 », **aucun changement de fond** repéré par comparaison avec ma copie du 12-08 ; **pas de correctif permanent**, mitigation EM Service / EOMT. **Ce que tu vérifies chez toi :** si tu as Exchange SE : mitigation appliquée avant demain, OWA exposé à Internet ?, navigateurs (IE/mode IE non protégés).
 - Rappels non revérifiés aujourd'hui : vCenter CVE-2026-123890, Cisco Expressway CVE-2026-76466, Azure APIM « Classic » CVE-2026-139934. Pannes non vérifiées. **Issue ATLAS :** aucune (pile de production non concernée).
 - **Fiche :** SQL, index couvrant et `Using index`.
+
+## 2026-12-10 (jeudi)
+**Catalogue CISA (KEV) :** version **2026.12.09**, **1821** entrées (+6 le 12-09). Exchange CVE-2026-145693 : échéance KEV **aujourd'hui**. Blog Exchange : non relu (403 ce matin).
+
+### 1. Cisco Secure Email Gateway — CVE-2026-131530 : EXPLOITÉE, éditeur de ta liste (tête de veille)
+- **Sources lues le 2026-12-10 :** avis Cisco `cisco-sa-esa-code-inj-8zUTerfW` (v1.0, 2026-12-09 16:00 GMT) ; KEV (ajout 12-09, **échéance 2026-12-12**, `forensicTriage: Yes`) ; NVD (CVSS v3.1 **6,5**, source Cisco).
+- **Affecté :** Secure Email Gateway physique et virtuel, toute configuration, avec moteur **Anti-Spam < 3.13.3-118**. **Corrigé :** moteur **3.13.3-118+** (mise à jour du moteur). **Pas de contournement.** Secure Email Cloud Gateway : corrigé par Cisco. Non concernés : Secure Email and Web Manager, Secure Web Appliance.
+- **Vecteur :** SMTP, sans authentification, code caché dans certains en-têtes ; commandes **root**. Cisco classe l'impact **Critical** (chaîne de faiblesses) malgré le score 6,5. **Exploitation active** déclarée par Cisco PSIRT (décembre 2026).
+- **Ce que tu vérifies chez toi :** si tu as une Cisco ESA : `antispamstatus ironport` / `multiscan` (version du moteur) ; `grep "System Security" system_logs` sur chaque nœud ; journaux réseau/pare-feu (flux sortants de la passerelle). Détail : fiche du jour.
+
+### 2. Autres ajouts KEV du 12-09 (lus dans le flux CISA ; avis éditeur non lus sauf mention)
+- **Microsoft .NET Framework CVE-2026-142748** (ASP.NET, compilation dynamique, requête HTTP forgée, RCE sans authentification ; NVD CVSS **9,8**, SSVC « exploitation active ») ; échéance 2026-12-12. Versions listées par NVD (3.5, 4.6.2, 4.7 …) ; **correctifs non lus** (page MSRC en JavaScript ; absente du fichier CVRF « Early » de décembre). Si tu as des applications ASP.NET sur Windows Server exposées : à vérifier.
+- **F5 BIG-IP APM CVE-2026-145717** (RCE sans authentification quand APM + profil VDI ; NVD CVSS v4 **9,3** ; versions NVD 17.1.0–17.1.3, 17.5.0–17.5.1, 21.1.0 ; avis F5 K000163963 non lu). F5 ne figure pas dans ta liste : à titre informatif.
+- **Linux kernel CVE-2026-52910** (BPF reuseport, élévation locale, échéance 12-12) ; WhatsApp CVE-2026-23871 ; F5 AI Guardrails CVE-2026-144435 : non analysés.
+**Issue ATLAS :** aucune (pile de production non concernée). **Fiche :** sécurité infra, Cisco ESA.

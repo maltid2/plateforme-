@@ -129,6 +129,7 @@ Statuts : `vu` · `à revoir` · `acquis`. Mis à jour à chaque fiche.
 | Réseau : 802.1X, qui parle à qui (authentificateur, supplicant, RADIUS, VLAN) | 2 | 2026-12-07 | vu (fiche rédigée, en attente de lecture) |
 | Windows Server : Patch Tuesday, lire la publication MSRC (CVRF) et l'alerte Exchange CVE-2026-145693 | AD | 2026-12-08 | vu (fiche rédigée, en attente de lecture) ; calibrage AD toujours sans réponse |
 | SQL : index couvrant et `Using index` | 3 | 2026-12-09 | vu (fiche rédigée, en attente de lecture) ; calibrage SQL toujours sans réponse |
+| Sécurité infra : Cisco Secure Email Gateway CVE-2026-131530, une chaîne de faiblesses jusqu'à root | 4 | 2026-12-10 | vu (fiche rédigée, en attente de lecture) |
 
 ## Calibrage
 

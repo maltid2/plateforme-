@@ -130,6 +130,7 @@ Statuts : `vu` · `à revoir` · `acquis`. Mis à jour à chaque fiche.
 | Windows Server : Patch Tuesday, lire la publication MSRC (CVRF) et l'alerte Exchange CVE-2026-145693 | AD | 2026-12-08 | vu (fiche rédigée, en attente de lecture) ; calibrage AD toujours sans réponse |
 | SQL : index couvrant et `Using index` | 3 | 2026-12-09 | vu (fiche rédigée, en attente de lecture) ; calibrage SQL toujours sans réponse |
 | Sécurité infra : Cisco Secure Email Gateway CVE-2026-131530, une chaîne de faiblesses jusqu'à root | 4 | 2026-12-10 | vu (fiche rédigée, en attente de lecture) |
+| Projet : lire le commit quotidien d'un robot (workflow des signatures, `_generatedAt`, diff vs titre) | 1/5 | 2026-12-11 | vu (fiche rédigée, en attente de lecture) |
 
 ## Calibrage
 

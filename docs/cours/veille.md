@@ -1012,3 +1012,28 @@ Exploitée ; échéance CISA du 2026-12-07 **passée**. Fichier CVRF : **aucune 
 - **F5 BIG-IP APM CVE-2026-145717** (RCE sans authentification quand APM + profil VDI ; NVD CVSS v4 **9,3** ; versions NVD 17.1.0–17.1.3, 17.5.0–17.5.1, 21.1.0 ; avis F5 K000163963 non lu). F5 ne figure pas dans ta liste : à titre informatif.
 - **Linux kernel CVE-2026-52910** (BPF reuseport, élévation locale, échéance 12-12) ; WhatsApp CVE-2026-23871 ; F5 AI Guardrails CVE-2026-144435 : non analysés.
 **Issue ATLAS :** aucune (pile de production non concernée). **Fiche :** sécurité infra, Cisco ESA.
+
+## 2026-12-11 (vendredi)
+**Catalogue CISA (KEV) :** version **2026.12.10**, **1825** entrées (+4 le 12-10). Trois ajouts concernent des éditeurs de ta liste.
+
+### 1. Palo Alto Networks PAN-OS — CVE-2026-0342 : EXPLOITÉE, éditeur de ta liste (tête de veille)
+- **Sources lues le 2026-12-11 :** avis Palo Alto (publié 2026-12-09, mis à jour 2026-12-10) ; KEV (ajout 12-10, **échéance 2026-12-24**, `forensicTriage: No`) ; NVD.
+- **Faille :** vérification de signature (CWE-347) dans l'**authentification SAML** : un non authentifié peut provoquer un **déni de service** (redémarrages répétés, mode maintenance) ou faire émettre des **requêtes non autorisées vers des services internes**. **CVSS v4 8,3** (v3.1 NVD 7,5). Palo Alto : « exploit attempts on unpatched PAN-OS devices without mitigations applied ». **Cloud NGFW non affecté.**
+- **Exposé si :** au moins un profil d'authentification **SAML** configuré **et** utilisé par un service : portail ou passerelle **GlobalProtect**, interface d'administration du pare-feu ou de Panorama, portail captif, règles d'authentification.
+- **Corrigés (PAN-OS) :** 12.2.4-h5 ; 12.1.11-h1 / 12.1.10-h7 / 12.1.7-h16 / 12.1.4-h16 ; 11.2.16-h4 / 11.2.13-h7 / 11.2.10-h20 / 11.2.7-h26 / 11.2.4-h26 ; 11.1.16-h8 / 11.1.13-h19 / 11.1.10-h39 / 11.1.7-h15 / 11.1.6-h43 / 11.1.4-h41 ; 10.2.18-h16 / 10.2.16-h15 / 10.2.13-h30 / 10.2.10-h46 / 10.2.7-h42. **Plusieurs versions annoncées avec « ETA : 12/16 »** : pas encore disponibles à la date de lecture. Prisma Access : fourni avec profils de vulnérabilité ; mise à niveau à la demande.
+- **Contournement officiel :** remplacer SAML par un profil non-SAML sur portails, passerelles, administration, portail captif et politiques d'authentification ; ou, avec abonnement Threat Prevention, activer les Threat ID **510056, 510059, 510060** (liste lue partiellement ; relire l'avis). Restreindre l'accès à l'interface d'administration et au portail captif aux adresses internes de confiance réduit le risque.
+- **Ce que tu vérifies chez toi :** si tu as un PAN-OS : version et correctif disponible pour ta branche ; **un profil SAML est-il utilisé** (GlobalProtect, administration) ? interface d'administration jamais exposée à Internet ; journaux de redémarrages inattendus.
+
+### 2. Fortinet FortiAnalyzer / FortiManager — CVE-2026-147577 : EXPLOITÉE, éditeur de ta liste
+- **Sources lues :** KEV (ajout 12-10, **échéance 2026-12-13**, `forensicTriage: Yes`) ; NVD (CVSS v3.1 **9,8**, source Fortinet). **Avis FortiGuard FG-IR-26-290 non lu** (page bloquée), donc contournement et correctifs officiels non vérifiés.
+- **Faille :** authentification défaillante (CWE-287) ; un non authentifié exécute des commandes d'administration par requêtes HTTP/HTTPS forgées.
+- **Versions listées par NVD :** FortiAnalyzer, FortiManager et leurs versions Cloud **7.6.8** et **8.0.1 à 8.0.2**. NVD indique la borne « avant 8.0.3 » : à confirmer sur l'avis Fortinet.
+- **Ce que tu vérifies chez toi :** si tu as FortiManager ou FortiAnalyzer : version ; interface web **non exposée à Internet** ; consulte l'avis FG-IR-26-290 pour le correctif et les traces.
+
+### 3. Microsoft IIS — CVE-2026-105519 (KEV 12-10, échéance 2026-12-13, `forensicTriage: Yes`)
+- NVD : CVSS v3.1 **8,1** (complexité élevée). CISA : exploitation de l'équivalence de chemins ; **condition : application utilisant l'authentification ASP.NET Forms avec restrictions d'accès par configuration** sur un point protégé. Correctifs MSRC **non lus** (page en JavaScript). Si tu as des applications ASP.NET sur IIS : vérifier ces deux conditions.
+
+### Rappels et informatif
+- **Échéances** : Exchange CVE-2026-145693 (12-10, passée), Cisco ESA CVE-2026-131530, .NET CVE-2026-142748 et F5 APM CVE-2026-145717 (12-12). **TeamCity CVE-2026-136858** (KEV, échéance 12-13, corrigé en 2026.1.7 / 2026.2.3 / 2026.3 selon NVD) : JetBrains hors liste, informatif.
+- **Projet :** `main` ne reçoit que le robot des signatures depuis le 12-03 ; `next ^16.4.6` déjà en place (PR #54 toujours redondante). **Issue ATLAS :** aucune.
+- **Fiche :** projet, lire le commit quotidien d'un robot.

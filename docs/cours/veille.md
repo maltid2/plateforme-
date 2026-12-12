@@ -1037,3 +1037,9 @@ Exploitée ; échéance CISA du 2026-12-07 **passée**. Fichier CVRF : **aucune 
 - **Échéances** : Exchange CVE-2026-145693 (12-10, passée), Cisco ESA CVE-2026-131530, .NET CVE-2026-142748 et F5 APM CVE-2026-145717 (12-12). **TeamCity CVE-2026-136858** (KEV, échéance 12-13, corrigé en 2026.1.7 / 2026.2.3 / 2026.3 selon NVD) : JetBrains hors liste, informatif.
 - **Projet :** `main` ne reçoit que le robot des signatures depuis le 12-03 ; `next ^16.4.6` déjà en place (PR #54 toujours redondante). **Issue ATLAS :** aucune.
 - **Fiche :** projet, lire le commit quotidien d'un robot.
+
+## 2026-12-12 (samedi)
+**Catalogue CISA (KEV) :** version **2026.12.11**, **1826** entrées (+1 le 12-11).
+- **Vite CVE-2026-140097** (KEV 12-11, échéance **2026-12-14**, `forensicTriage: Yes`) : injection via identifiants de modules dans le **serveur de développement** exposé au réseau (NVD : de 4.0.0 jusqu'à 6.4.6, 7.3.8, 8.1.7, 8.2.5 et 8.3.7 non inclus ; CVSS v4 **9,1**) ; lecture de fichiers et exécution de code dans le processus du serveur de développement. Avis GitHub GHSA-p4f5-76q4-ffq7 **non lu** (accès refusé depuis cette session). **Pile du projet :** Vite absent de `sentinelscope/package.json` et de son `package-lock.json`, absent de `package.json` des deux autres applications ; **aucune issue ATLAS**. Si tu as des postes de développement qui lancent Vite exposé au réseau : à vérifier.
+- **Toujours à traiter (voir 12-11) :** Palo Alto PAN-OS CVE-2026-0342 (plusieurs correctifs annoncés « ETA 12/16 » ; contournement : retirer SAML des services) ; Fortinet FortiManager/FortiAnalyzer CVE-2026-147577 (avis FortiGuard FG-IR-26-290 toujours illisible, réponse 500) ; Cisco ESA CVE-2026-131530, .NET CVE-2026-142748, F5 APM CVE-2026-145717 : échéance KEV aujourd'hui.
+- **Fiche :** poste de travail, lecteur réseau absent (portée, filtrage, contexte de la GPO).

@@ -132,6 +132,7 @@ Statuts : `vu` · `à revoir` · `acquis`. Mis à jour à chaque fiche.
 | Sécurité infra : Cisco Secure Email Gateway CVE-2026-131530, une chaîne de faiblesses jusqu'à root | 4 | 2026-12-10 | vu (fiche rédigée, en attente de lecture) |
 | Projet : lire le commit quotidien d'un robot (workflow des signatures, `_generatedAt`, diff vs titre) | 1/5 | 2026-12-11 | vu (fiche rédigée, en attente de lecture) |
 | Poste de travail : lecteur réseau absent, portée, filtrage et contexte de la stratégie de groupe | 2/6 | 2026-12-12 | vu (fiche rédigée, en attente de lecture) ; calibrage AD toujours sans réponse |
+| Synthèse de la semaine 7-13 décembre + bloc d'anglais (15 termes, texte à trous MariaDB index couvrant) | 1/2/3/4/5/6 | 2026-12-13 | vu (fiche rédigée, en attente de lecture) |
 
 ## Calibrage
 

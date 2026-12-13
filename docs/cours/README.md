@@ -1,6 +1,6 @@
 # Cours MINERVE — plan de montée en compétence
 
-Synthèses : [22-25 octobre](2026-10-25-synthese-de-la-semaine.md) · [26 octobre - 1er novembre](2026-11-01-synthese-de-la-semaine.md) · [2-8 novembre](2026-11-08-synthese-de-la-semaine.md) · [9-15 novembre](2026-11-15-synthese-de-la-semaine.md) · [16-22 novembre](2026-11-22-synthese-de-la-semaine.md) · [23-29 novembre](2026-11-29-synthese-de-la-semaine.md) · [30 nov.-6 déc.](2026-12-06-synthese-de-la-semaine.md). · [7-13 décembre](2026-12-13-synthese-de-la-semaine.md)
+Synthèses : [22-25 octobre](2026-10-25-synthese-de-la-semaine.md) · [26 octobre - 1er novembre](2026-11-01-synthese-de-la-semaine.md) · [2-8 novembre](2026-11-08-synthese-de-la-semaine.md) · [9-15 novembre](2026-11-15-synthese-de-la-semaine.md) · [16-22 novembre](2026-11-22-synthese-de-la-semaine.md) · [23-29 novembre](2026-11-29-synthese-de-la-semaine.md) · [30 nov.-6 déc.](2026-12-06-synthese-de-la-semaine.md) · [7-13 décembre](2026-12-13-synthese-de-la-semaine.md).
 
 Analyse de l'examen FEDE (janvier 2025) : [`anglais-examen-fede-cu-b4-analyse.md`](anglais-examen-fede-cu-b4-analyse.md).
 

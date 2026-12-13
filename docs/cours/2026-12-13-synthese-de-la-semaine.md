@@ -30,7 +30,7 @@ Robot : j'ouvre le diff du commit ; si seule la ligne `_generatedAt` change, il 
 
 ## 4. Anglais de la semaine (bloc du dimanche)
 
-Examen B2 écrit le **4 janvier 2027**, dans **trois semaines**. **Aucune copie ni réponse au test blanc n°2 ne m'est parvenue** : sans écrit de ta part, je ne peux ni corriger ni estimer ton niveau. Le test blanc n°3 (conditions réelles) est prévu **demain en huit, le 20 décembre**.
+Examen B2 écrit le **4 janvier 2027**, dans **trois semaines**. **Aucune copie ni réponse au test blanc n°2 ne m'est parvenue** : sans écrit de ta part, je ne peux ni corriger ni estimer ton niveau. Le test blanc n°3 (conditions réelles) est prévu **dans une semaine, le 20 décembre**.
 
 ### 4.1 Quinze termes de la semaine
 | English | Français | Exemple court |
@@ -47,7 +47,7 @@ Examen B2 écrit le **4 janvier 2027**, dans **trois semaines**. **Aucune copie 
 | to exploit / exploitation | exploiter / exploitation | "active exploitation" |
 | to patch | corriger (appliquer un correctif) | "patch before the due date" |
 | fixed release | version corrigée | "update to a fixed release" |
-| to supplicate? → *supplicant* | supplicant (client 802.1X) | "the supplicant sends its identity" |
+| supplicant | supplicant (client 802.1X) | "the supplicant sends its identity" |
 | noise | bruit | "commits that are just noise" |
 | to refresh | actualiser | "the policy refreshes periodically" |
 Pièges : *to patch* n'est pas *to fix* (un correctif, pas n'importe quelle réparation) ; *scope* se prononce « skoup » ; *supplicant* ne vient pas de *supply*.

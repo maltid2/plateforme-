@@ -1046,3 +1046,10 @@ Exploitée ; échéance CISA du 2026-12-07 **passée**. Fichier CVRF : **aucune 
 
 ## 2026-12-13 (dimanche)
 **Catalogue CISA (KEV) :** version **2026.12.11**, **1826** entrées, **aucune entrée nouvelle** depuis le 12-11 (flux relu le 12-13). Rien de neuf à consigner côté éditeurs : voir les entrées du 12-10, 12-11 et 12-12 (Cisco ESA CVE-2026-131530, Palo Alto PAN-OS CVE-2026-0342, Fortinet CVE-2026-147577, IIS CVE-2026-105519, Vite CVE-2026-140097). **Rappel :** PAN-OS, plusieurs correctifs annoncés pour le 2026-12-16. **Issue ATLAS :** aucune. **Fiche :** synthèse de la semaine 7-13 décembre.
+
+## 2026-12-14 (lundi)
+**Catalogue CISA (KEV) :** version **2026.12.11**, **1826** entrées, **aucune entrée nouvelle** depuis le 12-11.
+### 1. Palo Alto PAN-OS — CVE-2026-0342 : mise à jour de l'avis (tête de veille)
+- **Avis relu le 2026-12-14** (« Updated 2026-12-14 » ; publié 2026-12-09) : les mentions **« ETA : 12/16 » ont disparu** du tableau des versions. **Toutes les versions corrigées listées sont donc affichées comme disponibles** : 12.2.4-h5 ; 12.1.4-h16, 12.1.7-h16, 12.1.10-h7, 12.1.11-h1 ; 11.2.4-h26, 11.2.7-h26, 11.2.10-h20, 11.2.13-h7, 11.2.16-h4 ; 11.1.4-h41, 11.1.6-h43, 11.1.7-h15, 11.1.10-h39, 11.1.13-h19, 11.1.16-h8 ; 10.2.7-h42, 10.2.10-h46, 10.2.13-h30, 10.2.16-h15, 10.2.18-h16. Exploitation toujours déclarée par l'éditeur (tentatives sur équipements non corrigés, sans mitigation).
+- **Ce que tu vérifies chez toi :** si tu as un PAN-OS avec un profil **SAML** actif (GlobalProtect, administration, portail captif, règles d'authentification) : passe sur la version corrigée de ta branche ; en attendant, contournement officiel (profil non-SAML) ; administration non exposée à Internet.
+- Fortinet FG-IR-26-290 (FortiManager/FortiAnalyzer) : page toujours en erreur 500, correctif officiel non lu. **Échéance KEV Vite : aujourd'hui.** **Issue ATLAS :** aucune. **Fiche :** réseau, ce que fait un routeur d'un paquet.

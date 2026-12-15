@@ -1,6 +1,6 @@
 "use client";
 
-import { Boxes, MapPinned, Route, UserCog } from "lucide-react";
+import { Boxes, MapPinned, UserCog, Zap } from "lucide-react";
 import { Container, Reveal, SectionLabel } from "./ui";
 import Jumeau from "./jumeau/Jumeau";
 
@@ -22,10 +22,10 @@ const POINTS = [
       "Locaux techniques, baies, serveurs, postes et imprimantes. On navigue entre les étages et on ouvre chaque baie.",
   },
   {
-    icon: Route,
-    titre: "Le câblage tel qu'il est",
+    icon: Zap,
+    titre: "Ce qui tombe avec lui",
     corps:
-      "Chaque îlot est rattaché à la baie qui le dessert. Une liaison en défaut se voit sur le plan, pas dans un tableur.",
+      "Chaque équipement sait d'où lui viennent le réseau et le courant. Simulez une panne : la maquette éteint tout ce qui tombe avec, jusqu'à l'étage du dessus.",
   },
   {
     icon: Boxes,
@@ -47,7 +47,8 @@ export default function JumeauSection() {
           <p className="mt-4 text-base leading-relaxed text-muted sm:text-lg">
             Un plan d&apos;inventaire qu&apos;on lit au lieu de le déchiffrer. Un technicien
             relève votre site, et vous repartez avec une maquette navigable où chaque
-            équipement porte ses constats.
+            équipement porte ses constats — et où l&apos;on voit, avant qu&apos;elle arrive,
+            ce que coûterait sa panne.
           </p>
         </Reveal>
 

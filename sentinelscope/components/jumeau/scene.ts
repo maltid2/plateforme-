@@ -12,9 +12,10 @@
  */
 import * as THREE from "three";
 import { SITE, type Borne, type Equipement, type Poste, type Severite } from "./donnees";
+import type { EtatPanne } from "./panne";
 
 export type Fiche = {
-  kind: string; name: string; pos: string;
+  id: string; kind: string; name: string; pos: string;
   kv: [string, string][];
   vulns: { id: string; sev: Severite; score: string; txt: string }[];
 };
@@ -27,6 +28,8 @@ export type Rappels = {
 export type Pilote = {
   allerEtage: (i: number) => void;
   revenirEtage: () => void;
+  /** Éteint la maquette selon une simulation ; null rétablit tout. */
+  appliquerPanne: (etats: Map<string, { etat: EtatPanne }> | null) => void;
   detruire: () => void;
 };
 
@@ -75,17 +78,26 @@ export function demarrer(hote: HTMLElement, cb: Rappels): Pilote {
   const HALO = (w: number, h: number, d: number, c: number) => {
     const m = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.5, side: THREE.BackSide });
     jetables.push(m);
-    return new THREE.Mesh(geo(new THREE.BoxGeometry(w, h, d)), m);
+    const h_ = new THREE.Mesh(geo(new THREE.BoxGeometry(w, h, d)), m);
+    h_.userData.estHalo = true;
+    return h_;
   };
 
   type Cible = THREE.Object3D & {
   userData: {
+    id?: string; coeurId?: string;
     data?: Fiche; halo?: THREE.Mesh; baie?: { nom: string }; haloB?: THREE.Mesh;
     hauteur?: number; brassage?: THREE.Vector3; coeur?: THREE.Vector3; cote?: THREE.Vector3;
   };
 };
   let racine: THREE.Group | null = null;
   let cliquables: Cible[] = [];
+  // Chaque câble sait qui il dessert : il s'éteint quand tout ce qu'il
+  // alimente est coupé (« tous »), ou dès qu'un de ses deux bouts tombe
+  // (« un ») pour un lien entre deux commutateurs.
+  let cables: { m: THREE.Mesh; ids: string[]; regle: "tous" | "un" }[] = [];
+  let etatsPanne: Map<string, { etat: EtatPanne }> | null = null;
+  let pulses: THREE.Mesh[] = [];
   let baieFocus: Cible | null = null;
   let iEtage = 0;
   let vivant = true;
@@ -103,7 +115,7 @@ export function demarrer(hote: HTMLElement, cb: Rappels): Pilote {
 
     // L'onduleur est en bas, le panneau de brassage en haut : c'est l'ordre
     // d'une baie réelle, et il se lit au premier coup d'œil.
-    const prises: { brassage?: THREE.Vector3; coeur?: THREE.Vector3 } = {};
+    const prises: { brassage?: THREE.Vector3; coeur?: THREE.Vector3; coeurId?: string } = {};
     let y = 0.75;
     [...baie.devices].reverse().forEach((d: Equipement) => {
       const h = d.u * U;
@@ -150,14 +162,18 @@ export function demarrer(hote: HTMLElement, cb: Rappels): Pilote {
       // endroit où il n'y a aucun port.
       if (d.kind === "Panneau de brassage" && !prises.brassage)
         prises.brassage = new THREE.Vector3(baie.x + LARG * 0.3, gd.position.y, baie.z + PROF / 2 + 0.12);
-      if (d.kind === "Commutateur" && !prises.coeur)
+      // On parcourt la baie de bas en haut : le dernier commutateur vu est
+      // celui du haut, qui porte les liens montants.
+      if (d.kind === "Commutateur") {
         prises.coeur = new THREE.Vector3(baie.x - LARG * 0.3, gd.position.y, baie.z + PROF / 2 + 0.12);
+        prises.coeurId = d.id;
+      }
 
       const sev = d.vulns.length ? d.vulns[0].sev : null;
       const halo = HALO(LARG + 0.3, h + 0.16, PROF + 0.3, SEV(sev));
       halo.visible = false;
       gd.add(halo);
-      gd.userData = { data: { kind: d.kind, name: d.name, pos: d.pos, kv: d.kv, vulns: d.vulns }, halo };
+      gd.userData = { id: d.id, data: { id: d.id, kind: d.kind, name: d.name, pos: d.pos, kv: d.kv, vulns: d.vulns }, halo };
       cliquables.push(gd);
       y += h + 0.1;
     });
@@ -167,7 +183,7 @@ export function demarrer(hote: HTMLElement, cb: Rappels): Pilote {
     haloB.visible = false;
     g.add(haloB);
     (g as Cible).userData = {
-      baie, haloB, hauteur: H,
+      baie, haloB, hauteur: H, coeurId: prises.coeurId,
       // Le chemin de câbles descend par le côté de la baie, comme un
       // passe-fils vertical, pas en travers des faces avant.
       brassage: prises.brassage ?? new THREE.Vector3(baie.x, 3, baie.z + PROF / 2),
@@ -249,7 +265,7 @@ export function demarrer(hote: HTMLElement, cb: Rappels): Pilote {
 
     // Le PoE monte le long du passe-fils puis court sous le plafond.
     const c = baie.userData.cote!, b = baie.userData.brassage!;
-    racine!.add(chemin([
+    racine!.add(cable([bo.id], "tous", [
       V(b.x, b.y, b.z),
       V(c.x, b.y + 0.2, c.z),
       V(c.x, PLAFOND - 0.12, c.z),
@@ -261,7 +277,8 @@ export function demarrer(hote: HTMLElement, cb: Rappels): Pilote {
     const halo = HALO(1.7, 0.5, 1.7, SEV(bo.sev));
     halo.position.y = y; halo.visible = false; g.add(halo);
     g.userData = {
-      data: { kind: "Borne Wi-Fi", name: bo.nom, pos: "plafond · open space", kv: bo.kv, vulns: bo.vulns },
+      id: bo.id,
+      data: { id: bo.id, kind: "Borne Wi-Fi", name: bo.nom, pos: "plafond · open space", kv: bo.kv, vulns: bo.vulns },
       halo,
     };
     cliquables.push(g);
@@ -298,7 +315,8 @@ export function demarrer(hote: HTMLElement, cb: Rappels): Pilote {
     const halo = HALO(3.3, 0.16, 2.2, SEV(p.sev));
     halo.position.y = 0.08; halo.visible = false; g.add(halo);
     g.userData = {
-      data: { kind: impr ? "Imprimante réseau" : "Poste de travail", name: p.nom, pos: "hors baie", kv: p.kv, vulns: p.vulns },
+      id: p.id,
+      data: { id: p.id, kind: impr ? "Imprimante réseau" : "Poste de travail", name: p.nom, pos: "hors baie", kv: p.kv, vulns: p.vulns },
       halo,
     };
     cliquables.push(g);
@@ -316,12 +334,17 @@ export function demarrer(hote: HTMLElement, cb: Rappels): Pilote {
     return new THREE.Mesh(geo(new THREE.TubeGeometry(courbe, points.length * 16, rayon, 6, false)), m);
   }
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  function cable(ids: string[], regle: "tous" | "un", ...args: Parameters<typeof chemin>) {
+    const m = chemin(...args);
+    cables.push({ m, ids, regle });
+    return m;
+  }
 
   // Le capillaire : panneau de brassage → passe-fils → sol → boîtier d'îlot.
-  function depuisBrassage(baie: Cible, vers: THREE.Vector3, couleur: number) {
+  function depuisBrassage(baie: Cible, vers: THREE.Vector3, couleur: number, ids: string[]) {
     const b = baie.userData.brassage!, c = baie.userData.cote!;
     const sortie = V(c.x + 0.35, 0.16, c.z + 0.8);
-    return chemin([
+    return cable(ids, "tous", [
       V(b.x, b.y, b.z),
       V(c.x, b.y - 0.12, c.z),
       V(c.x, 0.5, c.z),
@@ -335,6 +358,8 @@ export function demarrer(hote: HTMLElement, cb: Rappels): Pilote {
   function construireEtage() {
     if (racine) { scene.remove(racine); }
     cliquables = [];
+    cables = [];
+    pulses = [];
     baieFocus = null;
     survol = null;
     cb.surSurvol(null);
@@ -357,10 +382,10 @@ export function demarrer(hote: HTMLElement, cb: Rappels): Pilote {
 
     // Une descente par îlot, pas une par poste : c'est le câblage réel, et ça
     // évite la pelote qu'on obtient en reliant chaque machine à la baie.
-    const ilots = new Map<string, { x: number; z: number; n: number; sev: Severite | null }>();
+    const ilots = new Map<string, { x: number; z: number; n: number; sev: Severite | null; ids: string[] }>();
     et.postes.forEach((p) => {
-      const e = ilots.get(p.ilot) ?? { x: 0, z: 0, n: 0, sev: null };
-      e.x += p.x; e.z += p.z; e.n++;
+      const e = ilots.get(p.ilot) ?? { x: 0, z: 0, n: 0, sev: null, ids: [] };
+      e.x += p.x; e.z += p.z; e.n++; e.ids.push(p.id);
       if (p.sev && (!e.sev || p.sev === "high" || p.sev === "crit")) e.sev = p.sev;
       ilots.set(p.ilot, e);
     });
@@ -369,7 +394,7 @@ export function demarrer(hote: HTMLElement, cb: Rappels): Pilote {
       const ix = e.x / e.n, iz = e.z / e.n;
       const boitier = V(ix, 0.16, iz);
       racine!.add(P(B(0.55, 0.1, 0.55, 0x1b242f), ix, 0.06, iz));
-      racine!.add(depuisBrassage(dep, boitier, e.sev ? C[e.sev] : C.low));
+      racine!.add(depuisBrassage(dep, boitier, e.sev ? C[e.sev] : C.low, e.ids));
     });
     // Du boîtier de sol au poste : le dernier mètre, celui qu'on voit sous
     // les bureaux. Sans lui, les machines ne sont reliées à rien.
@@ -382,7 +407,7 @@ export function demarrer(hote: HTMLElement, cb: Rappels): Pilote {
       // absolues branchait la moitié des postes dans le vide.
       const r = p.rot || 0;
       const tx = p.x + 1.7 * Math.cos(r), tz = p.z - 1.7 * Math.sin(r);
-      racine!.add(chemin([
+      racine!.add(cable([p.id], "tous", [
         V(ix, 0.16, iz),
         V((ix + tx) / 2, 0.16, (iz + tz) / 2),
         V(tx, 0.16, tz + (tz >= iz ? -0.5 : 0.5)),
@@ -392,7 +417,7 @@ export function demarrer(hote: HTMLElement, cb: Rappels): Pilote {
     // Entre baies : un lien de cœur à cœur, pas de flanc à flanc.
     for (let i = 1; i < baies.length; i++) {
       const a = baies[i - 1], b = baies[i];
-      racine.add(chemin([
+      racine.add(cable([a.userData.coeurId, b.userData.coeurId].filter(Boolean) as string[], "un", [
         V(a.userData.coeur!.x, a.userData.coeur!.y, a.userData.coeur!.z),
         V(a.userData.cote!.x, a.userData.coeur!.y - 0.1, a.userData.cote!.z),
         V(a.userData.cote!.x, 0.45, a.userData.cote!.z),
@@ -418,7 +443,61 @@ export function demarrer(hote: HTMLElement, cb: Rappels): Pilote {
       bb: new THREE.Box3().setFromObject(racine),
       cible: new THREE.Vector3(c.x, c.y * 0.78, c.z),
     };
+    peindre();
     vueEtage();
+  }
+
+  /* ---------- panne simulée ---------- */
+  // Un équipement coupé ne disparaît pas : il s'assombrit, ses voyants
+  // s'éteignent, ses câbles virent au gris. On voit le trou dans le réseau,
+  // pas un plateau vidé. La couleur reste réservée à ce qu'il faut regarder :
+  // rouge pour la panne, ambre pour ce qui tourne en mode dégradé.
+  const NUIT = new THREE.Color(C.bg);
+  type Teinte = { c: THREE.Color; ei: number; op: number };
+  // Un câble coupé perd sa couleur entière : à demi teinté, il se lit
+  // encore comme « branché ». Un équipement, lui, garde sa forme assombrie.
+  const GRIS = new THREE.Color(C.off);
+  function teinter(o: THREE.Object3D, eteint: boolean, vers = NUIT, part = 0.62, opacite = 0.3) {
+    o.traverse((x) => {
+      const mesh = x as THREE.Mesh;
+      if (!mesh.isMesh || mesh.userData.estHalo) return;
+      const m = mesh.material as THREE.MeshLambertMaterial;
+      const u = m.userData as Partial<Teinte>;
+      if (!u.c) { u.c = m.color.clone(); u.ei = m.emissiveIntensity ?? 0; u.op = m.opacity; }
+      if (eteint) {
+        m.color.copy(u.c).lerp(vers, part);
+        if (m.emissive) m.emissiveIntensity = 0.03;
+        if (m.transparent) m.opacity = u.op! * opacite;
+      } else {
+        m.color.copy(u.c);
+        if (m.emissive) m.emissiveIntensity = u.ei!;
+        m.opacity = u.op!;
+      }
+    });
+  }
+  const etatDe = (id?: string) => (id && etatsPanne?.get(id)?.etat) || null;
+  const coupe = (id?: string) => { const e = etatDe(id); return e === "panne" || e === "hors-tension" || e === "isole"; };
+  // Le halo d'un équipement en panne ou dégradé reste allumé hors survol.
+  const haloFixe = (c: Cible) => { const e = etatDe(c.userData.id); return e === "panne" || e === "degrade"; };
+
+  function peindre() {
+    pulses = [];
+    cliquables.forEach((g) => {
+      const e = etatDe(g.userData.id);
+      teinter(g, e !== null && e !== "degrade");
+      const h = g.userData.halo;
+      if (!h) return;
+      const m = h.material as THREE.MeshBasicMaterial;
+      if (h.userData.c === undefined) h.userData.c = m.color.getHex();
+      m.color.setHex(e === "panne" ? C.crit : e === "degrade" ? C.med : h.userData.c);
+      m.opacity = 0.5;
+      h.visible = haloFixe(g) || g === survol;
+      if (e === "panne") pulses.push(h);
+    });
+    cables.forEach((k) => {
+      const eteint = k.ids.length > 0 && (k.regle === "tous" ? k.ids.every(coupe) : k.ids.some(coupe));
+      teinter(k.m, eteint, GRIS, 1, 0.5);
+    });
   }
 
   /* ---------- caméra ---------- */
@@ -504,7 +583,7 @@ export function demarrer(hote: HTMLElement, cb: Rappels): Pilote {
   function onMove(ev: PointerEvent) {
     const g = viser(ev);
     if (g !== survol) {
-      if (survol) { const h = survol.userData.halo ?? survol.userData.haloB; if (h) h.visible = false; }
+      if (survol) { const h = survol.userData.halo ?? survol.userData.haloB; if (h) h.visible = haloFixe(survol); }
       survol = g;
       if (survol) {
         const h = survol.userData.halo ?? survol.userData.haloB; if (h) h.visible = true;
@@ -517,7 +596,7 @@ export function demarrer(hote: HTMLElement, cb: Rappels): Pilote {
       : null);
   }
   function onLeave() {
-    if (survol) { const h = survol.userData.halo ?? survol.userData.haloB; if (h) h.visible = false; survol = null; }
+    if (survol) { const h = survol.userData.halo ?? survol.userData.haloB; if (h) h.visible = haloFixe(survol); survol = null; }
     cb.surSurvol(null);
   }
   function onClick(ev: MouseEvent) {
@@ -551,6 +630,10 @@ export function demarrer(hote: HTMLElement, cb: Rappels): Pilote {
     const a = AR();
     cam.left = -Fc * a; cam.right = Fc * a; cam.top = Fc; cam.bottom = -Fc;
     cam.updateProjectionMatrix();
+    if (pulses.length) {
+      const o = 0.32 + 0.4 * (0.5 + 0.5 * Math.sin(performance.now() * 0.006));
+      pulses.forEach((h) => { (h.material as THREE.MeshBasicMaterial).opacity = o; });
+    }
     rnd.render(scene, cam);
   }
 
@@ -560,6 +643,7 @@ export function demarrer(hote: HTMLElement, cb: Rappels): Pilote {
   return {
     allerEtage(i) { if (i === iEtage) return; iEtage = i; construireEtage(); cb.surFiche(null); },
     revenirEtage() { if (racine) { vueEtage(); cb.surFiche(null); } },
+    appliquerPanne(etats) { etatsPanne = etats; if (racine) peindre(); },
     detruire() {
       vivant = false;
       cancelAnimationFrame(brut);

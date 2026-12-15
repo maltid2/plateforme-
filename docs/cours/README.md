@@ -134,6 +134,7 @@ Statuts : `vu` · `à revoir` · `acquis`. Mis à jour à chaque fiche.
 | Poste de travail : lecteur réseau absent, portée, filtrage et contexte de la stratégie de groupe | 2/6 | 2026-12-12 | vu (fiche rédigée, en attente de lecture) ; calibrage AD toujours sans réponse |
 | Synthèse de la semaine 7-13 décembre + bloc d'anglais (15 termes, texte à trous MariaDB index couvrant) | 1/2/3/4/5/6 | 2026-12-13 | vu (fiche rédigée, en attente de lecture) |
 | Réseau : ce que fait un routeur d'un paquet (plus longue correspondance, TTL, nouvelle trame, ICMP Time Exceeded) | 2 | 2026-12-14 | vu (fiche rédigée, en attente de lecture) |
+| Active Directory : canal sécurisé et mot de passe du compte machine (30 jours, `Test-ComputerSecureChannel`) | AD | 2026-12-15 | vu (fiche rédigée, en attente de lecture) ; calibrage AD toujours sans réponse |
 
 ## Calibrage
 

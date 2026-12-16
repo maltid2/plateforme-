@@ -8,13 +8,6 @@ Règles : chaque entrée donne ce qui a été **lu à la source** avec URL et da
 
 ---
 
-## 2026-12-06 (dimanche)
-
-**Catalogue CISA (KEV) :** version **2026.12.04**, **1814** entrées, **inchangée** depuis le 5 décembre. Rappel (déjà consigné) : **Microsoft Azure API Management « Classic » CVE-2026-139934**, échéance CISA **demain 2026-12-07** ; avis Microsoft non lu. Pas de nouvel avis de ta liste lu ; pannes non vérifiées ; aucune issue ATLAS. Rappel : vCenter CVE-2026-123890 et Cisco Expressway CVE-2026-76466 (échéance du 23 novembre passée).
-**Livraison :** synthèse de la semaine du 30 novembre au 6 décembre, bloc d'anglais (15 termes, texte à trous MariaDB).
-
----
-
 ## 2026-12-07 (lundi)
 
 **Catalogue CISA (KEV) :** version **2026.12.04**, **1814** entrées, **inchangée**. **Échéance aujourd'hui (2026-12-07) :** **Microsoft Azure API Management « Classic » CVE-2026-139934** (voir entrée du 5 décembre ; avis MSRC non lu). Pas de nouvel avis de ta liste lu ; pannes non vérifiées ; aucune issue ATLAS. Rappel : vCenter CVE-2026-123890 et Cisco Expressway CVE-2026-76466 (échéance du 23 novembre passée). **Demain 8 décembre : Patch Tuesday** (2ᵉ mardi).
@@ -105,3 +98,17 @@ Exploitée ; échéance CISA du 2026-12-07 **passée**. Fichier CVRF : **aucune 
 
 ## 2026-12-15 — Fenêtre glissante appliquée
 Sur confirmation écrite d'Aymerick (« Oui, fenêtre 10 jours », 2026-12-15) : **53 sections d'entrées de veille purgées** (44 dates, du 2026-10-23 au 2026-12-05). Entrées conservées : du 2026-12-06 au 2026-12-15. Les entrées retirées restent consultables dans l'historique Git. Aucune fiche ni ligne du `README.md` supprimée.
+
+## 2026-12-16 (mercredi)
+**Fenêtre glissante :** 1 section purgée (2026-12-06).
+**Catalogue CISA (KEV) :** version **2026.12.15**, **1828** entrées (+2 le 12-15). Un ajout concerne un éditeur de ta liste.
+
+### 1. Broadcom VMware vCenter Server — CVE-2026-123903 : EXPLOITÉE, éditeur de ta liste (tête de veille)
+- **Sources lues le 2026-12-16 :** avis Broadcom **VMSA-2026-0011** (publié 2026-11-24, mis à jour 2026-12-02) ; KEV (ajout **2026-12-15**, **échéance 2026-12-18**, `forensicTriage: Yes`, CWE-287) ; NVD (CVSS v3.1 **9,8**).
+- **Faille :** contournement d'authentification dans le **VMware Directory Service (vmdir)** : un attaquant non authentifié avec accès réseau au service peut effectuer des opérations privilégiées sur l'annuaire, **créer un compte administrateur** et accéder aux informations SSO de vCenter (description CISA). **Affirmation d'exploitation : catalogue CISA** ; l'avis Broadcom lu ne mentionne pas l'exploitation.
+- **Versions corrigées (description NVD de l'avis) :** vCenter **9.1.x : 9.1.2** ; **9.0.x : 9.0.2.0300** ; **8.0 : 8.0 U3m** ; VMware Cloud Foundation 5.x : 5.2.5 ; Telco Cloud Platform : KB463501. **vCenter 7.0 figure parmi les produits listés par le NVD ; correctif non lu.** **Pas de contournement** (avis : « Workarounds: None »). Même avis : plusieurs autres failles vCenter/ESX (hors exploitation déclarée).
+- **Ce que tu vérifies chez toi :** si tu as un vCenter : version exacte et correctif VMSA-2026-0011 ; **interface de gestion et ports d'annuaire jamais exposés à Internet** ; **comptes administrateurs récents ou inattendus** (SSO) ; journaux d'authentification vCenter. *(Note : ne confonds pas avec VMSA-2026-0009 / CVE-2026-123890, consigné le 11-23.)*
+
+### 2. Informatif
+- **ONLYOFFICE Workspace CVE-2026-142119** (KEV 12-15, échéance 12-18) : données ViewState non vérifiées sur les déploiements Linux/Mono, exécution de commandes sans authentification (description CISA) ; éditeur hors liste ; avis non lu.
+- **Rappels :** PAN-OS CVE-2026-0342 (correctifs disponibles) ; Fortinet CVE-2026-147577 (avis illisible). **Issue ATLAS :** aucune. **Fiche :** SQL, `ANALYZE`.

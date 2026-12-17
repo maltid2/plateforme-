@@ -8,14 +8,6 @@ Règles : chaque entrée donne ce qui a été **lu à la source** avec URL et da
 
 ---
 
-## 2026-12-07 (lundi)
-
-**Catalogue CISA (KEV) :** version **2026.12.04**, **1814** entrées, **inchangée**. **Échéance aujourd'hui (2026-12-07) :** **Microsoft Azure API Management « Classic » CVE-2026-139934** (voir entrée du 5 décembre ; avis MSRC non lu). Pas de nouvel avis de ta liste lu ; pannes non vérifiées ; aucune issue ATLAS. Rappel : vCenter CVE-2026-123890 et Cisco Expressway CVE-2026-76466 (échéance du 23 novembre passée). **Demain 8 décembre : Patch Tuesday** (2ᵉ mardi).
-**Point mensuel « Métier » (premier lundi) :** **non fait aujourd'hui** (aucune source lisible nouvelle consultée) ; reporté à une prochaine occasion si une source lisible apparaît.
-**Fiche :** réseau, 802.1X (RFC 3748 et 3580 lues ; norme IEEE non lue).
-
----
-
 ## 2026-12-08 (mardi, Patch Tuesday)
 
 ### 1. Microsoft Exchange Server (SE) — CVE-2026-145693 : EXPLOITÉE, éditeur de ta liste (tête de veille)
@@ -112,3 +104,35 @@ Sur confirmation écrite d'Aymerick (« Oui, fenêtre 10 jours », 2026-12-15) :
 ### 2. Informatif
 - **ONLYOFFICE Workspace CVE-2026-142119** (KEV 12-15, échéance 12-18) : données ViewState non vérifiées sur les déploiements Linux/Mono, exécution de commandes sans authentification (description CISA) ; éditeur hors liste ; avis non lu.
 - **Rappels :** PAN-OS CVE-2026-0342 (correctifs disponibles) ; Fortinet CVE-2026-147577 (avis illisible). **Issue ATLAS :** aucune. **Fiche :** SQL, `ANALYZE`.
+
+## 2026-12-17 (jeudi)
+**Fenêtre glissante :** 1 section purgée (2026-12-07).
+**Catalogue CISA (KEV) :** version **2026.12.16**, **1850** entrées (**+22 le 12-16**, dont beaucoup de CVE anciens de 2022 à 2025 : ajout groupé). Cinq trouvailles retenues.
+
+### 1. Cisco ASA / FTD — CVE-2026-131524 : EXPLOITÉE, éditeur de ta liste (tête de veille)
+- **Sources lues le 2026-12-17 :** avis `cisco-sa-asaftd-vpn-rce-r4rHZ4QV` (v1.0, 2026-12-16) ; KEV (ajout 12-16, **échéance 2026-12-19**, `forensicTriage: Yes`) ; NVD. **CVSS v3.1 10,0** (`AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H`).
+- **Faille :** dépassement de tampon sur le tas (CWE-122) dans le **serveur web du VPN** ; non authentifié, requêtes HTTP forgées ; plantage ou **exécution de code en root**. **Exploitation active depuis novembre 2026** (Cisco PSIRT). **Aucun contournement.** FMC non concerné.
+- **Exposé si :** version vulnérable **et** `webvpn` activé sur une interface, ou `crypto ikev2 enable <interface> client-services`. **Versions corrigées : non listées dans le texte lu ; utiliser le Cisco Software Checker.**
+- **Ce que tu vérifies chez toi :** si tu as ASA/FTD : version exacte ; fonctions VPN activées et sur quelle interface ; Software Checker ; redémarrages inattendus. Détail : fiche du jour.
+
+### 2. Broadcom VMware vCenter — CVE-2026-123903 (rappel, échéance **demain 12-18**)
+- Voir entrée du 12-16. Correctifs : 9.1.2, 9.0.2.0300, 8.0 U3m ; aucun contournement.
+
+### 3. Veeam Service Provider Console — CVE-2026-58072 et CVE-2026-58073 : EXPLOITÉES (KEV 12-16, échéance 2026-12-19), éditeur de ta liste
+- **Sources lues :** KEV ; NVD (publiées 2026-08-04). KB Veeam **KB4893** (« Vulnerabilities Resolved in Veeam Service Provider Console 9.3 ») : titre lu, **détail non extrait**.
+- **CVE-2026-58072** (CWE-22) : traversée de chemin, écriture de fichiers arbitraires sur le serveur de gestion, possible exécution de code ; NVD CVSS v3.1 **9,9**. **CVE-2026-58073** (CWE-288) : contournement d'authentification, un non authentifié peut se faire passer pour un agent géré et obtenir ses identifiants ; **9,8**.
+- **Versions (NVD) :** de **9.0.0.29555** jusqu'à **9.3.0.35057 non inclus**. Version corrigée : à confirmer dans KB4893 (le titre indique « 9.3 »).
+- **Ce que tu vérifies chez toi :** si tu as VSPC (console de fournisseur de services) : version ; console non exposée à Internet.
+
+### 4. Fortinet FortiWeb — CVE-2026-142383 : EXPLOITÉE (KEV 12-16, échéance 12-19)
+- Traversée de chemin dans l'interface graphique, contournement d'authentification, requêtes en tant qu'administrateur (CISA) ; NVD CVSS **9,8**. Versions listées (NVD) : 7.4.10 jusqu'à 7.4.14 non inclus ; 7.6.5 jusqu'à 7.6.10 non inclus ; 8.0.2 jusqu'à 8.0.6 non inclus ; 7.2.12. **Avis FortiGuard FG-IR-26-280 non lu** (FortiGuard inaccessible depuis cette session). Si tu as FortiWeb : version, interface d'administration non exposée.
+
+### 5. Zyxel — CVE-2022-0342 : ancienne faille ajoutée au KEV le 12-16 (échéance 12-19)
+- Contournement d'authentification web sur USG/ZyWALL, USG FLEX, ATP, VPN, NSG (CVSS 9,8, NVD). Versions listées par NVD : micrologiciels de 4.20 jusqu'à 4.71 non inclus pour les USG/ZyWALL ; USG FLEX de 4.50 à 5.20 inclus (liste partielle lue). Avis Zyxel non relu. Si tu as un Zyxel ancien : version du micrologiciel.
+
+### Pile de production du projet
+- **Next.js CVE-2025-29927** ajouté au KEV le 12-16 (contournement d'autorisation du *middleware*, NVD CVSS 9,1). NVD : versions vulnérables 11.1.4 à avant 12.3.5, 13.0.0 à avant 13.5.9, 14.0.0 à avant 14.2.25, 15.0.0 à avant 15.2.3. **`main` du dépôt utilise `next ^16.4.6` (verrou : 16.4.6)** : hors plages listées. **Aucune issue ATLAS.**
+
+### Informatif
+- Cisco ASA/FTD mis à part, F5 BIG-IP CVE-2026-41225, SAP NetWeaver CVE-2026-120017, Claris FileMaker CVE-2026-86934, Microsoft Windows HTTP.sys CVE-2026-145705, Apache HTTP Server, Tomcat, Grafana, Liferay, Adobe, Apple, Chromium, Argo CD, ADOdb : dans le même ajout KEV, non analysés.
+- **Fiche :** sécurité infra, Cisco ASA/FTD.

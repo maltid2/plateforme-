@@ -50,7 +50,19 @@ test("Positions : Excel lu (en-tête décalé, colonnes inversées, colonne GPS 
 
 test("Positions : modèle CSV avec les caméras de la carte", () => {
   const csv = modelePositions(analyser("camera CAM-A | ip 10.0.30.5/24"));
-  assert.match(csv, /^\uFEFFNom;IP;Latitude;Longitude;Emplacement\r\nCAM-A;10\.0\.30\.5;;;/);
+  assert.match(csv, /^\uFEFFNom;IP;Latitude, Longitude;Emplacement\r\nCAM-A;10\.0\.30\.5;;/);
+  // Le modèle rempli se relit tel quel.
+  const rempli = [["Nom", "IP", "Latitude, Longitude", "Emplacement"], ["CAM-A", "10.0.30.5", "48.85661, 2.35222", "Parking"]];
+  assert.equal(lirePositions([rempli], "modele.csv").positions.points[0].lon, 2.35222);
+});
+
+test("Positions : latitude et longitude dans la même colonne, séparées par une virgule", () => {
+  for (const tete of ["LATITUDE ET LONGITUDE", "Latitude, Longitude", "Lat/Long", "Coordonnées GPS"]) {
+    for (const val of ["48.8566, 2.3522", "48,8566, 2,3522", "48.8566,2.3522", "(48.8566, 2.3522)"]) {
+      const p = lirePositions([[["Nom", tete], ["CAM-1", val]]], "gps.xlsx").positions.points[0];
+      assert.deepEqual([p.lat, p.lon], [48.8566, 2.3522], `${tete} / ${val}`);
+    }
+  }
 });
 
 test("Positions : poser, déplacer, retirer à la main", () => {

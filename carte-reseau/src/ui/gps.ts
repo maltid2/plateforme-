@@ -61,7 +61,7 @@ export function creerCarteGps(hote: HTMLElement, ctx: ContexteCarteGps) {
 
   function modele() {
     telecharger(`${nomFichier(ctx.topologie().nom)}-positions-gps.csv`, modelePositions(ctx.inv()), "text/csv;charset=utf-8");
-    notifier("Modèle téléchargé : remplissez Latitude et Longitude (clic droit sur Google Maps › copier les coordonnées), puis Importer › Positions GPS.");
+    notifier("Modèle téléchargé : remplissez la colonne « Latitude, Longitude », par exemple 48.8566, 2.3522 (clic droit sur Google Maps › copier les coordonnées), puis Importer › Positions GPS.");
   }
 
   /** Un fichier de positions ajouté à la topologie affichée. */

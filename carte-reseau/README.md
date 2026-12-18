@@ -393,10 +393,13 @@ chaque caméra, colorée selon son état Genetec. Un clic sur une caméra ouvre 
 site et sa fiche, et donne **le switch et le port** où elle est branchée.
 
 - **Les positions** : un Excel ou un CSV, une ligne par caméra, avec son
-  **nom** ou son **IP**, sa **latitude** et sa **longitude** (décimales avec
-  point ou virgule, degrés-minutes-secondes, ou une seule colonne GPS
-  « 48.8566, 2.3522 » copiée de Google Maps). L'en-tête peut être plus bas que
-  la 1re ligne ; latitude et longitude inversées sont remises dans l'ordre.
+  **nom** ou son **IP** et **latitude et longitude dans la même colonne,
+  séparées par une virgule** : « 48.8566, 2.3522 », comme Google Maps les
+  copie (« 48,8566, 2,3522 » marche aussi). L'en-tête de cette colonne peut
+  être « Latitude, Longitude », « LATITUDE ET LONGITUDE », « Lat/Long », « GPS »
+  ou « Coordonnées ». Deux colonnes séparées Latitude et Longitude sont aussi
+  lues, de même que les degrés-minutes-secondes. L'en-tête peut être plus bas
+  que la 1re ligne ; latitude et longitude inversées sont remises dans l'ordre.
 - **Deux façons de l'importer** : *Importer › Positions GPS des caméras*, ou
   rangé **dans le dossier du site avec les relevés** (`Sites › votre site`) :
   il est lu avec les relevés. Plusieurs sites : chaque fichier va au site de
@@ -410,7 +413,8 @@ site et sa fiche, et donne **le switch et le port** où elle est branchée.
 - **Switchs** : en carré, reliés à leurs caméras placées ; un clic donne
   l'IP, l'emplacement et le nombre de caméras placées (dont hors ligne).
 - **Le modèle** : *Fichiers › Modèle des positions GPS (.csv)* liste les
-  caméras de la carte, il ne reste qu'à remplir latitude et longitude.
+  caméras de la carte, il ne reste qu'à remplir la colonne « Latitude,
+  Longitude ».
 - **Le fond de carte est dans le fichier** (`src/fonds-carte.json`, ~300 Ko :
   contours IGN Admin Express / INSEE, Licence Ouverte Etalab, simplifiés par
   `scripts/fonds-carte.mjs`). Rien ne se télécharge : donc ni rues ni photo

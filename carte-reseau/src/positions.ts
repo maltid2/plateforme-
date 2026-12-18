@@ -30,9 +30,9 @@ export function lireCoordonnee(v: string): number | null {
   return /^[-+]?\d+(\.\d+)?$/.test(n) ? Number(n) : null;
 }
 
-/** Les deux à la fois, dans une seule case : « 48.8566, 2.3522 » (copié de Google Maps), « 48,85 ; 2,35 », « 48°51'N 2°21'E ». */
+/** Les deux à la fois, dans une seule case : « 48.8566, 2.3522 » (copié de Google Maps), « 48,8566, 2,3522 », « 48,85 ; 2,35 », « 48°51'N 2°21'E ». */
 export function lirePaire(v: string): [number, number] | null {
-  const s = String(v ?? "").trim();
+  const s = String(v ?? "").trim().replace(/^[([{]\s*|\s*[)\]}]$/g, "");
   if (!s) return null;
   const dms = s.match(/^(.+?[NS])\s*[,;/]?\s*(.+?[EWO])$/i);
   if (dms && s.includes("°")) {
@@ -57,7 +57,8 @@ const COL = {
   ip: /^(ip|adresseip|ipaddress|addresseip|adresse|ipcamera)$/,
   lat: /^(lat|latitude|gpslat|latitudegps|latitudedd|y)$/,
   lon: /^(lon|lng|long|longitude|gpslon|gpslong|longitudegps|longitudedd|x)$/,
-  paire: /^(gps|coordonnees|coordonneesgps|coordinates|position|positiongps|localisationgps|latlon|latlong|latlng)$/,
+  // Une seule colonne pour les deux : « GPS », « Coordonnées », ou tout en-tête qui nomme latitude ET longitude (« LATITUDE ET LONGITUDE », « Lat/Long »).
+  paire: /^(gps|pointgps|coord|coordonnee|coordonnees|coordonneegps|coordonneesgps|coordinates|position|positiongps|localisationgps)$|^(?=.*lat)(?=.*(lon|lng)).+$/,
   info: /^(emplacement|zone|localisation|lieu|batiment|commentaire|commentaires|remarque|description|site)$/,
 };
 
@@ -98,7 +99,7 @@ export function lirePositions(tableaux: string[][][], source: string, avant?: Po
       pts.push({ nom, ip, lat: ll[0], lon: ll[1], info: cel(e.info), source });
     }
   }
-  if (!pts.length) throw new Error(`« ${source} » : aucune position lue. Il faut une colonne Nom ou IP, et Latitude + Longitude (ou une colonne GPS « 48.8566, 2.3522 »).`);
+  if (!pts.length) throw new Error(`« ${source} » : aucune position lue. Il faut une colonne Nom ou IP, et une colonne « Latitude, Longitude » (« 48.8566, 2.3522 ») ou deux colonnes Latitude et Longitude.`);
   const cle = (p: PointGps) => p.ip || plier(p.nom);
   const nouveaux = new Set(pts.map(cle));
   const garde = (avant?.points ?? []).filter((p) => p.source !== source && !nouveaux.has(cle(p)));
@@ -145,10 +146,11 @@ export function placer(inv: Inventaire, pos?: Positions | null, g?: Genetec | nu
 export function modelePositions(inv: Inventaire): string {
   const cams = inv.equipements.filter((e) => e.genre === "camera");
   const lignes = cams.length
-    ? cams.map((e) => [e.nom, e.ip?.split("/")[0] ?? "", "", "", e.point ?? ""])
-    : [["CAM-PARKING-1", "10.0.30.11", "48,85661", "2,35222", "Parking nord"], ["CAM-ACCUEIL-1", "10.0.30.12", "48,85690", "2,35180", "Hall d'accueil"]];
+    ? cams.map((e) => [e.nom, e.ip?.split("/")[0] ?? "", "", e.point ?? ""])
+    : [["CAM-PARKING-1", "10.0.30.11", "48.85661, 2.35222", "Parking nord"], ["CAM-ACCUEIL-1", "10.0.30.12", "48.85690, 2.35180", "Hall d'accueil"]];
   const csv = (s: string) => (/[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
-  return "\uFEFF" + [["Nom", "IP", "Latitude", "Longitude", "Emplacement"], ...lignes].map((l) => l.map(csv).join(";")).join("\r\n") + "\r\n";
+  // Latitude et longitude dans la même colonne, séparées par une virgule : comme Google Maps les copie.
+  return "\uFEFF" + [["Nom", "IP", "Latitude, Longitude", "Emplacement"], ...lignes].map((l) => l.map(csv).join(";")).join("\r\n") + "\r\n";
 }
 
 /** Source des positions posées à la main sur la Carte GPS. */

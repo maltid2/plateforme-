@@ -26,7 +26,7 @@ switch, sans pare-feu ni onduleur.
 
 ## Installer : un seul fichier, rien d'autre
 
-**`topologie-reseau-v2.1.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
+**`topologie-reseau-v2.2.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
 l'ouvre en double-cliquant (Edge, Chrome ou Firefox). Pas d'installation, pas
 de compte, pas de serveur.
 
@@ -36,16 +36,19 @@ de compte, pas de serveur.
   sécurité (`connect-src 'none'`, aucune ressource externe) ; le navigateur
   bloque toute tentative d'envoi. Vérifié : zéro requête réseau en usage.
 - **Les données restent sur le poste**, dans le navigateur qui ouvre le fichier.
-- **Intégrité** : `topologie-reseau-v2.1.html.sha256` donne l'empreinte du fichier
+- **Intégrité** : `topologie-reseau-v2.2.html.sha256` donne l'empreinte du fichier
   livré. Avant de le déployer, vérifiez-la :
   ```powershell
-  Get-FileHash .\topologie-reseau-v2.1.html -Algorithm SHA256
+  Get-FileHash .\topologie-reseau-v2.2.html -Algorithm SHA256
   ```
 - **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
   une fenêtre rappelle que le fichier décrit l'installation de sécurité d'un
   site : à garder sur le poste ou un support de l'entreprise, ni e-mail, ni
   messagerie, ni cloud personnel, ni captures ; les exports sont tout aussi
   sensibles. La visionneuse affiche « diffusion restreinte ».
+- **Temps réel** : seul le relais (« Relais temps reel.bat », voir plus bas)
+  donne une connexion, et uniquement vers le PC où il tourne ; le fichier
+  ouvert en double-clic reste sans aucune connexion.
 - **Positions GPS** : gardées seulement sur le poste (et dans la sauvegarde
   .json, signalée comme sensible) ; jamais dans la visionneuse exportée.
 - **Marquage** : le dossier imprimé porte « Document interne — diffusion
@@ -417,6 +420,42 @@ site et sa fiche, et donne **le switch et le port** où elle est branchée.
 - **Sensible** : un bandeau le rappelle sur la carte ; les positions ne vont
   pas dans la visionneuse.
 
+## Trafic en temps réel (relais du site)
+
+Une fois le site en service, on peut voir le trafic des switchs **en direct**
+sur la carte : *Fichiers › Relais temps réel (.bat)*.
+
+1. Sur un PC du réseau du site, mettez « Relais temps reel.bat » dans le
+   dossier « Carto Réseau », à côté de « Relever les switchs.bat », du fichier
+   `topologie-reseau-v….html` et du dossier `Sites` (il reprend la liste des
+   switchs du site, `switchs.txt`).
+2. Sur les switchs : SNMP **en lecture seule**, de préférence **v3**
+   (utilisateur, authentification SHA/SHA-256, chiffrement AES-128), limité à
+   l'IP de ce PC. La v2c marche aussi, mais sa community passe en clair.
+3. Double-cliquez le relais : site, version SNMP, identifiants, intervalle
+   (10 s par défaut). Il essaie chaque switch, puis ouvre
+   `http://localhost:8787` dans le navigateur.
+
+Sur la carte : la topologie du site est reprise des relevés (ou celle déjà
+sur ce PC), puis chaque câble relevé se colore selon sa charge (vert sous
+50 %, orange jusqu'à 70 %, rouge au-delà, pointillé rouge si le port est
+coupé) ; des tirets défilent dans le sens du trafic, plus vite quand il y a
+plus de débit, et le débit s'écrit sur les liens entre switchs. Le voyant
+« Temps réel » (en haut à droite) donne le détail : switchs qui répondent,
+switchs de la carte non relevés, liens les plus chargés, ports coupés.
+
+Sécurité :
+- **Lecture seule** : le relais ne fait que lire les compteurs des ports
+  (SNMP Get / GetBulk), il ne peut rien modifier.
+- **Ce PC seulement** : il n'écoute que `127.0.0.1` (rien n'est joignable
+  depuis le réseau) et refuse les requêtes dont l'adresse n'est pas
+  `localhost` (protection contre le « DNS rebinding »).
+- **Aucun mot de passe enregistré** : ils sont demandés à chaque lancement et
+  oubliés à la fermeture de la fenêtre, qui arrête tout.
+- La copie de l'outil qu'il sert n'autorise de connexion que vers lui-même
+  (`connect-src 'self'`) ; le fichier sur le disque n'est pas modifié. Les
+  sauvegardes de configuration (« Config Switch ») ne sont jamais servies.
+
 ## Logo de l'entreprise
 
 En haut à gauche, le nom de l'entreprise (**INEO** par défaut). Un clic dessus
@@ -429,12 +468,14 @@ exportées.
 ## Versions
 
 Une seule source : `version` dans `package.json`. Elle s'affiche dans l'outil
-(« Topologie réseau v2.1 ») et donne son nom au fichier livré :
+(« Topologie réseau v2.2 ») et donne son nom au fichier livré :
 `npm run fichier` produit `topologie-reseau-v<majeur.mineur>.html` et son
 empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
+- **v2.2** — trafic en temps réel sur la carte avec « Relais temps reel.bat »
+  (SNMP v3/v2c en lecture seule, page servie sur ce PC uniquement).
 - **v2.1** — Carte GPS de tous les sites (France, communes d'Île-de-France),
   positions des caméras par Excel ou CSV (seul ou avec les relevés) ou posées
   à la main (clic sur la carte ou coordonnées), switchs reliés à leurs caméras,
@@ -525,7 +566,9 @@ npm run fichier    # reconstruit topologie-reseau-v<version>.html et son emprein
 | `src/vueGps.ts`, `src/ui/gps.ts` | la Carte GPS (tous les sites) et son branchement dans l'outil |
 | `src/fonds-carte.json`, `scripts/fonds-carte.mjs` | fond de carte intégré (départements, communes d'Île-de-France) et le script qui le fabrique |
 | `src/ui/avertissement.ts` | rappel de confidentialité à l'ouverture |
-| `releve-switchs/` | `Relever les switchs.bat` et `commandes.txt` (le script qui interroge les switchs) |
+| `src/trafic.ts` | temps réel : rapproche les ports relevés par SNMP des câbles de la carte, débit et charge |
+| `src/ui/tempsReel.ts` | temps réel : page servie par le relais, relevés périodiques, voyant |
+| `releve-switchs/` | `Relever les switchs.bat` et `commandes.txt` (le script qui interroge les switchs), `Relais temps reel.bat` (SNMP et petit serveur local pour le temps réel) |
 | `src/main.ts` | l'état de l'application et l'orchestration : rendu, vues, recherche, topologies, annulation |
 | `src/ui/fiche.ts` | la fiche d'un équipement (chemin de dépannage, ports, câbles, actions) |
 | `src/ui/preconisations.ts` | la fenêtre des préconisations, l'import et la comparaison Genetec |

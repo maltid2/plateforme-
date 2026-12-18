@@ -337,7 +337,7 @@ button.primaire:hover { background: var(--acc-clair); }
 /* ---------- visionneuse (lecture seule) ---------- */
 body.lecture .saisie, body.lecture #t-nouvelle, body.lecture #t-renommer, body.lecture #t-dupliquer, body.lecture #t-supprimer,
 body.lecture #b-sauvegarde, body.lecture #b-restaurer, body.lecture #b-enregistrer, body.lecture #b-ouvrir,
-body.lecture #b-visionneuse, body.lecture #v-gps, body.lecture #b-modele-gps, body.lecture .menu-corps hr, body.lecture .fiche .modifier { display: none; }
+body.lecture #b-visionneuse, body.lecture #v-gps, body.lecture #b-modele-gps, body.lecture #b-relais, body.lecture .menu-corps hr, body.lecture .fiche .modifier { display: none; }
 body.lecture .atelier { grid-template-columns: 1fr; }
 body.lecture .separateur { display: none; }
 /* La visionneuse : on regarde, on cherche, on exporte ; on ne modifie rien. */
@@ -990,3 +990,36 @@ i.g-reseau { border-radius: 2px; }
 .gps-placer select, .gps-placer input { width: 100%; min-height: var(--h-cmd); box-sizing: border-box; }
 .gps-coords { display: flex; gap: 6px; }
 .gps-placer > div:last-child { display: flex; justify-content: flex-end; }
+
+/* ---------- Temps réel (page servie par « Relais temps reel.bat ») ---------- */
+/* Couleur = charge du lien ; tirets qui défilent = sens et vitesse du trafic. */
+.lien.t-ok { stroke: #34d399; opacity: 1; }
+.lien.t-lim { stroke: #fbbf24; opacity: 1; }
+.lien.t-sat { stroke: #f87171; opacity: 1; }
+.lien.t-coupe { stroke: var(--erreur); stroke-dasharray: 0.12 0.12; opacity: 1; }
+.lien.flux { stroke-dasharray: 0.34 0.22; animation: flux-trafic 1.6s linear infinite; }
+.lien.flux.t-moyen { animation-duration: 0.9s; }
+.lien.flux.t-vif { animation-duration: 0.45s; }
+.lien.flux.inverse { animation-direction: reverse; }
+@keyframes flux-trafic { to { stroke-dashoffset: -0.56; } }
+@media (prefers-reduced-motion: reduce) { .lien.flux { animation: none; } }
+.tr-etiq rect { fill: var(--bg2); stroke: #34d399; stroke-width: 0.03; }
+.tr-etiq.t-lim rect { stroke: #fbbf24; }
+.tr-etiq.t-sat rect, .tr-etiq.t-coupe rect { stroke: #f87171; }
+.tr-etiq text { fill: var(--encre); pointer-events: none; }
+.tr-etiq { pointer-events: none; }
+.theme-clair .lien.t-ok, .theme-clair .tr-etiq rect { stroke: #059669; }
+.theme-clair .lien.t-lim, .theme-clair .tr-etiq.t-lim rect { stroke: #d97706; }
+.theme-clair .lien.t-sat, .theme-clair .tr-etiq.t-sat rect { stroke: #dc2626; }
+.voyant-tr { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.voyant-tr i { width: 8px; height: 8px; border-radius: 50%; background: var(--sourd); }
+.voyant-tr.tr-ok i { background: #34d399; box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.25); animation: pouls-tr 2s ease-in-out infinite; }
+.voyant-tr.tr-partiel i { background: #fbbf24; }
+.voyant-tr.tr-hs i { background: var(--erreur); }
+.voyant-tr.tr-hs { color: var(--erreur); }
+@keyframes pouls-tr { 50% { box-shadow: 0 0 0 6px rgba(52, 211, 153, 0); } }
+@media (prefers-reduced-motion: reduce) { .voyant-tr.tr-ok i { animation: none; } }
+.legende .tr-t-ok { background: #34d399; }
+.legende .tr-t-lim { background: #fbbf24; }
+.legende .tr-t-sat { background: #f87171; }
+.legende .tr-t-coupe { background: repeating-linear-gradient(90deg, var(--erreur) 0 4px, transparent 4px 7px); }

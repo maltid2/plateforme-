@@ -16,6 +16,7 @@ import { cheminPasserelle, FH, PH, PW, type Facade, type Port } from "./facade.t
 import { PICTOS } from "./pictos.ts";
 import { icone } from "./ui/icones.ts";
 import type { Equipement, Inventaire, Liaison } from "./saisie.ts";
+import { cleLien } from "./trafic.ts";
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -31,7 +32,11 @@ export type Plan2D = {
   cadrer: (immediat?: boolean) => void;
   /** Le plan en SVG autonome ; « clair » : fond blanc pour l'impression et les documents. */
   exporter: (clair?: boolean, signature?: string) => string;
+  /** Trafic en temps réel (relais) : par câble (cleLien), son allure et son débit ; null pour l'effacer. */
+  trafic: (t: Map<string, TraficLien> | null) => void;
 };
+/** L'allure d'un câble en temps réel : classes CSS (charge, sens), étiquette et infobulle. */
+export type TraficLien = { classes: string[]; texte?: string; titre: string };
 
 function el<K extends keyof SVGElementTagNameMap>(nom: K, attrs: Record<string, string | number> = {}, parent?: Element) {
   const e = document.createElementNS(NS, nom);
@@ -212,6 +217,11 @@ export function creerPlan2D(hote: HTMLElement, cb: Rappels): Plan2D {
   let bornes = { x: 0, y: 0, w: 10, h: 10 };
   const noeuds = new Map<string, SVGGElement>();
   const liensDe = new Map<string, SVGElement[]>();
+  // Temps réel : les traits de chaque câble, le milieu où écrire son débit, et le dernier état reçu.
+  const traitsDe = new Map<string, SVGElement[]>();
+  const milieuDe = new Map<string, Point>();
+  let traficCourant: Map<string, TraficLien> | null = null;
+  let gTrafic: SVGGElement | null = null;
   let choisi: string | null = null;
   let pos = new Map<string, Point>();
   let invCourant: Inventaire | null = null;
@@ -326,6 +336,7 @@ export function creerPlan2D(hote: HTMLElement, cb: Rappels): Plan2D {
     monde.replaceChildren();
     noeuds.clear();
     liensDe.clear();
+    traitsDe.clear(); milieuDe.clear();
     pos = d.pos;
     invCourant = inv;
     const visibles = new Set(inv.equipements.filter((e) => !site || e.site === site).map((e) => e.nom));
@@ -340,6 +351,9 @@ export function creerPlan2D(hote: HTMLElement, cb: Rappels): Plan2D {
     const cadreDe = (nom: string) => { const e = parNom.get(nom)!; return cadrePoint.get(`${e.site}§${e.point ?? ""}`) ?? cadreSite.get(e.site)!; };
     const ajouterLien = (l: Liaison, e: SVGElement) => {
       [l.a, l.b].forEach((n) => { if (!liensDe.has(n)) liensDe.set(n, []); liensDe.get(n)!.push(e); });
+      const k = cleLien(l);
+      if (!traitsDe.has(k)) traitsDe.set(k, []);
+      traitsDe.get(k)!.push(e);
       // Un clic sur le câble l'ouvre (modifier ou supprimer).
       if (cb.lien) { e.addEventListener("click", (ev) => { ev.stopPropagation(); cb.lien!(l); }); e.classList.add("cliquable"); }
     };
@@ -481,6 +495,7 @@ export function creerPlan2D(hote: HTMLElement, cb: Rappels): Plan2D {
           texte(gp, t, { x, y: y + 0.09, "text-anchor": "middle", "font-size": 0.24, "font-weight": 700, fill: "#F5F7FA", class: "port-etiq" });
         });
         const m = { x: (sa.x + sb.x) / 2, y: (sa.y + sb.y) / 2 };
+        milieuDe.set(cleLien(l), m);
         const t = [l.libelle, trunk ? `trunk${l.vlans ? ` ${l.vlans}` : ""}` : l.vlans ? `VLAN ${l.vlans}` : ""].filter(Boolean).join(" · ");
         if (t && !dedans(m))
           texte(gp, t, { x: m.x, y: m.y - 0.3, "text-anchor": "middle", "font-size": 0.42, fill: sm.stroke, "font-weight": 700,
@@ -488,6 +503,7 @@ export function creerPlan2D(hote: HTMLElement, cb: Rappels): Plan2D {
         return;
       }
       const c = chemin(l, d, decalage.get(`${i}a`) ?? 0, decalage.get(`${i}b`) ?? 0);
+      milieuDe.set(cleLien(l), c.milieu);
       etiquettePort(c.A, sm.stroke);
       etiquettePort(c.B, sm.stroke);
       // Gaine sombre plus large puis le câble : il se détache même quand il
@@ -525,6 +541,9 @@ export function creerPlan2D(hote: HTMLElement, cb: Rappels): Plan2D {
       g.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); cb.choisir(e.nom); } });
       noeuds.set(e.nom, g);
     });
+
+    // Débits en temps réel, au-dessus des câbles (vides hors temps réel).
+    gTrafic = el("g", { class: "temps-reel detail" }, monde) as SVGGElement;
 
     // Cartes résumé, visibles quand on est dézoomé.
     const gr = el("g", { class: "g-resume" }, monde);
@@ -575,6 +594,36 @@ export function creerPlan2D(hote: HTMLElement, cb: Rappels): Plan2D {
     mini.setAttribute("viewBox", `${bornes.x - mm} ${bornes.y - mm} ${bornes.w + 2 * mm} ${bornes.h + 2 * mm}`);
     if (change) cadrer();
     if (choisi) marquer(choisi);
+    appliquerTrafic();
+  }
+
+  /** Le dernier état du trafic, reposé sur les câbles (après chaque redessin, et à chaque relevé du relais). */
+  const CLASSES_TRAFIC = ["flux", "inverse", "t-ok", "t-lim", "t-sat", "t-coupe", "t-lent", "t-moyen", "t-vif"];
+  function appliquerTrafic() {
+    traitsDe.forEach((l) => l.forEach((e) => {
+      e.classList.remove(...CLASSES_TRAFIC);
+      // L'infobulle d'origine du câble revient quand le temps réel s'arrête.
+      const t = e.querySelector("title");
+      if (t && e.dataset.titre !== undefined) t.textContent = e.dataset.titre;
+    }));
+    gTrafic?.replaceChildren();
+    if (!traficCourant || !gTrafic) return;
+    traficCourant.forEach((t, k) => {
+      const traits = traitsDe.get(k);
+      if (!traits) return;
+      traits.forEach((e) => {
+        e.classList.add(...t.classes);
+        const titre = e.querySelector("title") ?? el("title", {}, e);
+        e.dataset.titre ??= titre.textContent ?? "";
+        titre.textContent = `${e.dataset.titre}\n${t.titre}`.trim();
+      });
+      const m = milieuDe.get(k);
+      if (!m || !t.texte) return;
+      const w = t.texte.length * 0.17 + 0.4;
+      const g = el("g", { class: `tr-etiq ${t.classes.filter((c) => c.startsWith("t-")).join(" ")}` }, gTrafic!);
+      el("rect", { x: m.x - w / 2, y: m.y + 0.32, width: w, height: 0.46, rx: 0.23 }, g);
+      texte(g, t.texte, { x: m.x, y: m.y + 0.64, "text-anchor": "middle", "font-size": 0.27, "font-weight": 700 });
+    });
   }
 
   function survoler(nom: string | null) {
@@ -683,6 +732,7 @@ export function creerPlan2D(hote: HTMLElement, cb: Rappels): Plan2D {
       }
     },
     cadrer,
+    trafic(t) { traficCourant = t; appliquerTrafic(); },
     exporter(clair = false, signature = "") {
       const c = svg.cloneNode(true) as SVGSVGElement;
       // Signature en bas à droite du plan exporté.
@@ -695,6 +745,9 @@ export function creerPlan2D(hote: HTMLElement, cb: Rappels): Plan2D {
       // ni sélection, ni chemin de dépannage allumé, ni zones de clic.
       c.classList.remove("resume", "saisi", "chemin-actif");
       c.querySelector(".g-resume")?.remove();
+      // Le trafic en temps réel est un état du moment : il ne part pas dans les documents.
+      c.querySelector(".temps-reel")?.remove();
+      c.querySelectorAll(".flux").forEach((n) => n.classList.remove(...CLASSES_TRAFIC));
       c.querySelectorAll(".zone-lien").forEach((n) => n.remove());
       c.querySelectorAll(".sur-chemin, .choisi, .actif").forEach((n) => n.classList.remove("sur-chemin", "choisi", "actif"));
       // Les classes reliées au thème de l'écran (fond, cadres) ne doivent pas

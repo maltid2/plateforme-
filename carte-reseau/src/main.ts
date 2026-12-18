@@ -23,7 +23,8 @@ import { $, dateDuJour, fermerMenu, nomFichier, pl, surFichiers, telecharger } f
 import { creerPreconisations } from "./ui/preconisations.ts";
 import { creerCarteGps } from "./ui/gps.ts";
 import { avertirConfidentialite } from "./ui/avertissement.ts";
-import { importerReleves, telechargerScript } from "./ui/releves.ts";
+import { importerReleves, telechargerRelais, telechargerScript } from "./ui/releves.ts";
+import { creerTempsReel, serviParRelais } from "./ui/tempsReel.ts";
 import { installerExports } from "./ui/exports.ts";
 import { installerLargeurSaisie } from "./ui/largeur.ts";
 import { notifier } from "./ui/toast.ts";
@@ -321,6 +322,15 @@ function recalculer() {
     s.innerHTML = `<i class="trait epais" style="background:${COULEUR_TRUNK}"></i>`;
     s.append("Trunk (épais)");
     legende.append(s);
+  }
+  // Page servie par le relais : ce que veulent dire les couleurs du trafic.
+  if (document.body.classList.contains("temps-reel")) {
+    for (const [classe, texte] of [["t-ok", "Charge < 50 %"], ["t-lim", "50 à 70 %"], ["t-sat", "> 70 %"], ["t-coupe", "Port coupé"]]) {
+      const s = document.createElement("span");
+      s.innerHTML = `<i class="trait tr-${classe}"></i>`;
+      s.append(texte);
+      legende.append(s);
+    }
   }
 
   dessiner();
@@ -620,6 +630,7 @@ const contexteReleves = { creer, ajouterGenetec: preconisations.ajouterGenetec, 
 surFichiers("f-dossier", (l) => importerReleves(l, contexteReleves));
 surFichiers("f-releves", (l) => importerReleves(l, contexteReleves));
 $("b-script").addEventListener("click", () => { fermerMenu(); void telechargerScript(); });
+$("b-relais").addEventListener("click", () => { fermerMenu(); void telechargerRelais(); });
 
 /* ---------- couleurs ---------- */
 $("b-couleurs").addEventListener("click", () => ouvrirCouleurs({
@@ -641,6 +652,9 @@ document.querySelectorAll<HTMLDetailsElement>("details.menu").forEach((m) => m.a
 
 /* ---------------- démarrage ---------------- */
 
+const enDirect = serviParRelais() && !EMBARQUE;
+if (enDirect) document.body.classList.add("temps-reel");
+
 listerTopologies();
 editeur.definir(active().texte);
 recalculer();
@@ -654,4 +668,16 @@ if (EMBARQUE) {
   bandeau.className = "bandeau-lecture";
   bandeau.textContent = `Lecture seule · exportée le ${new Date(EMBARQUE.exporte).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" })}${EMBARQUE.auteur ? ` · établie par ${EMBARQUE.auteur}` : ""}`;
   document.querySelector(".marque")?.append(bandeau);
+}
+// Page servie par « Relais temps reel.bat » sur le PC du site : trafic des switchs en direct.
+if (enDirect) {
+  void creerTempsReel({
+    inv: () => inv, plan, barre: document.querySelector<HTMLElement>(".outils")!,
+    ouvrirSite: (nom) => {
+      const t = classeur.topologies.find((x) => x.nom.localeCompare(nom, "fr", { sensitivity: "base" }) === 0);
+      if (t && t.id !== classeur.active) ouvrirTopologie(t.id);
+      return !!t;
+    },
+    importerReleves: (l) => importerReleves(l, contexteReleves),
+  }).demarrer();
 }

@@ -53,6 +53,7 @@
           <hr />
           <div class="menu-titre edition">Outils</div>
           <button id="b-script" type="button"><i data-ic="reseau"></i><span><b>Script de relevé des switchs (.bat)</b><small>À lancer sur un PC du réseau des switchs</small></span></button>
+          <button id="b-relais" type="button"><i data-ic="reseau"></i><span><b>Relais temps réel (.bat)</b><small>Trafic des switchs en direct sur la carte (SNMP, lecture seule)</small></span></button>
           <button id="b-modele-tableur" type="button"><i data-ic="tableau"></i><span><b>Modèle de tableau à remplir (.csv)</b></span></button>
           <button id="b-modele-gps" type="button"><i data-ic="repere"></i><span><b>Modèle des positions GPS (.csv)</b><small>Les caméras de la carte, latitude et longitude à remplir</small></span></button>
           <button id="b-entreprise" type="button" class="edition"><i data-ic="crayon"></i><span><b>Logo et nom de l'entreprise</b><small>Sur l'outil et les documents produits</small></span></button>
@@ -163,6 +164,7 @@
           <p><b>Corriger</b> : cliquez l'équipement ou le câble sur la carte, puis <b>Modifier</b> ou <b>Supprimer</b>. Une erreur ? Le bouton <b>Annuler</b> du message en bas, ou <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</p>
           <p><b>Un Excel déjà rempli ?</b> <b>Importer › Tableau Excel ou CSV</b> : l'outil reconnaît les colonnes (vous pouvez les corriger) et dessine la carte.</p>
           <p><b>Relever les switchs automatiquement</b> : <b>Fichiers › Script de relevé des switchs</b> donne « Relever les switchs.bat ». Lancez-le sur un PC du réseau (avec plink.exe de PuTTY à côté) : il interroge chaque switch et range les relevés dans <code>Sites › votre site › Log Switch</code>. Puis <b>Importer › Relevés des switchs</b> et choisissez ce dossier : switchs, câbles LLDP/CDP, ports, VLAN, caméras et anomalies sont repris tout seuls.</p>
+          <p><b>Trafic en temps réel</b> : <b>Fichiers › Relais temps réel</b> donne « Relais temps reel.bat ». Lancé sur un PC du site (SNMP activé en lecture seule sur les switchs), il ouvre la carte dans le navigateur : les câbles se colorent selon leur charge (vert, orange au-delà de 50 %, rouge au-delà de 70 %), des tirets défilent dans le sens du trafic et le débit s'écrit sur les liens entre switchs. Le voyant « Temps réel » en haut à droite donne le détail. Le relais n'écoute que ce PC et n'enregistre aucun mot de passe ; ce fichier ouvert en double-clic reste, lui, sans connexion.</p>
         </section>
         <section data-partie="texte" hidden>
           <h3>Écrire sa carte en texte, simplement</h3>

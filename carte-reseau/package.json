@@ -1,6 +1,6 @@
 {
   "name": "carte-reseau",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "description": "Topologie réseau — outil interne : on écrit ses sites, équipements et liaisons, l'outil dessine la carte 2D et 3D.",
   "type": "module",

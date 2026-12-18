@@ -78,3 +78,13 @@ export async function telechargerScript() {
     + "4. Positions des caméras (facultatif) : mettez dans ce même dossier un Excel ou CSV avec Nom ou IP, Latitude et Longitude (Fichiers › Modèle des positions GPS). Il est lu avec les relevés et alimente l'onglet « Carte GPS ».\n\n"
     + "Le script ne fait que lire (show …). Les sauvegardes de configuration qu'il range dans « Config Switch » ne sont jamais lues par cette page.");
 }
+
+export async function telechargerRelais() {
+  const { default: script } = await import("../../releve-switchs/Relais temps reel.bat?raw");
+  telecharger("Relais temps reel.bat", script.replace(/\r?\n/g, "\r\n"), "application/octet-stream");
+  void informer("Relais temps réel", "Pour voir le trafic des switchs en direct sur la carte, sur un PC du réseau du site :\n\n"
+    + "1. Mettez « Relais temps reel.bat » dans le dossier « Carto Réseau », à côté de « Relever les switchs.bat », de ce fichier HTML et du dossier « Sites ».\n"
+    + "2. Sur les switchs, activez SNMP en lecture seule, de préférence en v3 (utilisateur + mots de passe), limité à l'IP de ce PC.\n"
+    + "3. Double-cliquez le relais : il demande le site, la version SNMP et les identifiants, teste chaque switch, puis ouvre la carte dans le navigateur.\n\n"
+    + "Sécurité : le relais ne fait que lire les compteurs, n'écoute que ce PC (127.0.0.1) et n'enregistre aucun mot de passe. Fermer sa fenêtre arrête tout. Ce fichier HTML, ouvert en double-clic, reste sans aucune connexion.");
+}

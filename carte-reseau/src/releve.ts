@@ -40,6 +40,8 @@ export function aIgnorer(f: { nom: string; chemin?: string }): string | null {
   // nommées « SW-01 (10.0.0.1) - 2026-11-20 1000.txt ».
   if (/(^|\/)config switch\//i.test(c) || / - \d{4}-\d\d-\d\d \d{4}\.txt$/i.test(f.nom)) return "configuration sauvegardée (jamais lue)";
   if (/^_|^commandes|^switchs\.txt$|^dernier-site|identifiant/i.test(f.nom)) return "fichier du script";
+  // Fond de carte IGN (« Preparer la carte du site.bat ») : importé à part, pour la Carte GPS.
+  if (/(^|\/)carte\/(carte\.json$|(plan|photo)\/)/i.test(c)) return "fond de carte";
   if (/ - ancien \d{4}-\d\d-\d\d/i.test(f.nom)) return "ancien relevé (remplacé)";
   if (!/\.(txt|log|json|csv)$/i.test(f.nom)) return "format non lu";
   return null;

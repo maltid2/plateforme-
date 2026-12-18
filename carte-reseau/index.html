@@ -56,6 +56,7 @@
           <button id="b-relais" type="button" hidden><i data-ic="activite"></i><span><b>Relais temps réel (.bat)</b><small>Trafic des switchs en direct sur la carte (SNMP, lecture seule)</small></span></button>
           <button id="b-modele-tableur" type="button"><i data-ic="tableau"></i><span><b>Modèle de tableau à remplir (.csv)</b></span></button>
           <button id="b-modele-gps" type="button"><i data-ic="repere"></i><span><b>Modèle des positions GPS (.csv)</b><small>Les caméras de la carte, colonne « Latitude, Longitude » à remplir</small></span></button>
+          <button id="b-carte-script" type="button"><i data-ic="carte"></i><span><b>Préparer la carte d'un site (.bat)</b><small>Fond IGN téléchargé une fois, sur un PC avec Internet</small></span></button>
           <button id="b-entreprise" type="button" class="edition"><i data-ic="entreprise"></i><span><b>Logo et nom de l'entreprise</b><small>Sur l'outil et les documents produits</small></span></button>
           <button id="b-signature" type="button" title="Signature apposée sur les documents produits (PDF, plan, visionneuse)."></button>
         </div>
@@ -68,6 +69,7 @@
       <input id="f-releves" type="file" accept=".txt,.log,.json,.csv,.xlsx" multiple hidden />
       <input id="f-positions" type="file" accept=".xlsx,.csv,.txt" multiple hidden />
       <input id="f-dossier" type="file" webkitdirectory multiple hidden />
+      <input id="f-fond" type="file" webkitdirectory multiple hidden />
       <input id="f-genetec" type="file" accept=".csv,.xlsx,.txt" multiple hidden />
     </div>
   </header>
@@ -103,6 +105,7 @@
             <button id="b-releves" type="button"><i data-ic="fichier"></i><span><b>Relevés : fichiers .txt un par un</b><small>Quelques switchs, ou le .json du collecteur</small></span></button>
             <button id="a-excel" type="button"><i data-ic="tableau"></i><span><b>Tableau Excel ou CSV</b><small>Votre inventaire, une ligne par équipement</small></span></button>
             <button id="a-positions" type="button"><i data-ic="repere"></i><span><b>Positions GPS des caméras</b><small>Excel ou CSV : nom ou IP, et « 48.8566, 2.3522 »</small></span></button>
+            <button id="a-fond" type="button"><i data-ic="carte"></i><span><b>Fond de carte du site (IGN)</b><small>Le dossier « Carte » : rues, bâtiments, photo aérienne</small></span></button>
             <button id="a-genetec" type="button"><i data-ic="video"></i><span><b>Export Genetec</b><small>Comparer les caméras au réseau (préconisations)</small></span></button>
           </div>
         </details>
@@ -186,7 +189,7 @@
           <p><b>Chercher</b> : un nom ou une IP, puis <kbd>Entrée</kbd>. La carte va jusqu'à l'équipement.</p>
           <p><b>Plan 2D</b> : molette pour zoomer, glisser pour se déplacer, double-clic pour zoomer, <b>Recentrer</b> pour tout revoir.</p>
           <p><b>Baies</b> : la façade de chaque baie, U par U, avec les ports branchés.</p>
-          <p><b>Carte GPS</b> : tous vos sites sur la carte de France (détail des communes en Île-de-France), à partir d'un Excel de positions : nom ou IP, et latitude et longitude dans la même colonne séparées par une virgule (« 48.8566, 2.3522 ») (<b>Importer › Positions GPS</b>, ou rangé dans le dossier des relevés ; modèle dans <b>Fichiers</b>), ou en plaçant les équipements à la main (<b>Placer…</b> : clic sur la carte ou coordonnées copiées de Google Maps). De loin, un repère par site avec ses caméras hors ligne ; de près, chaque caméra (rond) et chaque switch (carré), reliés par leur câble : un clic donne le switch et le port. Le fond de carte est dans le fichier : ni rues ni photo aérienne, puisque rien ne se connecte. <b>Les positions sont sensibles</b> : elles restent sur ce poste et ne vont pas dans la visionneuse.</p>
+          <p><b>Carte GPS</b> : tous vos sites sur la carte de France (détail des communes en Île-de-France), à partir d'un Excel de positions : nom ou IP, et latitude et longitude dans la même colonne séparées par une virgule (« 48.8566, 2.3522 ») (<b>Importer › Positions GPS</b>, ou rangé dans le dossier des relevés ; modèle dans <b>Fichiers</b>), ou à la main (<b>Placer…</b> : clic sur la carte ou coordonnées copiées de Google Maps). <b>Les switchs se placent par bâtiment</b> : une ligne « Bâtiment 1 » dans l'Excel, ou un clic, et tous ses switchs le suivent. De loin, un repère par site avec ses caméras hors ligne ; de près, chaque caméra (rond), chaque bâtiment (maison) et les câbles entre eux : un clic donne le switch et le port. <b>Rues, bâtiments et photo aérienne</b> : fond IGN préparé une fois par site sur un PC relié à Internet (<b>Fichiers › Préparer la carte d'un site</b>), puis importé (<b>Importer › Fond de carte du site</b>) ; ensuite la carte marche sans Internet. <b>Les positions sont sensibles</b> : elles restent sur ce poste et ne vont pas dans la visionneuse.</p>
           <p><b>Vue 3D</b> : glisser pour tourner, clic droit (ou <kbd>Maj</kbd> + glisser) pour se déplacer, molette pour zoomer. Cliquez le sol d'un site pour y entrer ; de près, les numéros de port s'affichent sur les câbles.</p>
           <p><b>Générer les préconisations</b> (une fois la carte faite) : pour un réseau vidéo isolé, sans Internet ni ACL. D'abord <b>ce qu'il faut corriger en premier</b>, puis les mesures en trois classes — <b>indispensable</b>, <b>recommandé</b>, <b>renforcé (à décider)</b> — chacune avec son <b>pourquoi</b> et son effet sur le dépannage, son état (à faire, à vérifier, OK), les équipements concernés et les commandes à copier. Puis les <b>flux vidéo</b> (charge de chaque lien et de chaque archiveur, d'après les débits Genetec ou 4 Mb/s par caméra), les pannes relevées et la <b>comparaison avec un export Genetec</b> (caméras hors ligne avec le switch et le port, caméras non enregistrées). Commandes pour Cisco, Aruba, HP, MikroTik, Planet et Zyxel. Un clic sur un équipement cité le montre sur le plan ; <b>Imprimer / PDF</b> pour le rapport.</p>
           <p><b>Couleurs</b> : apparence sombre, claire ou noir studio, couleur d'accent, couleurs des câbles et des équipements.</p>

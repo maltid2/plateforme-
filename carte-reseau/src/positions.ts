@@ -115,12 +115,43 @@ export function lirePositions(tableaux: string[][][], source: string, avant?: Po
 export type PointPlace = PointGps & {
   /** L'équipement de la carte réseau, s'il est retrouvé (par IP, puis par nom). */
   eq: Equipement | null;
+  /** Un bâtiment (lieu) plutôt qu'un équipement : ses switchs et autres équipements réseau y sont, sans point GPS chacun. */
+  lieu?: string;
+  membres?: string[];
   switch?: string; port?: string;
   /** L'état d'après Genetec, s'il y a un export. */
   etat: EtatGenetec;
 };
 
 const RESEAU = ["switch", "passerelle", "parefeu", "borne"];
+
+/** Le bâtiment d'un équipement : son lieu dans le site (« point »), sinon le site. */
+export const lieuDe = (e: Equipement) => (e.point ? `${e.site} · ${e.point}` : e.site);
+
+/** Les bâtiments de la carte réseau, chacun avec ses équipements (hors caméras, qui ont leur propre point GPS). */
+export function lieux(inv: Inventaire): { nom: string; membres: string[] }[] {
+  const par = new Map<string, string[]>();
+  for (const e of inv.equipements) {
+    if (e.genre === "camera" || !e.site) continue;
+    const l = lieuDe(e);
+    par.set(l, [...(par.get(l) ?? []), e.nom]);
+  }
+  return [...par].map(([nom, membres]) => ({ nom, membres }));
+}
+
+/** Retrouve un bâtiment d'après le nom écrit dans l'Excel : « Site B · Bâtiment 1 », « Bâtiment 1 » ou « Site A ». */
+function lieuxParNom(inv: Inventaire): Map<string, string> {
+  const m = new Map<string, string>(), doublons = new Set<string>();
+  const ajouter = (k: string, l: string) => { if (m.has(k) && m.get(k) !== l) doublons.add(k); else m.set(k, l); };
+  for (const e of inv.equipements) {
+    if (e.genre === "camera" || !e.site) continue;
+    const l = lieuDe(e);
+    ajouter(plier(l), l);
+    if (e.point) ajouter(plier(e.point), l); else ajouter(plier(e.site), l);
+  }
+  doublons.forEach((k) => m.delete(k));   // un nom ambigu (même lieu dans deux sites) : seul le nom complet marche
+  return m;
+}
 
 /** Rapproche les positions des équipements de la carte : switch et port de chaque caméra, état Genetec. */
 export function placer(inv: Inventaire, pos?: Positions | null, g?: Genetec | null): PointPlace[] {
@@ -133,13 +164,27 @@ export function placer(inv: Inventaire, pos?: Positions | null, g?: Genetec | nu
   });
   const etatPar = new Map<string, string>();
   g?.unites.forEach((u) => { if (u.ip) etatPar.set(u.ip, u.etat); u.nom.split(/\s*\/\s*/).forEach((n) => n && etatPar.set(plier(n), u.etat)); });
+  const lieuPar = lieuxParNom(inv), membres = new Map(lieux(inv).map((l) => [l.nom, l.membres]));
   return pos.points.map((p) => {
     const eq = (p.ip && parIp.get(p.ip)) || parNom.get(plier(p.nom)) || null;
+    const lieu = !eq && !p.ip ? lieuPar.get(plier(p.nom)) : undefined;
+    if (lieu) return { ...p, eq: null, lieu, membres: membres.get(lieu) ?? [], etat: "inconnu" as EtatGenetec };
     const l = eq && inv.liaisons.find((x) => (x.a === eq.nom || x.b === eq.nom) && RESEAU.includes(parEq.get(x.a === eq.nom ? x.b : x.a)?.genre ?? ""));
     const branche = l ? (l.a === eq!.nom ? { switch: l.b, port: l.portB } : { switch: l.a, port: l.portA }) : {};
     const etat = etatDe(etatPar.get(eq?.ip?.split("/")[0] ?? p.ip) ?? etatPar.get(plier(eq?.nom ?? p.nom)) ?? "");
     return { ...p, eq, etat, ...branche };
   });
+}
+
+/**
+ * Où est chaque équipement sur la carte : son propre point, sinon celui de son bâtiment.
+ * Les caméras n'héritent pas du bâtiment : elles sont dehors, chacune à son endroit.
+ */
+export function ouSont(inv: Inventaire, places: PointPlace[]): Map<string, { lat: number; lon: number; lieu?: string }> {
+  const ou = new Map<string, { lat: number; lon: number; lieu?: string }>();
+  for (const p of places) if (p.lieu) for (const n of p.membres ?? []) ou.set(n, { lat: p.lat, lon: p.lon, lieu: p.lieu });
+  for (const p of places) if (p.eq) ou.set(p.eq.nom, { lat: p.lat, lon: p.lon });
+  return ou;
 }
 
 /** Modèle à remplir (CSV pour Excel français), avec les caméras de la carte déjà listées. */
@@ -160,7 +205,7 @@ export const PLACE_A_LA_MAIN = "Placé sur la carte";
 function sans(inv: Inventaire, pos: Positions | null | undefined, nom: string): PointGps[] {
   const pts = pos?.points ?? [];
   const places = placer(inv, pos);
-  return pts.filter((p, i) => places[i].eq?.nom !== nom && plier(p.nom) !== plier(nom));
+  return pts.filter((p, i) => places[i].eq?.nom !== nom && places[i].lieu !== nom && plier(p.nom) !== plier(nom));
 }
 const avecSources = (pos: Positions | null | undefined, points: PointGps[]): Positions => {
   const n = points.filter((p) => p.source === PLACE_A_LA_MAIN).length;
@@ -168,10 +213,10 @@ const avecSources = (pos: Positions | null | undefined, points: PointGps[]): Pos
   return { sources: n ? [...autres, { nom: PLACE_A_LA_MAIN, date: new Date().toISOString(), lignes: n }] : autres, points };
 };
 
-/** Pose (ou déplace) un équipement de la carte réseau à ces coordonnées. */
+/** Pose (ou déplace) un équipement, ou un bâtiment (ses switchs le suivent), à ces coordonnées. */
 export function poserPoint(inv: Inventaire, pos: Positions | null | undefined, nom: string, lat: number, lon: number): Positions {
   const eq = inv.equipements.find((e) => e.nom === nom);
-  const point: PointGps = { nom, ip: eq?.ip?.split("/")[0] ?? "", lat, lon, info: eq?.point ?? "", source: PLACE_A_LA_MAIN };
+  const point: PointGps = { nom, ip: eq?.ip?.split("/")[0] ?? "", lat, lon, info: eq ? eq.point ?? "" : "Bâtiment", source: PLACE_A_LA_MAIN };
   return avecSources(pos, [...sans(inv, pos, nom), point]);
 }
 

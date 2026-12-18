@@ -26,7 +26,7 @@ switch, sans pare-feu ni onduleur.
 
 ## Installer : un seul fichier, rien d'autre
 
-**`topologie-reseau-v2.2.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
+**`topologie-reseau-v2.3.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
 l'ouvre en double-cliquant (Edge, Chrome ou Firefox). Pas d'installation, pas
 de compte, pas de serveur.
 
@@ -36,10 +36,10 @@ de compte, pas de serveur.
   sécurité (`connect-src 'none'`, aucune ressource externe) ; le navigateur
   bloque toute tentative d'envoi. Vérifié : zéro requête réseau en usage.
 - **Les données restent sur le poste**, dans le navigateur qui ouvre le fichier.
-- **Intégrité** : `topologie-reseau-v2.2.html.sha256` donne l'empreinte du fichier
+- **Intégrité** : `topologie-reseau-v2.3.html.sha256` donne l'empreinte du fichier
   livré. Avant de le déployer, vérifiez-la :
   ```powershell
-  Get-FileHash .\topologie-reseau-v2.2.html -Algorithm SHA256
+  Get-FileHash .\topologie-reseau-v2.3.html -Algorithm SHA256
   ```
 - **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
   une courte fenêtre rappelle que le fichier est réservé à la cellule
@@ -404,21 +404,47 @@ site et sa fiche, et donne **le switch et le port** où elle est branchée.
   rangé **dans le dossier du site avec les relevés** (`Sites › votre site`) :
   il est lu avec les relevés. Plusieurs sites : chaque fichier va au site de
   son dossier.
-- **Ou à la main** : bouton **Placer…** sur la carte. On choisit l'équipement
-  (caméras puis switchs, les non placés d'abord), puis on **clique sur la
-  carte** à son emplacement, ou on **colle ses coordonnées** (Google Maps :
-  clic droit › copier les coordonnées). L'équipement suivant est proposé
-  aussitôt. Un équipement déjà placé : clic dessus › **Déplacer** ou
-  **Retirer de la carte**.
-- **Switchs** : en carré, reliés à leurs caméras placées ; un clic donne
-  l'IP, l'emplacement et le nombre de caméras placées (dont hors ligne).
+- **Les switchs se placent par bâtiment**, pas un par un : le bâtiment est
+  le « lieu » de l'équipement dans le formulaire (sinon son site). Dans
+  l'Excel, une ligne avec le nom du bâtiment (« Bâtiment 1 », ou
+  « Site B · Bâtiment 1 » si deux sites ont un lieu du même nom) et ses
+  coordonnées, sans IP : tous ses switchs, NVR et autres équipements réseau
+  le suivent. Les caméras gardent chacune leur point. Un switch peut quand
+  même avoir son propre point (dans un abri à part, par exemple).
+- **Ou à la main** : bouton **Placer…** sur la carte. Sont proposés d'abord
+  les **bâtiments** (un clic place tous leurs switchs), puis les caméras non
+  placées. On **clique sur la carte** à l'endroit, ou on **colle les
+  coordonnées** (Google Maps : clic droit › copier les coordonnées) ; le
+  suivant est proposé aussitôt. Un point déjà placé : clic dessus ›
+  **Déplacer** ou **Retirer de la carte**.
+- **Sur la carte** : chaque bâtiment (maison, avec le nombre d'équipements
+  réseau), les **câbles entre bâtiments** (orange pour la fibre) et le câble
+  de chaque caméra vers son switch. Un clic sur un bâtiment donne ses
+  équipements et ses caméras placées (dont hors ligne) et surligne ses câbles.
 - **Le modèle** : *Fichiers › Modèle des positions GPS (.csv)* liste les
   caméras de la carte, il ne reste qu'à remplir la colonne « Latitude,
   Longitude ».
-- **Le fond de carte est dans le fichier** (`src/fonds-carte.json`, ~300 Ko :
-  contours IGN Admin Express / INSEE, Licence Ouverte Etalab, simplifiés par
-  `scripts/fonds-carte.mjs`). Rien ne se télécharge : donc ni rues ni photo
-  aérienne.
+- **Contours dans le fichier** (`src/fonds-carte.json`, ~300 Ko : IGN Admin
+  Express / INSEE, Licence Ouverte Etalab, simplifiés par
+  `scripts/fonds-carte.mjs`) : départements et communes d'Île-de-France,
+  toujours là.
+- **Rues, bâtiments, cours d'eau, photo aérienne : le fond IGN du site.**
+  Trop lourd pour tenir dans le fichier (des Go pour l'Île-de-France), il se
+  prépare **une fois par site** :
+  1. Sur un PC relié à Internet : *Fichiers › Préparer la carte d'un site
+     (.bat)*, à poser à côté du dossier `Sites`. On choisit le site : le
+     centre est pris dans son Excel de positions (ou on colle des
+     coordonnées), avec un rayon de 300 m à 3 km. Il télécharge le **Plan
+     IGN** et la **photo aérienne** (Géoplateforme IGN, Licence Ouverte) dans
+     `Sites › votre site › Carte` : 5 à 25 Mo, quelques minutes. Île-de-France
+     seulement pour l'instant.
+  2. Dans l'outil : *Importer › Fond de carte du site (IGN)* et choisir le
+     dossier `Carte` ; ou réimporter le dossier du site, le fond est pris avec
+     les relevés.
+  Le fond est rangé sur ce poste (dans le navigateur) avec la topologie ; la
+  carte marche ensuite **sans Internet**. Boutons *Plan IGN / Photo aérienne /
+  Sans fond* sur la carte. À savoir : au téléchargement, le serveur IGN voit la
+  zone demandée (pas les caméras). Le fond ne va pas dans la visionneuse.
 - **Sensible** : un bandeau le rappelle sur la carte ; les positions ne vont
   pas dans la visionneuse.
 
@@ -482,12 +508,16 @@ l'accent (*Couleurs › Accent* : « INEO » par défaut).
 ## Versions
 
 Une seule source : `version` dans `package.json`. Elle s'affiche dans l'outil
-(« Topologie réseau v2.2 ») et donne son nom au fichier livré :
+(« Topologie réseau v2.3 ») et donne son nom au fichier livré :
 `npm run fichier` produit `topologie-reseau-v<majeur.mineur>.html` et son
 empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
+- **v2.3** — vrai fond de carte (rues, bâtiments, cours d'eau, photo aérienne)
+  grâce au fond IGN préparé une fois par site, puis hors ligne ; switchs placés
+  par bâtiment, câbles entre bâtiments sur la carte ; latitude et longitude
+  dans une seule colonne.
 - **v2.2** — trafic en temps réel sur la carte avec « Relais temps reel.bat »
   (SNMP v3/v2c en lecture seule, page servie sur ce PC uniquement) ;
   logo INEO partout, apparences sombre et claire aux couleurs INEO, une
@@ -582,6 +612,8 @@ npm run fichier    # reconstruit topologie-reseau-v<version>.html et son emprein
 | `src/positions.ts` | positions GPS : lecture de l'Excel / CSV, rapprochement avec la carte (switch, port, état Genetec), modèle |
 | `src/vueGps.ts`, `src/ui/gps.ts` | la Carte GPS (tous les sites) et son branchement dans l'outil |
 | `src/fonds-carte.json`, `scripts/fonds-carte.mjs` | fond de carte intégré (départements, communes d'Île-de-France) et le script qui le fabrique |
+| `src/tuiles.ts`, `src/ui/fondsCarte.ts` | fond IGN du site : lecture du dossier `Carte`, rangement sur le poste (IndexedDB), tuiles à afficher |
+| `releve-switchs/Preparer la carte du site.bat` | télécharge une fois le Plan IGN et la photo aérienne autour d'un site |
 | `src/ui/avertissement.ts` | rappel de confidentialité à l'ouverture |
 | `src/trafic.ts` | temps réel : rapproche les ports relevés par SNMP des câbles de la carte, débit et charge |
 | `src/ui/tempsReel.ts` | temps réel : page servie par le relais, relevés périodiques, voyant |

@@ -199,7 +199,7 @@ body:not(.mode-texte) .alertes .n { display: none; }
 .onglets { display: flex; border: 1px solid var(--trait); border-radius: 10px; overflow: hidden; }
 .onglets button { border: 0; border-radius: 0; background: transparent; padding: 6px 14px; }
 .onglets button[aria-selected="true"] { background: rgba(var(--acc-rgb), 0.2); color: #fff; font-weight: 600; }
-#recherche { flex: 1; min-width: 180px; }
+#recherche { flex: 1; min-width: 120px; }
 .vue { position: relative; flex: 1; min-height: 0; background: var(--fond-carte, var(--bg)); overflow: hidden; }
 .hote { position: absolute; inset: 0; }
 .hote > svg { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
@@ -338,7 +338,7 @@ button.primaire:hover { background: var(--acc-clair); }
 /* ---------- visionneuse (lecture seule) ---------- */
 body.lecture .saisie, body.lecture #t-nouvelle, body.lecture #t-renommer, body.lecture #t-dupliquer, body.lecture #t-supprimer,
 body.lecture #b-sauvegarde, body.lecture #b-restaurer, body.lecture #b-enregistrer, body.lecture #b-ouvrir,
-body.lecture #b-visionneuse, body.lecture #v-gps, body.lecture #b-modele-gps, body.lecture #b-relais, body.lecture .menu-corps hr, body.lecture .fiche .modifier { display: none; }
+body.lecture #b-visionneuse, body.lecture #v-gps, body.lecture #b-modele-gps, body.lecture #b-relais, body.lecture #a-fond, body.lecture #b-carte-script, body.lecture .menu-corps hr, body.lecture .fiche .modifier { display: none; }
 body.lecture .atelier { grid-template-columns: 1fr; }
 body.lecture .separateur { display: none; }
 /* La visionneuse : on regarde, on cherche, on exporte ; on ne modifie rien. */
@@ -1030,3 +1030,20 @@ i.g-reseau { border-radius: 2px; }
 .legende .tr-t-coupe { background: repeating-linear-gradient(90deg, var(--erreur) 0 4px, transparent 4px 7px); }
 .modes button { display: inline-flex; align-items: center; gap: 7px; }
 .menu-corps button.danger .ic { color: inherit; }
+/* Fond IGN de la Carte GPS : choix Plan / Photo / Sans fond. */
+.gps-couches { display: flex; flex-direction: column; margin-top: 6px; border: 1px solid var(--trait); border-radius: var(--r); overflow: hidden; }
+.gps-couches[hidden] { display: none; }
+.gps-couches button { border: 0; border-radius: 0; font-size: 12px; font-weight: 500; text-align: left; }
+.gps-couches button + button { border-top: 1px solid var(--trait); }
+.gps-couches button[aria-pressed="true"] { background: var(--acc); color: var(--acc-texte); font-weight: 700; }
+.gps-tuiles { pointer-events: none; }
+/* Carte GPS : bâtiments (leurs switchs y sont) et câbles entre bâtiments. */
+.g-batiment path, i.g-batiment { fill: #a78bfa; background: #a78bfa; }
+.gps-cam path { stroke: var(--bg); stroke-width: 1.5; }
+.gps-cam.choisi path { stroke: var(--encre); stroke-width: 2.5; }
+.g-batiment .gps-compte { fill: #1e1b4b; font-size: 10px; font-weight: 700; text-anchor: middle; stroke: none; }
+i.g-batiment { clip-path: polygon(50% 0, 100% 45%, 100% 100%, 0 100%, 0 45%); border-radius: 0; }
+.gps-cable { stroke: #a78bfa; stroke-width: 2.5; opacity: 0.85; }
+.gps-cable.fibre { stroke: #f59e0b; }
+.gps-cable.vu { stroke: var(--attention); stroke-width: 3.5; opacity: 1; }
+.gps-trait { display: inline-block; width: 16px; height: 3px; background: #a78bfa; vertical-align: middle; border-radius: 2px; }

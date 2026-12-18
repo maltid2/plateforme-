@@ -15,6 +15,8 @@ export type ContexteReleves = {
   ajouterGenetec: (f: File) => Promise<string>;
   /** Ajoute un Excel / CSV de positions GPS à la topologie affichée. */
   ajouterPositions: (f: File) => Promise<string>;
+  /** Ajoute le fond IGN (dossier « Carte ») à la topologie affichée. */
+  ajouterFond: (fichiers: File[]) => Promise<string>;
   enregistrer: () => void;
 };
 
@@ -22,6 +24,11 @@ export async function importerReleves(liste: File[], ctx: ContexteReleves) {
   try {
     const { relevesVersTexte, aIgnorer, siteDuReleve } = await import("../releve.ts");
     const { estTableauPositions } = await import("../positions.ts");
+    const { estFichierCarte } = await import("../tuiles.ts");
+    const cheminDe = (f: File) => (f as File & { webkitRelativePath?: string }).webkitRelativePath ?? "";
+    // Le dossier « Carte » (fond IGN) : des centaines d'images, mises de côté avant la lecture des relevés.
+    const carte = liste.filter((f) => estFichierCarte(cheminDe(f)));
+    liste = liste.filter((f) => !estFichierCarte(cheminDe(f)));
     // Les tableaux du lot (pas ceux du script, comme _bilan.csv) : positions GPS ou export Genetec.
     const tableurs = await Promise.all(liste.filter((x) => /\.(csv|xlsx)$/i.test(x.name) && !/script|configuration/.test(aIgnorer({ nom: x.name }) ?? ""))
       .map(async (f) => ({
@@ -52,6 +59,10 @@ export async function importerReleves(liste: File[], ctx: ContexteReleves) {
         for (const { f, gps: estGps } of tableurs.filter((t) => groupes.length === 1 || !t.site || t.site === g.site)) {
           try { if (estGps) gps.push(await ctx.ajouterPositions(f)); else await ctx.ajouterGenetec(f); } catch { /* ni positions ni Genetec */ }
         }
+        // Fond IGN : celui du dossier de ce site (ou le seul du lot).
+        const fond = carte.filter((f) => groupes.length === 1 || cheminDe(f).match(/(?:^|\/)Sites\/([^/]+)/i)?.[1] === g.site);
+        let msgFond = "";
+        if (fond.length) { try { msgFond = await ctx.ajouterFond(fond); } catch (err) { msgFond = (err as Error).message; } }
         ctx.enregistrer();
         const nSw = r.onglets.find((o) => o.nom === "Switchs")?.lu ?? "";
         const crit = r.anomalies.filter((a) => a.gravite === "critique").length;
@@ -59,7 +70,8 @@ export async function importerReleves(liste: File[], ctx: ContexteReleves) {
         bilans.push(`Site « ${r.site} » : ${nSw} relevés, ${pl(r.equipements, "équipement")}, ${pl(r.liaisons, "câble")}.`
           + (r.anomalies.length ? `\n${pl(r.anomalies.length, "anomalie")}${crit ? ` dont ${pl(crit, "critique")}` : ""} : sur la fiche des switchs et à la fin du texte.` : "")
           + (nonPlaces ? `\n${nonPlaces.lu}.` : "")
-          + (gps.length ? `\nPositions GPS : ${gps.join(", ")} (onglet « Carte GPS »).` : ""));
+          + (gps.length ? `\nPositions GPS : ${gps.join(", ")} (onglet « Carte GPS »).` : "")
+          + (msgFond ? `\nCarte : ${msgFond}.` : ""));
       } catch (err) { bilans.push(`${g.site ? `Site « ${g.site} » : ` : ""}${(err as Error).message}`); }
     }
     const configs = fichiers.filter((f) => /configuration/.test(aIgnorer(f) ?? "")).length;
@@ -77,6 +89,18 @@ export async function telechargerScript() {
     + "3. Ici : Importer › Relevés des switchs, et choisissez le dossier « Sites › votre site » (ou « Log Switch »).\n"
     + "4. Positions des caméras (facultatif) : mettez dans ce même dossier un Excel ou CSV avec Nom ou IP et une colonne « Latitude, Longitude » (48.8566, 2.3522) (Fichiers › Modèle des positions GPS). Il est lu avec les relevés et alimente l'onglet « Carte GPS ».\n\n"
     + "Le script ne fait que lire (show …). Les sauvegardes de configuration qu'il range dans « Config Switch » ne sont jamais lues par cette page.");
+}
+
+/** Le script qui prépare le fond IGN d'un site, et le mode d'emploi. */
+export async function telechargerCarte() {
+  const { default: script } = await import("../../releve-switchs/Preparer la carte du site.bat?raw");
+  telecharger("Preparer la carte du site.bat", script.replace(/\r?\n/g, "\r\n"), "application/octet-stream");
+  void informer("Préparer la carte d'un site (Île-de-France)", "Une fois par site, sur un PC qui a Internet :\n\n"
+    + "1. Mettez « Preparer la carte du site.bat » dans le dossier « Carto Réseau » (à côté du dossier « Sites »).\n"
+    + "2. Double-cliquez : choisissez le site, puis son centre (repris du fichier de positions .csv du site, ou collé depuis Google Maps) et le rayon (1 km par défaut).\n"
+    + "3. Il télécharge le Plan IGN (rues, ruelles, routes, cours d'eau, bâtiments) et la photo aérienne dans « Sites › votre site › Carte » (quelques minutes, 10 à 40 Mo).\n"
+    + "4. Ici : Importer › Relevés des switchs (le dossier du site), ou Importer › Fond de carte du site (le dossier « Carte »).\n\n"
+    + "Ensuite la Carte GPS affiche ce fond sans aucune connexion. Au téléchargement, l'IGN voit seulement la zone demandée.");
 }
 
 export async function telechargerRelais() {

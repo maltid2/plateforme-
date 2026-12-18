@@ -23,7 +23,8 @@ import { $, dateDuJour, fermerMenu, nomFichier, pl, surFichiers, telecharger } f
 import { creerPreconisations } from "./ui/preconisations.ts";
 import { creerCarteGps } from "./ui/gps.ts";
 import { avertirConfidentialite } from "./ui/avertissement.ts";
-import { importerReleves, telechargerRelais, telechargerScript } from "./ui/releves.ts";
+import { importerReleves, telechargerCarte, telechargerRelais, telechargerScript } from "./ui/releves.ts";
+import { supprimerFond } from "./ui/fondsCarte.ts";
 import { creerTempsReel, serviParRelais } from "./ui/tempsReel.ts";
 import { installerExports } from "./ui/exports.ts";
 import { installerLargeurSaisie } from "./ui/largeur.ts";
@@ -210,6 +211,7 @@ $("t-dupliquer").addEventListener("click", () => { fermerMenu(); creer(`${active
 $("t-supprimer").addEventListener("click", async () => {
   fermerMenu();
   if (!(await confirmer({ titre: `Supprimer « ${active().nom} » ?`, texte: "Toute cette topologie est effacée de ce poste. C'est définitif, sauf si vous en avez une sauvegarde (.json).", ok: "Supprimer", danger: true }))) return;
+  void supprimerFond(classeur.active).catch(() => { /* pas de fond, ou stockage indisponible */ });
   classeur.topologies = classeur.topologies.filter((t) => t.id !== classeur.active);
   if (!classeur.topologies.length) classeur.topologies.push(projets.nouvelle("Nouvelle topologie", ""));
   ouvrirTopologie(classeur.topologies[0].id);
@@ -370,6 +372,12 @@ const gps = creerCarteGps($("hote-gps"), {
 $("a-positions").addEventListener("click", () => { fermerMenu(); $("f-positions").click(); });
 $("b-modele-gps").addEventListener("click", () => { fermerMenu(); gps.modele(); });
 surFichiers("f-positions", async (l) => { await gps.importer(l); if (vue !== "gps") void montrer("gps"); });
+// Fond IGN : le dossier « Carte » préparé par le script, pour la topologie affichée.
+$("a-fond").addEventListener("click", () => { fermerMenu(); $("f-fond").click(); });
+surFichiers("f-fond", async (l) => {
+  try { notifier(`${active().nom} : ${await gps.ajouterFond(l)}.`); if (vue !== "gps") void montrer("gps"); }
+  catch (err) { void informer("Fond de carte illisible", (err as Error).message); }
+});
 surFichiers("f-genetec", preconisations.importerGenetec);
 
 /**
@@ -626,7 +634,7 @@ $<HTMLInputElement>("f-tableur").addEventListener("change", async (e) => {
 });
 /* ---------- relevés des switchs (« Relever les switchs.bat ») ---------- */
 $("b-releves").addEventListener("click", () => { fermerMenu(); $("f-releves").click(); });
-const contexteReleves = { creer, ajouterGenetec: preconisations.ajouterGenetec, ajouterPositions: gps.ajouter, enregistrer };
+const contexteReleves = { creer, ajouterGenetec: preconisations.ajouterGenetec, ajouterPositions: gps.ajouter, ajouterFond: gps.ajouterFond, enregistrer };
 surFichiers("f-dossier", (l) => importerReleves(l, contexteReleves));
 surFichiers("f-releves", (l) => importerReleves(l, contexteReleves));
 $("b-script").addEventListener("click", () => { fermerMenu(); void telechargerScript(); });
@@ -634,6 +642,7 @@ $("b-script").addEventListener("click", () => { fermerMenu(); void telechargerSc
 const PROPOSER_RELAIS = false;
 if (PROPOSER_RELAIS) { $("b-relais").hidden = false; $("aide-relais").hidden = false; }
 $("b-relais").addEventListener("click", () => { fermerMenu(); void telechargerRelais(); });
+$("b-carte-script").addEventListener("click", () => { fermerMenu(); void telechargerCarte(); });
 
 /* ---------- couleurs ---------- */
 $("b-couleurs").addEventListener("click", () => ouvrirCouleurs({

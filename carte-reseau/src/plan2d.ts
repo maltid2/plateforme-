@@ -31,7 +31,7 @@ export type Plan2D = {
   selectionner: (nom: string | null, centrer?: boolean) => void;
   cadrer: (immediat?: boolean) => void;
   /** Le plan en SVG autonome ; « clair » : fond blanc pour l'impression et les documents. */
-  exporter: (clair?: boolean, signature?: string) => string;
+  exporter: (clair?: boolean, signature?: string, logo?: string) => string;
   /** Trafic en temps réel (relais) : par câble (cleLien), son allure et son débit ; null pour l'effacer. */
   trafic: (t: Map<string, TraficLien> | null) => void;
 };
@@ -733,8 +733,14 @@ export function creerPlan2D(hote: HTMLElement, cb: Rappels): Plan2D {
     },
     cadrer,
     trafic(t) { traficCourant = t; appliquerTrafic(); },
-    exporter(clair = false, signature = "") {
+    exporter(clair = false, signature = "", logo = "") {
       const c = svg.cloneNode(true) as SVGSVGElement;
+      // Logo de l'entreprise en bas à gauche (sur fond blanc, lisible sur un plan sombre).
+      if (logo) {
+        const h = 1.5, y = bornes.y + bornes.h + 0.35;
+        if (!clair) el("rect", { x: bornes.x - 0.2, y: y - 0.1, width: h * 380 / 140 + 0.4, height: h + 0.2, rx: 0.2, fill: "#ffffff" }, c);
+        el("image", { href: logo, x: bornes.x, y, height: h, width: h * 380 / 140, preserveAspectRatio: "xMinYMid meet" }, c);
+      }
       // Signature en bas à droite du plan exporté.
       if (signature) {
         const t = el("text", { x: bornes.x + bornes.w, y: bornes.y + bornes.h + 1.4, "text-anchor": "end", "font-size": 0.7,

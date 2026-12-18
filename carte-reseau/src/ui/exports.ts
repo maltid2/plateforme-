@@ -26,7 +26,7 @@ export type ContexteExports = {
 };
 
 export function installerExports(ctx: ContexteExports) {
-  $("b-svg").addEventListener("click", () => { fermerMenu(); ctx.planAJour(); telecharger(`${nomFichier(ctx.topologie().nom)}-plan.svg`, ctx.plan.exporter(true, ctx.auteur()), "image/svg+xml"); });
+  $("b-svg").addEventListener("click", () => { fermerMenu(); ctx.planAJour(); telecharger(`${nomFichier(ctx.topologie().nom)}-plan.svg`, ctx.plan.exporter(true, ctx.auteur(), lireEntreprise().logo), "image/svg+xml"); });
   $("b-png").addEventListener("click", async () => {
     fermerMenu();
     const v3 = ctx.v3();
@@ -38,7 +38,7 @@ export function installerExports(ctx: ContexteExports) {
     }
     // Le plan 2D est rasterisé en local, sans rien envoyer.
     ctx.planAJour();
-    const svg = ctx.plan.exporter(true, ctx.auteur());
+    const svg = ctx.plan.exporter(true, ctx.auteur(), lireEntreprise().logo);
     const img = new Image();
     img.onload = () => {
       const k = Math.min(1, 8000 / Math.max(img.width, img.height));

@@ -46,7 +46,7 @@ appliquerCouleurs(couleurs);
 if (EMBARQUE) document.body.classList.add("lecture");
 // Le logo et le nom de l'entreprise : ceux du poste, ou ceux de la visionneuse.
 if (EMBARQUE) figerEntreprise(EMBARQUE.entreprise ?? ENTREPRISE_DEFAUT);
-const afficherEntreprise = () => { $("entreprise").innerHTML = marqueEntreprise(); };
+const afficherEntreprise = () => { $("entreprise").innerHTML = $("accueil-marque").innerHTML = marqueEntreprise(); };
 afficherEntreprise();
 
 const etat = $("etat"), listeAlertes = $("alertes"), fiche = $("fiche"), legende = $("legende");

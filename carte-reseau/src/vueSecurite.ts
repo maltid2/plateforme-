@@ -46,7 +46,7 @@ export function rapportSecurite(b: Bilan, o: { titre: string; impression?: boole
   return `
   <div class="secu${o.impression ? " secu-imprime" : ""}">
     <header class="s-tete">
-      ${o.impression ? `<div class="s-entete">${marqueEntreprise()}<div class="i-classif">${echap(CLASSIFICATION)}</div></div>` : ""}
+      <div class="s-entete">${marqueEntreprise()}<div class="i-classif">${echap(CLASSIFICATION)}</div></div>
       <h2>Préconisations — ${echap(o.titre)}</h2>
       <p class="s-note">Réseau vidéo isolé (sans Internet), cloisonné par VLAN (sans ACL). Calculé sur ce poste à partir de la carte${b.releve ? ", des relevés des switchs" : ""}${b.genetec.actif ? " et de l'export Genetec" : ""}${o.date ? ` · ${echap(o.date)}` : ""}${o.auteur ? ` · établi par ${echap(o.auteur)}` : ""}${lireEntreprise().nom ? ` (${echap(lireEntreprise().nom)})` : ""} · ${echap(NOM_OUTIL)}.</p>
       <div class="s-compteurs">

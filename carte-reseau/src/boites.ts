@@ -44,9 +44,9 @@ export async function confirmer(o: { titre: string; texte?: string; ok: string; 
 }
 
 /** Un message à lire (résultat d'un import, saisie à corriger…). */
-export async function informer(titre: string, texte = "", ok = "OK"): Promise<void> {
+export async function informer(titre: string, texte = "", ok = "OK", entete = ""): Promise<void> {
   await ouvrir(
-    `<h2>${echap(titre)}</h2>${texte ? `<p class="aide-col boite-texte">${echap(texte)}</p>` : ""}`,
+    `${entete}<h2>${echap(titre)}</h2>${texte ? `<p class="aide-col boite-texte">${echap(texte)}</p>` : ""}`,
     `<button value="ok" type="submit" class="primaire">${echap(ok)}</button>`,
     (d) => d.querySelector<HTMLButtonElement>("button")!.focus(),
   );

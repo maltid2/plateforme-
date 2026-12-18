@@ -31,9 +31,10 @@ export const COULEUR_MEDIA = { fibre: "#FF9F43", cuivre: "#4FC3F7", dac: "#2DD4B
 export type Couleurs = { genres?: Partial<Record<Genre, string>>; medias?: Partial<Record<string, string>>; trunk?: string; theme?: "standard" | "studio" | "clair"; fondCarte?: string; fondInterface?: string; accent?: Accent; accentPerso?: string };
 /** Couleur d'accent de l'interface : choisie pour rester lisible sur fond sombre (contraste AA)
  *  et ne pas se confondre avec les couleurs d'état (vert = OK, ambre = attention, rouge = erreur). */
-export type Accent = "bleu" | "vert" | "cyan" | "graphite" | "violet" | "perso";
+export type Accent = "ineo" | "bleu" | "vert" | "cyan" | "graphite" | "violet" | "perso";
 export const ACCENTS: Record<Accent, { nom: string; acc: string; rgb: string; clair: string; texte: string }> = {
-  bleu:     { nom: "Bleu (recommandé)", acc: "#60A5FA", rgb: "96, 165, 250", clair: "#BFDBFE", texte: "#0B1220" },
+  ineo:     { nom: "INEO (recommandé)", acc: "#70BC95", rgb: "112, 188, 149", clair: "#C5E6D4", texte: "#00243A" },
+  bleu:     { nom: "Bleu", acc: "#60A5FA", rgb: "96, 165, 250", clair: "#BFDBFE", texte: "#0B1220" },
   vert:     { nom: "Vert", acc: "#34D399", rgb: "52, 211, 153", clair: "#A7F3D0", texte: "#052016" },
   cyan:     { nom: "Cyan technique", acc: "#22D3EE", rgb: "34, 211, 238", clair: "#A5F3FC", texte: "#062028" },
   graphite: { nom: "Graphite (neutre)", acc: "#CBD5E1", rgb: "203, 213, 225", clair: "#F1F5F9", texte: "#0F172A" },
@@ -76,7 +77,7 @@ export function appliquerCouleurs(c: Couleurs | null | undefined) {
     FOND_CARTE = c?.fondCarte && HEX.test(c.fondCarte) ? c.fondCarte : null;
     const b = document.body.style;
     // L'apparence Noir studio reste monochrome (accent blanc) ; sinon, l'accent choisi.
-    const a = c?.accent === "perso" && c.accentPerso && HEX.test(c.accentPerso) ? accentDe(c.accentPerso) : ACCENTS[c?.accent ?? "bleu"] ?? ACCENTS.bleu;
+    const a = c?.accent === "perso" && c.accentPerso && HEX.test(c.accentPerso) ? accentDe(c.accentPerso) : ACCENTS[c?.accent ?? "ineo"] ?? ACCENTS.ineo;
     if (c?.theme === "studio") ["--acc", "--acc-rgb", "--acc-clair", "--acc-texte"].forEach((k) => b.removeProperty(k));
     else { b.setProperty("--acc", a.acc); b.setProperty("--acc-rgb", a.rgb); b.setProperty("--acc-clair", a.clair); b.setProperty("--acc-texte", a.texte); }
     if (FOND_CARTE) b.setProperty("--fond-carte", FOND_CARTE); else b.removeProperty("--fond-carte");

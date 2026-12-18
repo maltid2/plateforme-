@@ -42,10 +42,8 @@ de compte, pas de serveur.
   Get-FileHash .\topologie-reseau-v2.2.html -Algorithm SHA256
   ```
 - **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
-  une fenêtre rappelle que le fichier décrit l'installation de sécurité d'un
-  site : à garder sur le poste ou un support de l'entreprise, ni e-mail, ni
-  messagerie, ni cloud personnel, ni captures ; les exports sont tout aussi
-  sensibles. La visionneuse affiche « diffusion restreinte ».
+  une courte fenêtre rappelle que le fichier est réservé à la cellule
+  technique : à garder en local, à ne pas partager, ni ses exports.
 - **Temps réel** : seul le relais (« Relais temps reel.bat », voir plus bas)
   donne une connexion, et uniquement vers le PC où il tourne ; le fichier
   ouvert en double-clic reste sans aucune connexion.
@@ -458,12 +456,18 @@ Sécurité :
 
 ## Logo de l'entreprise
 
-En haut à gauche, le nom de l'entreprise (**INEO** par défaut). Un clic dessus
-(ou *Fichiers › Logo et nom de l'entreprise*) permet de changer le nom et de
-choisir le logo (PNG, JPG ou SVG, 300 Ko au plus) depuis le poste. Le logo est
+En haut à gauche, le logo **INEO** (par défaut, inclus dans le fichier). Un
+clic dessus (ou *Fichiers › Logo et nom de l'entreprise*) permet de changer le
+nom et de choisir un autre logo (PNG, JPG ou SVG, 300 Ko au plus) depuis le
+poste ; « Logo par défaut » remet celui d'INEO. Le logo est
 gardé dans ce navigateur — rien n'est téléchargé ni envoyé — et figure sur le
-plan imprimé (cartouche), le rapport de préconisations et les visionneuses
-exportées.
+plan imprimé (cartouche), le rapport de préconisations, les exports SVG et
+PNG du plan, l'écran d'accueil, l'avertissement d'ouverture et les
+visionneuses exportées.
+
+Les apparences **Standard (sombre)** et **Claire** sont aux couleurs INEO :
+bleu marine `#00243A` pour les fonds et le texte, vert `#70BC95` pour
+l'accent (*Couleurs › Accent* : « INEO » par défaut).
 
 ## Versions
 
@@ -475,7 +479,8 @@ historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
 - **v2.2** — trafic en temps réel sur la carte avec « Relais temps reel.bat »
-  (SNMP v3/v2c en lecture seule, page servie sur ce PC uniquement).
+  (SNMP v3/v2c en lecture seule, page servie sur ce PC uniquement) ;
+  logo INEO partout, apparences sombre et claire aux couleurs INEO.
 - **v2.1** — Carte GPS de tous les sites (France, communes d'Île-de-France),
   positions des caméras par Excel ou CSV (seul ou avec les relevés) ou posées
   à la main (clic sur la carte ou coordonnées), switchs reliés à leurs caméras,
@@ -559,7 +564,7 @@ npm run fichier    # reconstruit topologie-reseau-v<version>.html et son emprein
 | `src/securite.ts`, `src/vueSecurite.ts` | préconisations par classe (pourquoi, effet sur le dépannage, état), pannes, VLAN, versions ; rapport |
 | `src/commandes.ts` | commandes par marque de switch (une « syntaxe » par famille : Cisco, Aruba CX, HP, MikroTik, Planet, Zyxel) |
 | `src/flux.ts` | flux vidéo : chemin caméra → archiveur, charge des liens et des archiveurs, points uniques de panne |
-| `src/entreprise.ts`, `src/ui/entreprise.ts` | logo et nom de l'entreprise (INEO par défaut) sur l'outil et les documents |
+| `src/entreprise.ts`, `src/ui/entreprise.ts`, `src/logoIneo.ts` | logo et nom de l'entreprise (logo INEO par défaut, `src/assets/logo-ineo.png`) sur l'outil et les documents |
 | `src/version.ts`, `scripts/fichier.mjs` | la version (package.json) dans l'interface et dans le nom du fichier livré |
 | `src/genetec.ts`, `src/genetecLecture.ts` | export Genetec : lecture, comparaison avec le réseau, débits |
 | `src/positions.ts` | positions GPS : lecture de l'Excel / CSV, rapprochement avec la carte (switch, port, état Genetec), modèle |

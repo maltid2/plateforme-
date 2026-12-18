@@ -57,8 +57,8 @@ function arrondir(pts: THREE.Vector3[]) {
 
 export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x07090d);
-  scene.fog = new THREE.Fog(0x07090d, 160, 420);
+  scene.background = new THREE.Color(0x00141f);
+  scene.fog = new THREE.Fog(0x00141f, 160, 420);
   const cam = new THREE.PerspectiveCamera(38, 1, 0.1, 3000);
   const rnd = new THREE.WebGLRenderer({ antialias: true });
   rnd.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -890,7 +890,7 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
     const diag = Math.max(40, emprise.getSize(new THREE.Vector3()).length());
     // Apparence « Noir studio » : fond et brouillard noirs.
     const fond = FOND_CARTE ? parseInt(FOND_CARTE.slice(1), 16)
-      : document.body.classList.contains("theme-studio") ? 0x000000 : document.body.classList.contains("theme-clair") ? 0xf5f7fa : 0x07090d;
+      : document.body.classList.contains("theme-studio") ? 0x000000 : document.body.classList.contains("theme-clair") ? 0xf3f7f6 : 0x00141f;
     (scene.background as THREE.Color).setHex(fond);
     (scene.fog as THREE.Fog).color.setHex(fond);
     (scene.fog as THREE.Fog).near = diag * 1.6;

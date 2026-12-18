@@ -8,7 +8,7 @@ import { GENRES, MEDIAS, type Genre, type Media } from "../saisie.ts";
 
 const CLE_COULEURS = "carte-reseau:couleurs";
 /** Fond par défaut de chaque apparence (carte et interface). */
-const FOND = { standard: "#07090d", clair: "#f5f7fa", studio: "#000000" } as const;
+const FOND = { standard: "#00141f", clair: "#f3f7f6", studio: "#000000" } as const;
 
 export function lireCouleurs(): Couleurs | null {
   try { return JSON.parse(localStorage.getItem(CLE_COULEURS) ?? "null"); } catch { return null; }
@@ -33,7 +33,7 @@ export function ouvrirCouleurs(ctx: { lire: () => Couleurs; ecrire: (c: Couleurs
           <label class="coul"><input type="radio" name="theme" value="studio" ${couleurs.theme === "studio" ? "checked" : ""} /><span>Noir studio — noir pur, majuscules, sans arrondis</span></label>
         </div>
         <h3>Accent de l'interface</h3><div class="grille-coul themes">
-          ${(Object.keys(ACCENTS) as Accent[]).filter((k) => k !== "perso").map((k) => `<label class="coul"><input type="radio" name="accent" value="${k}" ${(couleurs.accent ?? "bleu") === k ? "checked" : ""} /><i class="carre" style="display:inline-block;width:16px;height:16px;border-radius:4px;background:${ACCENTS[k].acc}"></i><span>${ACCENTS[k].nom}</span></label>`).join("")}
+          ${(Object.keys(ACCENTS) as Accent[]).filter((k) => k !== "perso").map((k) => `<label class="coul"><input type="radio" name="accent" value="${k}" ${(couleurs.accent ?? "ineo") === k ? "checked" : ""} /><i class="carre" style="display:inline-block;width:16px;height:16px;border-radius:4px;background:${ACCENTS[k].acc}"></i><span>${ACCENTS[k].nom}</span></label>`).join("")}
           <label class="coul"><input type="radio" name="accent" value="perso" ${couleurs.accent === "perso" ? "checked" : ""} /><input type="color" data-cle="a:perso" value="${couleurs.accentPerso ?? "#22C55E"}" /><span>Ma couleur (au choix)</span></label>
         </div>
         <h3>Fonds</h3><div class="grille-coul">

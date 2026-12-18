@@ -8,10 +8,10 @@ export function ouvrirEntreprise(apres: () => void) {
   d.className = "colonnes boite-entreprise";
   d.innerHTML = `<form method="dialog">
     <h2>Logo et nom de l'entreprise</h2>
-    <p class="aide-col">En haut de l'outil et sur les documents (PDF, préconisations, visionneuses). Le logo reste sur ce poste : il n'est envoyé nulle part.</p>
+    <p class="aide-col">En haut de l'outil et sur les documents (PDF, préconisations, visionneuses). Par défaut : le logo INEO. Un autre logo reste sur ce poste : il n'est envoyé nulle part.</p>
     <label class="champ-entreprise">Nom <input name="nom" maxlength="40" autocomplete="off" /></label>
     <div class="apercu-entreprise"></div>
-    <p class="boutons-logo"><button type="button" data-a="choisir">Choisir un logo (PNG, JPG, SVG)…</button> <button type="button" data-a="retirer">Retirer le logo</button></p>
+    <p class="boutons-logo"><button type="button" data-a="choisir">Choisir un logo (PNG, JPG, SVG)…</button> <button type="button" data-a="retirer" title="INEO : son logo ; autre nom : le nom en toutes lettres">Logo par défaut</button></p>
     <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden />
     <div class="boutons-col"><button type="button" data-fermer>Annuler</button><button value="ok" type="submit" class="primaire">Enregistrer</button></div>
   </form>`;

@@ -1,15 +1,16 @@
 :root {
-  --bg: #07090d;
-  --bg2: #0d1118;
-  --carte: #121821;
-  --carte2: #171f2a;
-  --encre: #f5f7fa;
-  --sourd: #94a3b8;
-  --trait: rgba(255, 255, 255, 0.09);
-  --acc: #60a5fa;
-  --acc-rgb: 96, 165, 250;
-  --acc-clair: #bfdbfe;
-  --acc-texte: #0b1220;
+  /* Couleurs INEO : bleu marine #00243A (fonds) et vert #70BC95 (accent). */
+  --bg: #00141f;
+  --bg2: #001b2a;
+  --carte: #032537;
+  --carte2: #082e44;
+  --encre: #f3f7f9;
+  --sourd: #93a9b8;
+  --trait: rgba(255, 255, 255, 0.1);
+  --acc: #70bc95;
+  --acc-rgb: 112, 188, 149;
+  --acc-clair: #c5e6d4;
+  --acc-texte: #00243a;
   --erreur: #ff5b5b;
   --attention: #ffd166;
   --ok: #3ddc97;
@@ -64,7 +65,7 @@ kbd { border: 1px solid var(--trait); }
 .barre {
   display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
   padding: 9px 14px; border-bottom: 1px solid var(--trait);
-  background: linear-gradient(180deg, #10151d, var(--bg2));
+  background: linear-gradient(180deg, #022235, var(--bg2));
 }
 .marque { display: flex; align-items: center; gap: 9px; }
 .marque strong { font-size: 15.5px; letter-spacing: -0.01em; }
@@ -83,7 +84,7 @@ kbd { border: 1px solid var(--trait); }
 .menu-corps button .ic { color: var(--acc-lien); }
 .menu-corps {
   position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 300px;
-  background: #121821; border: 1px solid var(--trait); border-radius: 12px; padding: 6px;
+  background: var(--carte); border: 1px solid var(--trait); border-radius: 12px; padding: 6px;
   box-shadow: 0 18px 50px -12px rgba(0,0,0,0.8); display: flex; flex-direction: column;
 }
 .menu-corps button { border: 0; background: transparent; text-align: left; border-radius: 7px; }
@@ -127,7 +128,7 @@ body.lecture .aide-touches .edition { display: none; }
 }
 .gouttiere {
   padding: 12px 8px 12px 10px; min-width: 46px; text-align: right; color: #3f4a58; user-select: none;
-  border-right: 1px solid var(--trait); background: #090c11; will-change: transform;
+  border-right: 1px solid var(--trait); background: #00111b; will-change: transform;
 }
 .gouttiere div { height: var(--lh); padding-right: 4px; position: relative; }
 .gouttiere .g-erreur { color: var(--erreur); font-weight: 700; }
@@ -163,7 +164,7 @@ body.lecture .aide-touches .edition { display: none; }
 .l-attention { text-decoration: wavy underline rgba(255, 209, 102, 0.55); text-underline-offset: 4px; }
 .suggestions {
   position: absolute; z-index: 20; list-style: none; margin: 0; padding: 4px; min-width: 260px; max-width: 380px; max-height: 260px; overflow: auto;
-  background: #141b25; border: 1px solid rgba(var(--acc-rgb), 0.4); border-radius: 10px; box-shadow: 0 16px 40px -10px rgba(0,0,0,0.85);
+  background: var(--carte2); border: 1px solid rgba(var(--acc-rgb), 0.4); border-radius: 10px; box-shadow: 0 16px 40px -10px rgba(0,0,0,0.85);
   font: 12.5px/1.35 Inter, "Segoe UI", sans-serif;
 }
 .suggestions li { display: flex; justify-content: space-between; gap: 14px; padding: 6px 9px; border-radius: 7px; cursor: pointer; }
@@ -214,20 +215,20 @@ body:not(.mode-texte) .alertes .n { display: none; }
 
 .etiquette3d {
   font: 600 11px Inter, "Segoe UI", sans-serif; color: var(--encre);
-  background: rgba(7, 9, 13, 0.78); padding: 1px 6px; border-radius: 5px; pointer-events: none; white-space: nowrap;
+  background: rgba(0, 20, 31, 0.78); padding: 1px 6px; border-radius: 5px; pointer-events: none; white-space: nowrap;
 }
 .etiquette3d.site { font-size: 15px; font-weight: 800; background: none; color: #cfd6df; letter-spacing: 0.02em; text-shadow: 0 1px 6px #000; }
 .etiquette3d.baie { background: rgba(30, 26, 58, 0.88); color: var(--acc-clair); border: 1px solid rgba(var(--acc-rgb), 0.5); }
 .etiquette3d.lien { color: var(--acc-clair); }
 .etiquette3d.point { font-size: 13px; color: #a7f0cf; }
 .etiquette3d.petite { font-size: 9.5px; padding: 0 4px; display: none; }
-.etiquette3d.plateau { font-size: 10.5px; color: #3ddc97; background: rgba(7, 9, 13, 0.85); }
+.etiquette3d.plateau { font-size: 10.5px; color: #3ddc97; background: rgba(0, 20, 31, 0.85); }
 .loin .etiquette3d:not(.site):not(.baie):not(.resume):not(.resume-site) { display: none; }
-.etiquette3d.resume { color: #3ddc97; font-size: 12px; border: 1px solid rgba(61, 220, 151, 0.45); background: rgba(7, 9, 13, 0.85); }
+.etiquette3d.resume { color: #3ddc97; font-size: 12px; border: 1px solid rgba(61, 220, 151, 0.45); background: rgba(0, 20, 31, 0.85); }
 
 /* ---------- fiche ---------- */
 .fiche {
-  position: absolute; top: 12px; right: 12px; width: min(390px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; background: rgba(13, 17, 24, 0.97); border: 1px solid var(--trait); border-radius: 16px; padding: 0 0 14px; z-index: 5; backdrop-filter: blur(8px); box-shadow: 0 24px 60px -20px rgba(0,0,0,0.9);
+  position: absolute; top: 12px; right: 12px; width: min(390px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; background: rgba(0, 27, 42, 0.97); border: 1px solid var(--trait); border-radius: 16px; padding: 0 0 14px; z-index: 5; backdrop-filter: blur(8px); box-shadow: 0 24px 60px -20px rgba(0,0,0,0.9);
 }
 .fiche .tete { padding: 16px 18px 12px; border-bottom: 1px solid var(--trait); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 14%, transparent), transparent); }
 .fiche .genre { font-size: 10px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--c); }
@@ -258,7 +259,7 @@ body:not(.mode-texte) .alertes .n { display: none; }
 
 /* ---------- légende ---------- */
 .legende {
-  position: absolute; left: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 4px 12px; max-width: calc(100% - 260px); font-size: 11.5px; color: var(--sourd); background: rgba(7, 9, 13, 0.78); padding: 6px 10px; border-radius: 9px; pointer-events: none; border: 1px solid var(--trait);
+  position: absolute; left: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 4px 12px; max-width: calc(100% - 260px); font-size: 11.5px; color: var(--sourd); background: rgba(0, 20, 31, 0.78); padding: 6px 10px; border-radius: 9px; pointer-events: none; border: 1px solid var(--trait);
 }
 .legende span { display: inline-flex; align-items: center; gap: 5px; }
 .legende-titre { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; padding: 0 4px 0 0; color: var(--encre); font-size: 11.5px; font-weight: 700; min-height: 0; flex-basis: 100%; }
@@ -422,11 +423,11 @@ body.lecture #topologie { appearance: none; -webkit-appearance: none; border: 0;
 .carte-resume:hover rect { filter: brightness(1.35); }
 .plan-outils { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; z-index: 4; pointer-events: none; }
 .plan-outils > * { pointer-events: auto; }
-.zooms { display: flex; flex-direction: column; border: 1px solid var(--trait); border-radius: 10px; overflow: hidden; background: rgba(13, 17, 24, 0.92); }
+.zooms { display: flex; flex-direction: column; border: 1px solid var(--trait); border-radius: 10px; overflow: hidden; background: rgba(0, 27, 42, 0.92); }
 .zooms button { border: 0; border-radius: 0; background: transparent; width: 34px; height: 32px; padding: 0; font-size: 16px; }
 .zooms button + button { border-top: 1px solid var(--trait); }
 .zooms button:hover { background: rgba(var(--acc-rgb), 0.18); }
-.minicarte { width: 190px; height: 120px; background: rgba(7, 9, 13, 0.92); border: 1px solid var(--trait); border-radius: 10px; cursor: crosshair; touch-action: none; }
+.minicarte { width: 190px; height: 120px; background: rgba(0, 20, 31, 0.92); border: 1px solid var(--trait); border-radius: 10px; cursor: crosshair; touch-action: none; }
 .minicarte .mc-site { fill: #1a2230; stroke: rgba(255, 255, 255, 0.25); stroke-width: 0.4; vector-effect: non-scaling-stroke; }
 .minicarte .mc-lieu { fill: #15302a; stroke: rgba(61, 220, 151, 0.5); vector-effect: non-scaling-stroke; }
 .minicarte .mc-vue { fill: rgba(var(--acc-rgb), 0.15); stroke: var(--acc); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
@@ -474,7 +475,7 @@ body.lecture #topologie { appearance: none; -webkit-appearance: none; border: 0;
 .sc-cable.sc-fibre i { background: #ff9f43; }
 .sc-cable.sc-radio i { background: repeating-linear-gradient(90deg, #f2c94c 0 6px, transparent 6px 10px); }
 .sc-cable.sc-vpn i { background: repeating-linear-gradient(90deg, #a99cff 0 8px, transparent 8px 12px); }
-.sc-cable.sc-trunk i { height: 7px; box-shadow: inset 0 0 0 2px rgba(7, 9, 13, 0.55); }
+.sc-cable.sc-trunk i { height: 7px; box-shadow: inset 0 0 0 2px rgba(0, 20, 31, 0.55); }
 
 /* Deux cadres bien distincts : A = raccordement de l'équipement ajouté (vert),
    B = câble en plus entre deux équipements existants (violet). */
@@ -510,8 +511,8 @@ body.lecture #topologie { appearance: none; -webkit-appearance: none; border: 0;
 .sc-cable.sc-usb i { background: #b8c4d6; }
 
 /* Fenêtre « ce que l'outil a compris de votre tableau » */
-dialog.colonnes { width: min(980px, 94vw); max-height: 88vh; padding: 0; border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; background: #10141B; color: var(--encre); }
-dialog.colonnes::backdrop { background: rgba(5, 7, 10, 0.7); }
+dialog.colonnes { width: min(980px, 94vw); max-height: 88vh; padding: 0; border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; background: var(--carte); color: var(--encre); }
+dialog.colonnes::backdrop { background: rgba(0, 12, 20, 0.7); }
 dialog.colonnes form { display: flex; flex-direction: column; max-height: 88vh; }
 dialog.colonnes h2 { margin: 0; padding: 16px 20px 4px; font-size: 17px; }
 .aide-col { margin: 0; padding: 0 20px 10px; color: var(--sourd); font-size: 13px; }
@@ -536,7 +537,7 @@ dialog.boite .blocs-col { padding-bottom: 16px; }
 button.danger.plein { background: #DC2626; border-color: #DC2626; color: #fff; font-weight: 700; }
 button.danger.plein:hover { background: #EF4444; color: #fff; }
 /* Numéro de port sur un câble, en 3D : petit, n'apparaît qu'en zoomant. */
-.etiquette3d.port { font-size: 9px; font-weight: 700; padding: 0 3px; line-height: 13px; border: 1px solid #4FC3F7; background: rgba(7, 9, 13, 0.9); color: #F5F7FA; border-radius: 4px; font-family: ui-monospace, monospace; display: none; }
+.etiquette3d.port { font-size: 9px; font-weight: 700; padding: 0 3px; line-height: 13px; border: 1px solid #4FC3F7; background: rgba(0, 20, 31, 0.9); color: #F5F7FA; border-radius: 4px; font-family: ui-monospace, monospace; display: none; }
 .proche .etiquette3d.port { display: block; }
 /* Fenêtre « Couleurs » */
 .grille-coul { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 14px; }
@@ -672,9 +673,9 @@ details.f-plus > summary:hover { color: var(--encre); }
    Les façades de switch restent réalistes (sombres), comme sur l'export PDF.
    ================================================================ */
 body.theme-clair {
-  --acc-lien: color-mix(in srgb, var(--acc) 55%, #0f172a);   /* accent assombri : lisible sur blanc */
-  --bg: #f5f7fa; --bg2: #eef1f5; --carte: #ffffff; --carte2: #f3f5f8;
-  --encre: #0f172a; --sourd: #475569; --trait: rgba(15, 23, 42, 0.13);
+  --acc-lien: color-mix(in srgb, var(--acc) 45%, #00243a);   /* accent assombri : lisible sur blanc */
+  --bg: #f3f7f6; --bg2: #e8f0ed; --carte: #ffffff; --carte2: #f1f6f4;
+  --encre: #00243a; --sourd: #3f5868; --trait: rgba(0, 36, 58, 0.14);
   --erreur: #dc2626; --attention: #b45309; --ok: #047857;
   color-scheme: light;
 }
@@ -683,7 +684,7 @@ body.theme-clair {
 .theme-clair dialog.colonnes::backdrop { background: rgba(15, 23, 42, 0.35); }
 .theme-clair .fiche { background: rgba(255, 255, 255, 0.98); box-shadow: 0 24px 60px -24px rgba(15, 23, 42, 0.45); }
 .theme-clair .legende, .theme-clair .zooms, .theme-clair .minicarte { background: rgba(255, 255, 255, 0.95); }
-.theme-clair .gouttiere { background: #eef1f5; color: #94a3b8; }
+.theme-clair .gouttiere { background: #e8f0ed; color: #94a3b8; }
 .theme-clair code, .theme-clair kbd { background: rgba(15, 23, 42, 0.06); }
 .theme-clair .alertes li:hover, .theme-clair .f-voir:hover { background: rgba(15, 23, 42, 0.04); }
 .theme-clair .fiche td, .theme-clair .blocs-col td { border-bottom-color: rgba(15, 23, 42, 0.07); }
@@ -735,7 +736,7 @@ body.theme-clair {
 
 /* Message en bas de l'écran (avec « Annuler ») */
 .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 14px;
-  padding: 10px 12px 10px 16px; border-radius: 12px; background: #0f172a; color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 10px 12px 10px 16px; border-radius: 12px; background: #00243a; color: #f3f7f9; border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 18px 44px -14px rgba(0, 0, 0, 0.7); font-size: 13.5px; max-width: min(720px, calc(100vw - 32px)); }
 .toast[hidden] { display: none; }
 .toast button { background: transparent; border: 1px solid rgba(255, 255, 255, 0.3); color: var(--acc-lien); font-weight: 700; padding: 5px 12px; }
@@ -883,7 +884,6 @@ button.s-eq:hover { border-color: var(--acc); color: var(--acc-lien); }
 /* Bouton « Générer les préconisations » : en fin de barre, bien visible sans voler la vedette à « Équipement » */
 .actions-carte .a-precos { margin-left: auto; border-color: rgba(var(--acc-rgb), 0.55); color: var(--acc-lien); font-weight: 700; }
 .actions-carte .a-precos:hover { background: rgba(var(--acc-rgb), 0.12); }
-.theme-clair .actions-carte .a-precos { color: #1d4ed8; }
 
 /* ---------- icônes dans les petits boutons ---------- */
 .fiche .fermer, .zooms button, .f-mini, .fiche td.act button { display: inline-flex; align-items: center; justify-content: center; }
@@ -912,7 +912,12 @@ body.lecture .menu-corps .edition { display: none; }
 .bouton-entreprise:hover { border-color: var(--trait); }
 body.lecture .bouton-entreprise { pointer-events: none; }
 .entreprise { display: inline-flex; align-items: center; }
-.entreprise img { display: block; max-height: 26px; max-width: 140px; object-fit: contain; }
+/* Le logo garde son fond blanc : lisible sur les thèmes sombres comme sur le papier. */
+.entreprise img { display: block; max-height: 32px; max-width: 150px; object-fit: contain; background: #fff; border-radius: 6px; padding: 3px 6px; }
+.boite-marque { padding: 18px 20px 0; }
+.boite-marque .entreprise img { max-height: 44px; max-width: 180px; }
+.accueil-marque { display: flex; justify-content: center; margin-bottom: 10px; }
+.accueil-marque .entreprise img { max-height: 64px; max-width: 220px; padding: 6px 12px; border-radius: 10px; }
 .entreprise-nom { font-weight: 800; font-size: 15px; letter-spacing: 0.08em; color: var(--encre); }
 .marque .version { color: var(--sourd); font-weight: 600; }
 .boite-entreprise { width: min(520px, 94vw) !important; }

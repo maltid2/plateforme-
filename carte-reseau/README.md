@@ -26,7 +26,7 @@ switch, sans pare-feu ni onduleur.
 
 ## Installer : un seul fichier, rien d'autre
 
-**`topologie-reseau-v2.0.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
+**`topologie-reseau-v2.1.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
 l'ouvre en double-cliquant (Edge, Chrome ou Firefox). Pas d'installation, pas
 de compte, pas de serveur.
 
@@ -36,11 +36,18 @@ de compte, pas de serveur.
   sécurité (`connect-src 'none'`, aucune ressource externe) ; le navigateur
   bloque toute tentative d'envoi. Vérifié : zéro requête réseau en usage.
 - **Les données restent sur le poste**, dans le navigateur qui ouvre le fichier.
-- **Intégrité** : `topologie-reseau-v2.0.html.sha256` donne l'empreinte du fichier
+- **Intégrité** : `topologie-reseau-v2.1.html.sha256` donne l'empreinte du fichier
   livré. Avant de le déployer, vérifiez-la :
   ```powershell
-  Get-FileHash .\topologie-reseau-v2.0.html -Algorithm SHA256
+  Get-FileHash .\topologie-reseau-v2.1.html -Algorithm SHA256
   ```
+- **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
+  une fenêtre rappelle que le fichier décrit l'installation de sécurité d'un
+  site : à garder sur le poste ou un support de l'entreprise, ni e-mail, ni
+  messagerie, ni cloud personnel, ni captures ; les exports sont tout aussi
+  sensibles. La visionneuse affiche « diffusion restreinte ».
+- **Positions GPS** : gardées seulement sur le poste (et dans la sauvegarde
+  .json, signalée comme sensible) ; jamais dans la visionneuse exportée.
 - **Marquage** : le dossier imprimé porte « Document interne — diffusion
   restreinte » sur chaque page.
 - **Sauvegarde** : *Fichiers › Sauvegarder toutes les topologies (.json)*. C'est
@@ -376,6 +383,40 @@ vite périmée. Les équipements n'ayant pas Internet, les mises à jour se
 téléchargent chez le constructeur depuis un poste de l'entreprise, puis
 s'installent à la main.
 
+## Carte GPS : tous les sites sur la carte
+
+Onglet **Carte GPS** : tous les sites (toutes les topologies) sur la carte de
+France, avec le détail des communes en Île-de-France. De loin, un repère par
+site (nombre de caméras, et combien sont hors ligne d'après Genetec) ; de près,
+chaque caméra, colorée selon son état Genetec. Un clic sur une caméra ouvre son
+site et sa fiche, et donne **le switch et le port** où elle est branchée.
+
+- **Les positions** : un Excel ou un CSV, une ligne par caméra, avec son
+  **nom** ou son **IP**, sa **latitude** et sa **longitude** (décimales avec
+  point ou virgule, degrés-minutes-secondes, ou une seule colonne GPS
+  « 48.8566, 2.3522 » copiée de Google Maps). L'en-tête peut être plus bas que
+  la 1re ligne ; latitude et longitude inversées sont remises dans l'ordre.
+- **Deux façons de l'importer** : *Importer › Positions GPS des caméras*, ou
+  rangé **dans le dossier du site avec les relevés** (`Sites › votre site`) :
+  il est lu avec les relevés. Plusieurs sites : chaque fichier va au site de
+  son dossier.
+- **Ou à la main** : bouton **Placer…** sur la carte. On choisit l'équipement
+  (caméras puis switchs, les non placés d'abord), puis on **clique sur la
+  carte** à son emplacement, ou on **colle ses coordonnées** (Google Maps :
+  clic droit › copier les coordonnées). L'équipement suivant est proposé
+  aussitôt. Un équipement déjà placé : clic dessus › **Déplacer** ou
+  **Retirer de la carte**.
+- **Switchs** : en carré, reliés à leurs caméras placées ; un clic donne
+  l'IP, l'emplacement et le nombre de caméras placées (dont hors ligne).
+- **Le modèle** : *Fichiers › Modèle des positions GPS (.csv)* liste les
+  caméras de la carte, il ne reste qu'à remplir latitude et longitude.
+- **Le fond de carte est dans le fichier** (`src/fonds-carte.json`, ~300 Ko :
+  contours IGN Admin Express / INSEE, Licence Ouverte Etalab, simplifiés par
+  `scripts/fonds-carte.mjs`). Rien ne se télécharge : donc ni rues ni photo
+  aérienne.
+- **Sensible** : un bandeau le rappelle sur la carte ; les positions ne vont
+  pas dans la visionneuse.
+
 ## Logo de l'entreprise
 
 En haut à gauche, le nom de l'entreprise (**INEO** par défaut). Un clic dessus
@@ -388,12 +429,16 @@ exportées.
 ## Versions
 
 Une seule source : `version` dans `package.json`. Elle s'affiche dans l'outil
-(« Topologie réseau v2.0 ») et donne son nom au fichier livré :
+(« Topologie réseau v2.1 ») et donne son nom au fichier livré :
 `npm run fichier` produit `topologie-reseau-v<majeur.mineur>.html` et son
 empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
+- **v2.1** — Carte GPS de tous les sites (France, communes d'Île-de-France),
+  positions des caméras par Excel ou CSV (seul ou avec les relevés) ou posées
+  à la main (clic sur la carte ou coordonnées), switchs reliés à leurs caméras,
+  avertissement de confidentialité à l'ouverture.
 - **v2.0** — préconisations par classe (pourquoi, effet sur le dépannage),
   flux vidéo et charge des liens, 2e lien pour les switchs à caméras,
   commandes MikroTik / Planet / Zyxel, logo de l'entreprise, version dans le
@@ -476,6 +521,10 @@ npm run fichier    # reconstruit topologie-reseau-v<version>.html et son emprein
 | `src/entreprise.ts`, `src/ui/entreprise.ts` | logo et nom de l'entreprise (INEO par défaut) sur l'outil et les documents |
 | `src/version.ts`, `scripts/fichier.mjs` | la version (package.json) dans l'interface et dans le nom du fichier livré |
 | `src/genetec.ts`, `src/genetecLecture.ts` | export Genetec : lecture, comparaison avec le réseau, débits |
+| `src/positions.ts` | positions GPS : lecture de l'Excel / CSV, rapprochement avec la carte (switch, port, état Genetec), modèle |
+| `src/vueGps.ts`, `src/ui/gps.ts` | la Carte GPS (tous les sites) et son branchement dans l'outil |
+| `src/fonds-carte.json`, `scripts/fonds-carte.mjs` | fond de carte intégré (départements, communes d'Île-de-France) et le script qui le fabrique |
+| `src/ui/avertissement.ts` | rappel de confidentialité à l'ouverture |
 | `releve-switchs/` | `Relever les switchs.bat` et `commandes.txt` (le script qui interroge les switchs) |
 | `src/main.ts` | l'état de l'application et l'orchestration : rendu, vues, recherche, topologies, annulation |
 | `src/ui/fiche.ts` | la fiche d'un équipement (chemin de dépannage, ports, câbles, actions) |

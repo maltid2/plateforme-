@@ -14,11 +14,12 @@ import type { Topologie } from "../projets.ts";
 import type { Inventaire } from "../saisie.ts";
 import type { Vue3D } from "../vue3d.ts";
 import { $, fermerMenu, nomFichier, telecharger } from "./outils.ts";
+import { notifier } from "./toast.ts";
 
 export type ContexteExports = {
   plan: Plan2D; planAJour: () => void;
   inv: () => Inventaire; disp: () => Disposition; site: () => string | null;
-  vue: () => "2d" | "3d" | "baies"; v3: () => Vue3D | null; montrer3D: () => Promise<void>;
+  vue: () => "2d" | "3d" | "baies" | "gps"; v3: () => Vue3D | null; montrer3D: () => Promise<void>;
   topologie: () => Topologie; texte: () => string; auteur: () => string; couleurs: () => Couleurs;
   /** La page d'origine (avant toute modification), modèle de la visionneuse. */
   modele: { head: string; body: string };
@@ -63,5 +64,6 @@ export function installerExports(ctx: ContexteExports) {
       .replace(/</g, "\\u003c");
     const html = `<!doctype html>\n<html lang="fr">\n<head>${ctx.modele.head.replace(/<title>[^<]*<\/title>/, `<title>${ctx.topologie().nom.replace(/</g, "")} · ${NOM_OUTIL}</title>`)}</head>\n<body>\n<script type="application/json" id="carte-donnees">${donnees}</script>\n${ctx.modele.body}\n</body>\n</html>\n`;
     telecharger(`${nomFichier(ctx.topologie().nom)}-visionneuse.html`, html, "text/html;charset=utf-8");
+    notifier("Visionneuse : document sensible (réseau, IP), diffusion restreinte. Les positions GPS n'y sont pas.");
   });
 }

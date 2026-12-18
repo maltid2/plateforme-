@@ -7,8 +7,12 @@
  * classer avec vos documents.
  */
 import type { Genetec } from "./genetec.ts";
-/** `genetec` : le dernier export Genetec importé pour cette carte (comparaison vidéo ↔ réseau). */
-export type Topologie = { id: string; nom: string; texte: string; modifie: number; genetec?: Genetec };
+import type { Positions } from "./positions.ts";
+/**
+ * `genetec` : le dernier export Genetec importé pour cette carte (comparaison vidéo ↔ réseau).
+ * `positions` : les positions GPS des équipements (vue « Carte GPS ») ; sensibles, jamais dans la visionneuse.
+ */
+export type Topologie = { id: string; nom: string; texte: string; modifie: number; genetec?: Genetec; positions?: Positions };
 export type Classeur = { version: 1; active: string; topologies: Topologie[] };
 
 const CLE = "carte-reseau:classeur";

@@ -54,6 +54,7 @@
           <div class="menu-titre edition">Outils</div>
           <button id="b-script" type="button"><i data-ic="reseau"></i><span><b>Script de relevé des switchs (.bat)</b><small>À lancer sur un PC du réseau des switchs</small></span></button>
           <button id="b-modele-tableur" type="button"><i data-ic="tableau"></i><span><b>Modèle de tableau à remplir (.csv)</b></span></button>
+          <button id="b-modele-gps" type="button"><i data-ic="repere"></i><span><b>Modèle des positions GPS (.csv)</b><small>Les caméras de la carte, latitude et longitude à remplir</small></span></button>
           <button id="b-entreprise" type="button" class="edition"><i data-ic="crayon"></i><span><b>Logo et nom de l'entreprise</b><small>Sur l'outil et les documents produits</small></span></button>
           <button id="b-signature" type="button" title="Signature apposée sur les documents produits (PDF, plan, visionneuse)."></button>
         </div>
@@ -63,7 +64,8 @@
       <input id="f-txt" type="file" accept=".txt,text/plain" hidden />
       <input id="f-json" type="file" accept=".json,application/json" hidden />
       <input id="f-tableur" type="file" accept=".xlsx,.csv,.xls,.txt" hidden />
-      <input id="f-releves" type="file" accept=".txt,.log,.json,.csv" multiple hidden />
+      <input id="f-releves" type="file" accept=".txt,.log,.json,.csv,.xlsx" multiple hidden />
+      <input id="f-positions" type="file" accept=".xlsx,.csv,.txt" multiple hidden />
       <input id="f-dossier" type="file" webkitdirectory multiple hidden />
       <input id="f-genetec" type="file" accept=".csv,.xlsx,.txt" multiple hidden />
     </div>
@@ -99,6 +101,7 @@
             <button id="a-releves" type="button"><i data-ic="reseau"></i><span><b>Relevés des switchs</b><small>Le dossier créé par « Relever les switchs.bat »</small></span></button>
             <button id="b-releves" type="button"><i data-ic="liste"></i><span><b>Relevés : fichiers .txt un par un</b><small>Quelques switchs, ou le .json du collecteur</small></span></button>
             <button id="a-excel" type="button"><i data-ic="tableau"></i><span><b>Tableau Excel ou CSV</b><small>Votre inventaire, une ligne par équipement</small></span></button>
+            <button id="a-positions" type="button"><i data-ic="repere"></i><span><b>Positions GPS des caméras</b><small>Excel ou CSV : nom ou IP, latitude, longitude</small></span></button>
             <button id="a-genetec" type="button"><i data-ic="video"></i><span><b>Export Genetec</b><small>Comparer les caméras au réseau (préconisations)</small></span></button>
           </div>
         </details>
@@ -110,6 +113,7 @@
           <button role="tab" id="v-2d" aria-selected="true">Plan 2D</button>
           <button role="tab" id="v-baies" aria-selected="false">Baies</button>
           <button role="tab" id="v-3d" aria-selected="false">Vue 3D</button>
+          <button role="tab" id="v-gps" aria-selected="false">Carte GPS</button>
         </div>
         <select id="filtre-site" aria-label="Site affiché"></select>
         <input id="recherche" type="search" placeholder="Chercher un nom ou une IP…" list="noms" />
@@ -121,6 +125,7 @@
         <div id="hote-2d" class="hote"></div>
         <div id="hote-3d" class="hote" hidden></div>
         <div id="hote-baies" class="hote baies" hidden></div>
+        <div id="hote-gps" class="hote gps" hidden></div>
         <aside class="fiche" id="fiche" hidden></aside>
         <div class="accueil" id="accueil" hidden>
           <h2>Votre carte est vide</h2>
@@ -178,6 +183,7 @@
           <p><b>Chercher</b> : un nom ou une IP, puis <kbd>Entrée</kbd>. La carte va jusqu'à l'équipement.</p>
           <p><b>Plan 2D</b> : molette pour zoomer, glisser pour se déplacer, double-clic pour zoomer, <b>Recentrer</b> pour tout revoir.</p>
           <p><b>Baies</b> : la façade de chaque baie, U par U, avec les ports branchés.</p>
+          <p><b>Carte GPS</b> : tous vos sites sur la carte de France (détail des communes en Île-de-France), à partir d'un Excel de positions (<b>Importer › Positions GPS</b>, ou rangé dans le dossier des relevés ; modèle dans <b>Fichiers</b>), ou en plaçant les équipements à la main (<b>Placer…</b> : clic sur la carte ou coordonnées copiées de Google Maps). De loin, un repère par site avec ses caméras hors ligne ; de près, chaque caméra (rond) et chaque switch (carré), reliés par leur câble : un clic donne le switch et le port. Le fond de carte est dans le fichier : ni rues ni photo aérienne, puisque rien ne se connecte. <b>Les positions sont sensibles</b> : elles restent sur ce poste et ne vont pas dans la visionneuse.</p>
           <p><b>Vue 3D</b> : glisser pour tourner, clic droit (ou <kbd>Maj</kbd> + glisser) pour se déplacer, molette pour zoomer. Cliquez le sol d'un site pour y entrer ; de près, les numéros de port s'affichent sur les câbles.</p>
           <p><b>Générer les préconisations</b> (une fois la carte faite) : pour un réseau vidéo isolé, sans Internet ni ACL. D'abord <b>ce qu'il faut corriger en premier</b>, puis les mesures en trois classes — <b>indispensable</b>, <b>recommandé</b>, <b>renforcé (à décider)</b> — chacune avec son <b>pourquoi</b> et son effet sur le dépannage, son état (à faire, à vérifier, OK), les équipements concernés et les commandes à copier. Puis les <b>flux vidéo</b> (charge de chaque lien et de chaque archiveur, d'après les débits Genetec ou 4 Mb/s par caméra), les pannes relevées et la <b>comparaison avec un export Genetec</b> (caméras hors ligne avec le switch et le port, caméras non enregistrées). Commandes pour Cisco, Aruba, HP, MikroTik, Planet et Zyxel. Un clic sur un équipement cité le montre sur le plan ; <b>Imprimer / PDF</b> pour le rapport.</p>
           <p><b>Couleurs</b> : apparence sombre, claire ou noir studio, couleur d'accent, couleurs des câbles et des équipements.</p>

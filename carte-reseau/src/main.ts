@@ -21,6 +21,8 @@ import { lireCouleurs, ouvrirCouleurs } from "./ui/couleurs.ts";
 import { dessinerFiche } from "./ui/fiche.ts";
 import { $, dateDuJour, fermerMenu, nomFichier, pl, surFichiers, telecharger } from "./ui/outils.ts";
 import { creerPreconisations } from "./ui/preconisations.ts";
+import { creerCarteGps } from "./ui/gps.ts";
+import { avertirConfidentialite } from "./ui/avertissement.ts";
 import { importerReleves, telechargerScript } from "./ui/releves.ts";
 import { installerExports } from "./ui/exports.ts";
 import { installerLargeurSaisie } from "./ui/largeur.ts";
@@ -60,7 +62,7 @@ let inv: Inventaire = analyser("");
 let disp: Disposition = disposer(inv);
 let site: string | null = null;
 let choisi: string | null = null;
-type Vue = "2d" | "3d" | "baies";
+type Vue = "2d" | "3d" | "baies" | "gps";
 let vue: Vue = "2d";
 let v3: Vue3D | null = null;
 
@@ -332,6 +334,7 @@ function dessiner() {
   if (vue === "2d") planAJour();
   if (vue === "baies") dessinerBaies();
   preconisations.rafraichir();
+  gps.rafraichir();
   maj3D();
 }
 /* ---------------- préconisations (sécurité, flux, Genetec) ---------------- */
@@ -346,6 +349,17 @@ const preconisations = creerPreconisations({
   auteur: () => auteur(),
 });
 $("a-precos").addEventListener("click", () => { fermerMenu(); preconisations.ouvrir(); });
+
+/* ---------------- carte GPS (tous les sites) ---------------- */
+const gps = creerCarteGps($("hote-gps"), {
+  classeur: () => classeur, topologie: active, inv: () => inv, enregistrer,
+  // Une caméra d'un autre site : on ouvre ce site, puis sa fiche.
+  choisir: (id, nom) => { if (id !== classeur.active) ouvrirTopologie(id); choisir(nom); },
+  importer: () => $("f-positions").click(),
+});
+$("a-positions").addEventListener("click", () => { fermerMenu(); $("f-positions").click(); });
+$("b-modele-gps").addEventListener("click", () => { fermerMenu(); gps.modele(); });
+surFichiers("f-positions", async (l) => { await gps.importer(l); if (vue !== "gps") void montrer("gps"); });
 surFichiers("f-genetec", preconisations.importerGenetec);
 
 /**
@@ -371,6 +385,7 @@ function choisir(nom: string | null, centrer = false) {
   remplirFiche();   // d'abord : le centrage tient compte de la place prise par la fiche
   plan.selectionner(nom, centrer && vue === "2d");
   v3?.selectionner(nom, centrer && vue === "3d");
+  gps.selectionner(nom, centrer && vue === "gps");
   marquerBaies();
 }
 
@@ -426,13 +441,16 @@ async function montrer(v: Vue) {
   $("v-2d").setAttribute("aria-selected", String(v === "2d"));
   $("v-3d").setAttribute("aria-selected", String(v === "3d"));
   $("v-baies").setAttribute("aria-selected", String(v === "baies"));
+  $("v-gps").setAttribute("aria-selected", String(v === "gps"));
   hote2d.hidden = v !== "2d";
   hote3d.hidden = v !== "3d";
   $("hote-baies").hidden = v !== "baies";
+  $("hote-gps").hidden = v !== "gps";
+  if (v === "gps") { await gps.montrer(); gps.selectionner(choisi, false); }
   if (v === "2d") planAJour();   // rattrape les changements faits pendant que le plan était caché
   if (v === "baies") dessinerBaies();
-  $("l-cams").hidden = v === "2d";   // où poser les caméras : 3D et baies
-  legende.hidden = v === "baies";      // les baies ne dessinent pas de câbles
+  $("l-cams").hidden = v === "2d" || v === "gps";   // où poser les caméras : 3D et baies
+  legende.hidden = v === "baies" || v === "gps";      // ni les baies ni la carte GPS ne dessinent de câbles
   $("b-png").querySelector("b")!.textContent = v === "3d" ? "Image de la vue 3D (.png)" : "Image du plan 2D (.png)";
   if (v === "3d" && !v3) {
     const m = await import("./vue3d.ts");
@@ -470,8 +488,9 @@ recherche.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preven
 $("v-2d").addEventListener("click", () => montrer("2d"));
 $("v-3d").addEventListener("click", () => montrer("3d"));
 $("v-baies").addEventListener("click", () => montrer("baies"));
+$("v-gps").addEventListener("click", () => montrer("gps"));
 $<HTMLSelectElement>("o-cams").addEventListener("change", () => { if (vue === "baies") dessinerBaies(); });
-$("b-cadrer").addEventListener("click", () => (vue === "2d" ? plan.cadrer(false) : v3?.cadrer()));
+$("b-cadrer").addEventListener("click", () => (vue === "2d" ? plan.cadrer(false) : vue === "gps" ? gps.cadrer() : v3?.cadrer()));
 /* Aide : une fenêtre, un onglet par usage, ouverte sur le mode en cours. */
 const aide = $<HTMLDialogElement>("aide");
 function ongletAide(k: string) {
@@ -523,7 +542,13 @@ $("accueil").addEventListener("click", (e) => {
 /* ---------------- fichiers ---------------- */
 
 
-$("b-sauvegarde").addEventListener("click", () => { fermerMenu(); telecharger(`topologie-reseau-sauvegarde-${dateDuJour()}.json`, projets.exporter(classeur, auteur()), "application/json"); });
+$("b-sauvegarde").addEventListener("click", () => {
+  fermerMenu();
+  telecharger(`topologie-reseau-sauvegarde-${dateDuJour()}.json`, projets.exporter(classeur, auteur()), "application/json");
+  notifier(classeur.topologies.some((t) => t.positions?.points.length)
+    ? "Sauvegarde sensible : elle contient les positions GPS des caméras. À garder en local."
+    : "Sauvegarde sensible (réseau, IP) : à garder en local.");
+});
 
 /* ---------------- signature ---------------- */
 // En visionneuse, c'est la signature de celui qui l'a exportée ; sinon celle du poste.
@@ -591,7 +616,7 @@ $<HTMLInputElement>("f-tableur").addEventListener("change", async (e) => {
 });
 /* ---------- relevés des switchs (« Relever les switchs.bat ») ---------- */
 $("b-releves").addEventListener("click", () => { fermerMenu(); $("f-releves").click(); });
-const contexteReleves = { creer, ajouterGenetec: preconisations.ajouterGenetec, enregistrer };
+const contexteReleves = { creer, ajouterGenetec: preconisations.ajouterGenetec, ajouterPositions: gps.ajouter, enregistrer };
 surFichiers("f-dossier", (l) => importerReleves(l, contexteReleves));
 surFichiers("f-releves", (l) => importerReleves(l, contexteReleves));
 $("b-script").addEventListener("click", () => { fermerMenu(); void telechargerScript(); });
@@ -621,6 +646,7 @@ editeur.definir(active().texte);
 recalculer();
 plan.cadrer();
 try { if (localStorage.getItem("carte-reseau:mode") === "texte" && !EMBARQUE) mode("texte"); } catch { /* sans importance */ }
+avertirConfidentialite(!!EMBARQUE);
 if (EMBARQUE) {
   document.title = `${EMBARQUE.nom} · ${NOM_OUTIL} (lecture seule)`;
   // Bandeau visible dans la barre du haut : on sait tout de suite qu'on regarde une copie figée.

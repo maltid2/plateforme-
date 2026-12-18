@@ -25,6 +25,7 @@ const TRACES: Record<string, string> = {
   chevron: "M6 9l6 6 6-6",
   copier: "M9 9h11v11H9zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1",
   liste: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
+  repere: "M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
 };
 
 /** Le SVG d'une icône (décorative : le texte du bouton, ou son aria-label, dit ce qu'il fait). */

@@ -5,6 +5,7 @@
  * lues. Un dossier « Sites » entier donne une topologie par site.
  */
 import { informer } from "../boites.ts";
+import { tableauxDe } from "./gps.ts";
 import { lireTexte, pl, telecharger } from "./outils.ts";
 
 export type ContexteReleves = {
@@ -12,12 +13,21 @@ export type ContexteReleves = {
   creer: (nom: string, texte: string) => void;
   /** Ajoute un export Genetec à la topologie affichée. */
   ajouterGenetec: (f: File) => Promise<string>;
+  /** Ajoute un Excel / CSV de positions GPS à la topologie affichée. */
+  ajouterPositions: (f: File) => Promise<string>;
   enregistrer: () => void;
 };
 
 export async function importerReleves(liste: File[], ctx: ContexteReleves) {
   try {
     const { relevesVersTexte, aIgnorer, siteDuReleve } = await import("../releve.ts");
+    const { estTableauPositions } = await import("../positions.ts");
+    // Les tableaux du lot (pas ceux du script, comme _bilan.csv) : positions GPS ou export Genetec.
+    const tableurs = await Promise.all(liste.filter((x) => /\.(csv|xlsx)$/i.test(x.name) && !/script|configuration/.test(aIgnorer({ nom: x.name }) ?? ""))
+      .map(async (f) => ({
+        f, gps: (await tableauxDe(f).catch(() => [] as string[][][])).some(estTableauPositions),
+        site: ((f as File & { webkitRelativePath?: string }).webkitRelativePath ?? "").match(/(?:^|\/)Sites\/([^/]+)/i)?.[1] ?? "",
+      })));
     const fichiers = await Promise.all(liste.map(async (f) => {
       const chemin = ((f as File & { webkitRelativePath?: string }).webkitRelativePath ?? "").split("/").slice(0, -1).join("/");
       const base = { nom: f.name, chemin };
@@ -36,9 +46,11 @@ export async function importerReleves(liste: File[], ctx: ContexteReleves) {
         const r = relevesVersTexte(g.fichiers);
         ctx.creer(r.site, r.texte);
         crees++;
-        // Un export Genetec dans le lot (pas le _bilan.csv du script) : gardé pour la comparaison.
-        for (const f of liste.filter((x) => /\.(csv|xlsx)$/i.test(x.name) && !aIgnorer({ nom: x.name }))) {
-          try { await ctx.ajouterGenetec(f); } catch { /* pas un export Genetec */ }
+        // Positions GPS (Nom/IP + Latitude/Longitude) pour la Carte GPS ; sinon, un export Genetec gardé pour la comparaison.
+        const gps: string[] = [];
+        // Plusieurs sites : chaque tableau va au site dont il est dans le dossier.
+        for (const { f, gps: estGps } of tableurs.filter((t) => groupes.length === 1 || !t.site || t.site === g.site)) {
+          try { if (estGps) gps.push(await ctx.ajouterPositions(f)); else await ctx.ajouterGenetec(f); } catch { /* ni positions ni Genetec */ }
         }
         ctx.enregistrer();
         const nSw = r.onglets.find((o) => o.nom === "Switchs")?.lu ?? "";
@@ -46,7 +58,8 @@ export async function importerReleves(liste: File[], ctx: ContexteReleves) {
         const nonPlaces = r.onglets.find((o) => o.nom === "Équipements" && /non placés/.test(o.lu));
         bilans.push(`Site « ${r.site} » : ${nSw} relevés, ${pl(r.equipements, "équipement")}, ${pl(r.liaisons, "câble")}.`
           + (r.anomalies.length ? `\n${pl(r.anomalies.length, "anomalie")}${crit ? ` dont ${pl(crit, "critique")}` : ""} : sur la fiche des switchs et à la fin du texte.` : "")
-          + (nonPlaces ? `\n${nonPlaces.lu}.` : ""));
+          + (nonPlaces ? `\n${nonPlaces.lu}.` : "")
+          + (gps.length ? `\nPositions GPS : ${gps.join(", ")} (onglet « Carte GPS »).` : ""));
       } catch (err) { bilans.push(`${g.site ? `Site « ${g.site} » : ` : ""}${(err as Error).message}`); }
     }
     const configs = fichiers.filter((f) => /configuration/.test(aIgnorer(f) ?? "")).length;
@@ -61,6 +74,7 @@ export async function telechargerScript() {
   telecharger("Relever les switchs.bat", script.replace(/\r?\n/g, "\r\n"), "application/octet-stream");
   void informer("Script de relevé des switchs", "1. Créez un dossier (ex. « Carto Réseau ») et mettez-y « Relever les switchs.bat » et plink.exe (outil de PuTTY).\n"
     + "2. Double-cliquez le script sur un PC du réseau des switchs : il demande le site, les IP des switchs et les identifiants, puis relève chaque switch.\n"
-    + "3. Ici : Importer › Relevés des switchs, et choisissez le dossier « Sites › votre site » (ou « Log Switch »).\n\n"
+    + "3. Ici : Importer › Relevés des switchs, et choisissez le dossier « Sites › votre site » (ou « Log Switch »).\n"
+    + "4. Positions des caméras (facultatif) : mettez dans ce même dossier un Excel ou CSV avec Nom ou IP, Latitude et Longitude (Fichiers › Modèle des positions GPS). Il est lu avec les relevés et alimente l'onglet « Carte GPS ».\n\n"
     + "Le script ne fait que lire (show …). Les sauvegardes de configuration qu'il range dans « Config Switch » ne sont jamais lues par cette page.");
 }

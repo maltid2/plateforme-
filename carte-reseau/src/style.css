@@ -337,7 +337,7 @@ button.primaire:hover { background: var(--acc-clair); }
 /* ---------- visionneuse (lecture seule) ---------- */
 body.lecture .saisie, body.lecture #t-nouvelle, body.lecture #t-renommer, body.lecture #t-dupliquer, body.lecture #t-supprimer,
 body.lecture #b-sauvegarde, body.lecture #b-restaurer, body.lecture #b-enregistrer, body.lecture #b-ouvrir,
-body.lecture #b-visionneuse, body.lecture .menu-corps hr, body.lecture .fiche .modifier { display: none; }
+body.lecture #b-visionneuse, body.lecture #v-gps, body.lecture #b-modele-gps, body.lecture .menu-corps hr, body.lecture .fiche .modifier { display: none; }
 body.lecture .atelier { grid-template-columns: 1fr; }
 body.lecture .separateur { display: none; }
 /* La visionneuse : on regarde, on cherche, on exporte ; on ne modifie rien. */
@@ -928,3 +928,65 @@ body.lecture .bouton-entreprise { pointer-events: none; }
   .i-cartouche .entreprise img { max-height: 42px; max-width: 160px; }
   .i-cartouche .entreprise-nom, .i-secu .entreprise-nom { color: #111; font-size: 16pt; }
 }
+
+/* ---------------- Carte GPS ---------------- */
+.hote.gps { background: var(--bg); overflow: hidden; }
+.gps-svg { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; user-select: none; }
+.gps-svg.saisi { cursor: grabbing; }
+.gps-svg.proche { background: var(--carte); }
+.gps-deps path { fill: var(--carte); stroke: color-mix(in srgb, var(--sourd) 55%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.gps-communes path { fill: none; stroke: color-mix(in srgb, var(--sourd) 28%, transparent); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+.gps-nom-zone { fill: var(--sourd); opacity: 0.75; font-size: 10.5px; text-anchor: middle; pointer-events: none; }
+.gps-site circle { fill: rgba(var(--acc-rgb), 0.85); stroke: var(--bg); stroke-width: 2; cursor: pointer; }
+.gps-site.a-hs circle { fill: var(--erreur); }
+.gps-site.actif circle { stroke: var(--encre); stroke-width: 2.5; }
+.gps-compte { fill: var(--acc-texte); font-size: 11px; font-weight: 800; text-anchor: middle; pointer-events: none; }
+.gps-nom-site { fill: var(--encre); font-size: 12px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; pointer-events: none; }
+.gps-cam { cursor: pointer; }
+.gps-cam circle, .gps-pt { stroke: var(--bg); stroke-width: 1.5; }
+.gps-cam text { fill: var(--encre); font-size: 11.5px; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; pointer-events: none; }
+.gps-cam.choisi circle { stroke: var(--encre); stroke-width: 2.5; }
+.g-ok circle, i.g-ok { fill: var(--ok); background: var(--ok); }
+.g-hs circle, i.g-hs { fill: var(--erreur); background: var(--erreur); }
+.g-autre circle, i.g-autre { fill: var(--attention); background: var(--attention); }
+.g-inconnu circle, i.g-inconnu { fill: var(--acc); background: var(--acc); }
+.g-absent circle { fill: var(--bg); stroke: var(--sourd); stroke-width: 2; }
+i.g-absent { background: transparent; border: 2px solid var(--sourd); }
+.gps-pt { display: inline-block; width: 10px; height: 10px; border-radius: 50%; box-sizing: border-box; }
+.gps-bandeau { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); max-width: min(720px, calc(100% - 24px)); padding: 7px 12px; border-radius: var(--r); font-size: 12px;
+  background: color-mix(in srgb, var(--attention) 16%, var(--bg2)); border: 1px solid color-mix(in srgb, var(--attention) 45%, transparent); color: var(--encre); text-align: center; pointer-events: none; }
+.gps-commandes { position: absolute; top: 52px; left: 12px; display: flex; flex-direction: column; gap: 6px; }
+.gps-commandes button { min-width: 34px; font-size: 16px; font-weight: 700; }
+.gps-commandes button[data-g="tous"], .gps-commandes button[data-g="placer"] { font-size: 12px; font-weight: 600; }
+.gps-legende { position: absolute; left: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; font-size: 11.5px;
+  background: color-mix(in srgb, var(--bg2) 88%, transparent); border: 1px solid var(--trait); border-radius: var(--r); }
+.gps-legende span { display: inline-flex; align-items: center; gap: 7px; }
+.gps-legende small { color: var(--sourd); font-size: 10px; margin-top: 2px; }
+.gps-echelle { position: absolute; right: 14px; bottom: 12px; font-size: 11px; color: var(--sourd); display: flex; flex-direction: column; align-items: flex-end; gap: 3px; pointer-events: none; }
+.gps-echelle i { display: block; height: 6px; border: 2px solid var(--sourd); border-top: 0; }
+.gps-info { position: absolute; left: 150px; top: 70px; width: 280px; max-width: calc(100% - 170px); padding: 12px 14px; font-size: 12.5px;
+  background: var(--bg2); border: 1px solid var(--trait); border-radius: var(--r-l); box-shadow: var(--ombre); }
+.gps-info > b { font-size: 14px; }
+.gps-info dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 8px 0 0; }
+.gps-info dt { color: var(--sourd); }
+.gps-info dd { margin: 0; overflow-wrap: anywhere; }
+.gps-fermer { position: absolute; top: 6px; right: 6px; min-height: 0; padding: 0 7px; border: 0; background: transparent; font-size: 16px; }
+.gps-vide { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(460px, calc(100% - 32px)); padding: 18px 20px;
+  background: var(--bg2); border: 1px solid var(--trait); border-radius: var(--r-l); box-shadow: var(--ombre); font-size: 13px; }
+.gps-vide p { color: var(--sourd); margin: 8px 0 14px; }
+.gps-vide div { display: flex; gap: 8px; flex-wrap: wrap; }
+.gps-svg.placement { cursor: crosshair; }
+.gps-lien { stroke: var(--sourd); stroke-width: 1.2; stroke-dasharray: 4 3; opacity: 0.6; }
+.gps-lien.vu { stroke: var(--attention); opacity: 1; stroke-width: 2; stroke-dasharray: none; }
+.g-reseau rect, i.g-reseau { fill: #a78bfa; background: #a78bfa; }
+i.g-reseau { border-radius: 2px; }
+.gps-cam rect { stroke: var(--bg); stroke-width: 1.5; }
+.gps-cam.choisi rect { stroke: var(--encre); stroke-width: 2.5; }
+.gps-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.gps-actions button { min-height: 30px; font-size: 12px; }
+.gps-placer { position: absolute; top: 70px; left: 150px; width: 300px; max-width: calc(100% - 170px); padding: 12px 14px; font-size: 12.5px; display: flex; flex-direction: column; gap: 8px;
+  background: var(--bg2); border: 1px solid rgba(var(--acc-rgb), 0.5); border-radius: var(--r-l); box-shadow: var(--ombre); }
+.gps-placer p { margin: 0; color: var(--sourd); }
+.gps-placer select, .gps-placer input { width: 100%; min-height: var(--h-cmd); box-sizing: border-box; }
+.gps-coords { display: flex; gap: 6px; }
+.gps-placer > div:last-child { display: flex; justify-content: flex-end; }

@@ -630,6 +630,9 @@ const contexteReleves = { creer, ajouterGenetec: preconisations.ajouterGenetec, 
 surFichiers("f-dossier", (l) => importerReleves(l, contexteReleves));
 surFichiers("f-releves", (l) => importerReleves(l, contexteReleves));
 $("b-script").addEventListener("click", () => { fermerMenu(); void telechargerScript(); });
+// Temps réel (SNMP) : prêt, mais pas encore proposé. Passer à true pour l'afficher dans le menu et l'aide.
+const PROPOSER_RELAIS = false;
+if (PROPOSER_RELAIS) { $("b-relais").hidden = false; $("aide-relais").hidden = false; }
 $("b-relais").addEventListener("click", () => { fermerMenu(); void telechargerRelais(); });
 
 /* ---------- couleurs ---------- */

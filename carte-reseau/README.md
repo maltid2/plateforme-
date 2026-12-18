@@ -420,6 +420,12 @@ site et sa fiche, et donne **le switch et le port** où elle est branchée.
 
 ## Trafic en temps réel (relais du site)
 
+> **Pas encore proposé dans l'outil** : le relais est prêt (et testé sur un
+> switch simulé), mais son entrée de menu et son aide sont masquées en
+> attendant les essais SNMP sur site. Pour l'activer : `PROPOSER_RELAIS = true`
+> dans `src/main.ts`, puis `npm run fichier`. En attendant, le script est dans
+> `releve-switchs/Relais temps reel.bat`.
+
 Une fois le site en service, on peut voir le trafic des switchs **en direct**
 sur la carte : *Fichiers › Relais temps réel (.bat)*.
 
@@ -480,7 +486,9 @@ puis `npm run fichier`.
 
 - **v2.2** — trafic en temps réel sur la carte avec « Relais temps reel.bat »
   (SNMP v3/v2c en lecture seule, page servie sur ce PC uniquement) ;
-  logo INEO partout, apparences sombre et claire aux couleurs INEO.
+  logo INEO partout, apparences sombre et claire aux couleurs INEO, une
+  icône propre à chaque bouton et onglet. Le relais SNMP est prêt mais pas
+  encore proposé dans le menu.
 - **v2.1** — Carte GPS de tous les sites (France, communes d'Île-de-France),
   positions des caméras par Excel ou CSV (seul ou avec les relevés) ou posées
   à la main (clic sur la carte ou coordonnées), switchs reliés à leurs caméras,

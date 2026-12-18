@@ -1028,3 +1028,5 @@ i.g-reseau { border-radius: 2px; }
 .legende .tr-t-lim { background: #fbbf24; }
 .legende .tr-t-sat { background: #f87171; }
 .legende .tr-t-coupe { background: repeating-linear-gradient(90deg, var(--erreur) 0 4px, transparent 4px 7px); }
+.modes button { display: inline-flex; align-items: center; gap: 7px; }
+.menu-corps button.danger .ic { color: inherit; }

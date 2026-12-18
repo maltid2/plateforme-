@@ -8,21 +8,6 @@ Règles : chaque entrée donne ce qui a été **lu à la source** avec URL et da
 
 ---
 
-## 2026-12-08 (mardi, Patch Tuesday)
-
-### 1. Microsoft Exchange Server (SE) — CVE-2026-145693 : EXPLOITÉE, éditeur de ta liste (tête de veille)
-- **Sources lues le 2026-12-08 :** KEV (ajout 2026-12-07, **échéance 2026-12-10**, `forensicTriage: Yes`) ; NVD (**CVSS 9,3**, `AV:N/AC:L/PR:N/UI:R/S:C`, source Microsoft) ; fichier CVRF MSRC `2026-Dec` (« Exploited:Yes », « Exploitation Detected », sévérité Critical) ; blog Exchange du 6 décembre (mis à jour le 7) https://techcommunity.microsoft.com/blog/exchange/addressing-the-exchange-server-december-2026-vulnerability-cve-2026-145693/4579588.
-- **Faille :** XSS dans OWA ; courriel construit ; JavaScript dans la session de l'utilisateur, lecture ou envoi de courrier à son nom. **Affecté :** **Exchange Server SE (tout niveau)** ; **Exchange Online non touché** ; **2016 et 2019 hors support = définitivement vulnérables** (Microsoft). **Correctif définitif : non publié.**
-- **Mitigation (même que CVE-2026-42897, mai 2026) :** EM Service (automatique pour SE à jour de juin 2026 ou plus récent) ; ou EOMT (`-CVE "CVE-2026-145693"`). **Ne protège pas** si OWA est utilisé avec Internet Explorer / mode IE d'Edge. Effets de bord annoncés : impression du calendrier OWA, images en ligne, sonde `OWACalendar.Proxy`, calendriers publiés (erreur 500).
-- **Ce que tu vérifies chez toi :** si tu as Exchange SE : niveau de mise à jour, EM Service actif, mitigation appliquée (Health Checker / `Viewing Applied Mitigations`), **OWA exposé à Internet ?**, navigateurs utilisés. Je ne connais pas d'indicateur de compromission de l'éditeur : je n'en invente pas.
-
-### 2. Rappel : Azure API Management « Classic » CVE-2026-139934
-Exploitée ; échéance CISA du 2026-12-07 **passée**. Fichier CVRF : **aucune remédiation listée** dans le document de décembre pour cette entrée ; notes du flux CISA : faire tourner identifiants et secrets. Avis MSRC détaillé non lu.
-
-**Patch Tuesday (fichier CVRF `2026-Dec`, « December 2026 Early Security Updates ») :** 498 vulnérabilités ; **2** marquées `Exploited:Yes` (les deux ci-dessus). Je n'ai pas trié les entrées concernant Windows Server, Active Directory ou les contrôleurs de domaine.
-**Catalogue CISA (KEV) :** version **2026.12.07**, **1815** entrées (+1 depuis 2026.12.04 : Exchange). Pannes non vérifiées ; **issue ATLAS :** aucune (pas la pile de production). Rappel : vCenter CVE-2026-123890 et Cisco Expressway CVE-2026-76466 (échéance du 23 novembre passée).
-**Fiche :** AD / Windows Server, lire la publication Patch Tuesday du MSRC (CVRF) et l'alerte Exchange.
-
 ## 2026-12-09 (mercredi)
 - **Catalogue CISA (KEV) :** version **2026.12.08**, **1815** entrées, **aucune entrée nouvelle** depuis l'ajout d'Exchange (12-07).
 - **Tête de veille inchangée : Exchange Server SE CVE-2026-145693** (XSS OWA, CVSS 9,3, exploitée, **échéance KEV 2026-12-10, demain**). Blog Exchange relu : « Updated Dec 08, 2026, Version 9.0 », **aucun changement de fond** repéré par comparaison avec ma copie du 12-08 ; **pas de correctif permanent**, mitigation EM Service / EOMT. **Ce que tu vérifies chez toi :** si tu as Exchange SE : mitigation appliquée avant demain, OWA exposé à Internet ?, navigateurs (IE/mode IE non protégés).
@@ -136,3 +121,10 @@ Sur confirmation écrite d'Aymerick (« Oui, fenêtre 10 jours », 2026-12-15) :
 ### Informatif
 - Cisco ASA/FTD mis à part, F5 BIG-IP CVE-2026-41225, SAP NetWeaver CVE-2026-120017, Claris FileMaker CVE-2026-86934, Microsoft Windows HTTP.sys CVE-2026-145705, Apache HTTP Server, Tomcat, Grafana, Liferay, Adobe, Apple, Chromium, Argo CD, ADOdb : dans le même ajout KEV, non analysés.
 - **Fiche :** sécurité infra, Cisco ASA/FTD.
+
+## 2026-12-18 (vendredi)
+**Fenêtre glissante :** 1 section purgée (2026-12-08).
+**Catalogue CISA (KEV) :** version **2026.12.17**, **1853** entrées (+3 le 12-17). Aucun ajout nouveau d'un éditeur de ta liste.
+- **Échéances à traiter (déjà consignées) :** Broadcom vCenter CVE-2026-123903 (**aujourd'hui**) ; Cisco ASA/FTD CVE-2026-131524, Veeam VSPC CVE-2026-58072/58073, Fortinet FortiWeb CVE-2026-142383, Zyxel CVE-2022-0342 (**demain 12-19**).
+- **Ajouts du 12-17 (informatif, avis non lus) :** Barracuda Email Security Gateway CVE-2026-151754 (injection de commandes OS, KEV, échéance 12-20) ; Drupal Core CVE-2026-154269 (autorisation manquante) ; Ping Identity PingAM CVE-2026-133146. Barracuda n'est pas dans ta liste ; aucun n'est dans la pile du projet.
+- **Projet :** `main` ne reçoit que le robot des signatures ; issue **#48** (garde SSRF, résolution DNS deux fois) toujours ouverte et sans commentaire ; autres issues ouvertes : #49 (Next.js 14.x), #51 (Node.js). **Issue ATLAS :** aucune nouvelle. **Fiche :** projet, « vérifier puis utiliser ».

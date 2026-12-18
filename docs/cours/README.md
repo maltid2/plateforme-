@@ -137,6 +137,7 @@ Statuts : `vu` · `à revoir` · `acquis`. Mis à jour à chaque fiche.
 | Active Directory : canal sécurisé et mot de passe du compte machine (30 jours, `Test-ComputerSecureChannel`) | AD | 2026-12-15 | vu (fiche rédigée, en attente de lecture) ; calibrage AD toujours sans réponse |
 | SQL : `ANALYZE`, estimation contre réalité (`rows`/`r_rows`, `filtered`/`r_filtered`) | 3 | 2026-12-16 | vu (fiche rédigée, en attente de lecture) ; calibrage SQL toujours sans réponse |
 | Sécurité infra : Cisco ASA/FTD CVE-2026-131524, dépassement de tampon dans le VPN, configuration vulnérable | 4 | 2026-12-17 | vu (fiche rédigée, en attente de lecture) |
+| Projet : « vérifier puis utiliser » (TOCTOU, DNS rebinding, garde SSRF, issue #48) | 1/5 | 2026-12-18 | vu (fiche rédigée, en attente de lecture) |
 
 ## Calibrage
 

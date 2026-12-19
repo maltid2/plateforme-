@@ -8,12 +8,6 @@ Règles : chaque entrée donne ce qui a été **lu à la source** avec URL et da
 
 ---
 
-## 2026-12-09 (mercredi)
-- **Catalogue CISA (KEV) :** version **2026.12.08**, **1815** entrées, **aucune entrée nouvelle** depuis l'ajout d'Exchange (12-07).
-- **Tête de veille inchangée : Exchange Server SE CVE-2026-145693** (XSS OWA, CVSS 9,3, exploitée, **échéance KEV 2026-12-10, demain**). Blog Exchange relu : « Updated Dec 08, 2026, Version 9.0 », **aucun changement de fond** repéré par comparaison avec ma copie du 12-08 ; **pas de correctif permanent**, mitigation EM Service / EOMT. **Ce que tu vérifies chez toi :** si tu as Exchange SE : mitigation appliquée avant demain, OWA exposé à Internet ?, navigateurs (IE/mode IE non protégés).
-- Rappels non revérifiés aujourd'hui : vCenter CVE-2026-123890, Cisco Expressway CVE-2026-76466, Azure APIM « Classic » CVE-2026-139934. Pannes non vérifiées. **Issue ATLAS :** aucune (pile de production non concernée).
-- **Fiche :** SQL, index couvrant et `Using index`.
-
 ## 2026-12-10 (jeudi)
 **Catalogue CISA (KEV) :** version **2026.12.09**, **1821** entrées (+6 le 12-09). Exchange CVE-2026-145693 : échéance KEV **aujourd'hui**. Blog Exchange : non relu (403 ce matin).
 
@@ -128,3 +122,10 @@ Sur confirmation écrite d'Aymerick (« Oui, fenêtre 10 jours », 2026-12-15) :
 - **Échéances à traiter (déjà consignées) :** Broadcom vCenter CVE-2026-123903 (**aujourd'hui**) ; Cisco ASA/FTD CVE-2026-131524, Veeam VSPC CVE-2026-58072/58073, Fortinet FortiWeb CVE-2026-142383, Zyxel CVE-2022-0342 (**demain 12-19**).
 - **Ajouts du 12-17 (informatif, avis non lus) :** Barracuda Email Security Gateway CVE-2026-151754 (injection de commandes OS, KEV, échéance 12-20) ; Drupal Core CVE-2026-154269 (autorisation manquante) ; Ping Identity PingAM CVE-2026-133146. Barracuda n'est pas dans ta liste ; aucun n'est dans la pile du projet.
 - **Projet :** `main` ne reçoit que le robot des signatures ; issue **#48** (garde SSRF, résolution DNS deux fois) toujours ouverte et sans commentaire ; autres issues ouvertes : #49 (Next.js 14.x), #51 (Node.js). **Issue ATLAS :** aucune nouvelle. **Fiche :** projet, « vérifier puis utiliser ».
+
+## 2026-12-19 (samedi)
+**Fenêtre glissante :** 1 section purgée (2026-12-09).
+**Catalogue CISA (KEV) :** version **2026.12.18**, **1861** entrées (+8 le 12-18). **Aucun ajout d'un éditeur de ta liste.**
+- **Échéances aujourd'hui (12-19), déjà consignées :** Cisco ASA/FTD CVE-2026-131524 (CVSS 10,0, aucun contournement), Veeam VSPC CVE-2026-58072 et CVE-2026-58073, Fortinet FortiWeb CVE-2026-142383, Zyxel CVE-2022-0342 ; vCenter CVE-2026-123903 (échéance passée le 12-18).
+- **Informatif (hors liste, avis non lus), ajouts du 12-18 :** **Mitel MiCollab / MiVoice** : huit entrées (injections de commandes OS, injection SQL, téléversement de fichier dangereux, identifiants codés en dur, chemin de recherche non fiable, configuration par défaut non sûre ; CVE-2026-146857, -146859, -146868, -146879, -146888, -155111, -155112, -155117) ; échéance **2026-12-21**. **Acronis Backup** : CVE-2026-152070 (autorisation incorrecte) et CVE-2026-152079 (injection de commandes OS), échéance 2027-01-01. Si tu as de la téléphonie Mitel ou Acronis Backup : à vérifier ; éditeurs hors de ta liste.
+- **Issue ATLAS :** aucune. **Fiche :** poste de travail, pare-feu Windows et profils réseau.

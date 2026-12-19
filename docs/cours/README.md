@@ -138,6 +138,7 @@ Statuts : `vu` · `à revoir` · `acquis`. Mis à jour à chaque fiche.
 | SQL : `ANALYZE`, estimation contre réalité (`rows`/`r_rows`, `filtered`/`r_filtered`) | 3 | 2026-12-16 | vu (fiche rédigée, en attente de lecture) ; calibrage SQL toujours sans réponse |
 | Sécurité infra : Cisco ASA/FTD CVE-2026-131524, dépassement de tampon dans le VPN, configuration vulnérable | 4 | 2026-12-17 | vu (fiche rédigée, en attente de lecture) |
 | Projet : « vérifier puis utiliser » (TOCTOU, DNS rebinding, garde SSRF, issue #48) | 1/5 | 2026-12-18 | vu (fiche rédigée, en attente de lecture) |
+| Poste de travail : pare-feu Windows, trois profils réseau et règles qui ne s'appliquent pas | 2/6 | 2026-12-19 | vu (fiche rédigée, en attente de lecture) |
 
 ## Calibrage
 

@@ -8,21 +8,6 @@ Règles : chaque entrée donne ce qui a été **lu à la source** avec URL et da
 
 ---
 
-## 2026-12-10 (jeudi)
-**Catalogue CISA (KEV) :** version **2026.12.09**, **1821** entrées (+6 le 12-09). Exchange CVE-2026-145693 : échéance KEV **aujourd'hui**. Blog Exchange : non relu (403 ce matin).
-
-### 1. Cisco Secure Email Gateway — CVE-2026-131530 : EXPLOITÉE, éditeur de ta liste (tête de veille)
-- **Sources lues le 2026-12-10 :** avis Cisco `cisco-sa-esa-code-inj-8zUTerfW` (v1.0, 2026-12-09 16:00 GMT) ; KEV (ajout 12-09, **échéance 2026-12-12**, `forensicTriage: Yes`) ; NVD (CVSS v3.1 **6,5**, source Cisco).
-- **Affecté :** Secure Email Gateway physique et virtuel, toute configuration, avec moteur **Anti-Spam < 3.13.3-118**. **Corrigé :** moteur **3.13.3-118+** (mise à jour du moteur). **Pas de contournement.** Secure Email Cloud Gateway : corrigé par Cisco. Non concernés : Secure Email and Web Manager, Secure Web Appliance.
-- **Vecteur :** SMTP, sans authentification, code caché dans certains en-têtes ; commandes **root**. Cisco classe l'impact **Critical** (chaîne de faiblesses) malgré le score 6,5. **Exploitation active** déclarée par Cisco PSIRT (décembre 2026).
-- **Ce que tu vérifies chez toi :** si tu as une Cisco ESA : `antispamstatus ironport` / `multiscan` (version du moteur) ; `grep "System Security" system_logs` sur chaque nœud ; journaux réseau/pare-feu (flux sortants de la passerelle). Détail : fiche du jour.
-
-### 2. Autres ajouts KEV du 12-09 (lus dans le flux CISA ; avis éditeur non lus sauf mention)
-- **Microsoft .NET Framework CVE-2026-142748** (ASP.NET, compilation dynamique, requête HTTP forgée, RCE sans authentification ; NVD CVSS **9,8**, SSVC « exploitation active ») ; échéance 2026-12-12. Versions listées par NVD (3.5, 4.6.2, 4.7 …) ; **correctifs non lus** (page MSRC en JavaScript ; absente du fichier CVRF « Early » de décembre). Si tu as des applications ASP.NET sur Windows Server exposées : à vérifier.
-- **F5 BIG-IP APM CVE-2026-145717** (RCE sans authentification quand APM + profil VDI ; NVD CVSS v4 **9,3** ; versions NVD 17.1.0–17.1.3, 17.5.0–17.5.1, 21.1.0 ; avis F5 K000163963 non lu). F5 ne figure pas dans ta liste : à titre informatif.
-- **Linux kernel CVE-2026-52910** (BPF reuseport, élévation locale, échéance 12-12) ; WhatsApp CVE-2026-23871 ; F5 AI Guardrails CVE-2026-144435 : non analysés.
-**Issue ATLAS :** aucune (pile de production non concernée). **Fiche :** sécurité infra, Cisco ESA.
-
 ## 2026-12-11 (vendredi)
 **Catalogue CISA (KEV) :** version **2026.12.10**, **1825** entrées (+4 le 12-10). Trois ajouts concernent des éditeurs de ta liste.
 
@@ -129,3 +114,7 @@ Sur confirmation écrite d'Aymerick (« Oui, fenêtre 10 jours », 2026-12-15) :
 - **Échéances aujourd'hui (12-19), déjà consignées :** Cisco ASA/FTD CVE-2026-131524 (CVSS 10,0, aucun contournement), Veeam VSPC CVE-2026-58072 et CVE-2026-58073, Fortinet FortiWeb CVE-2026-142383, Zyxel CVE-2022-0342 ; vCenter CVE-2026-123903 (échéance passée le 12-18).
 - **Informatif (hors liste, avis non lus), ajouts du 12-18 :** **Mitel MiCollab / MiVoice** : huit entrées (injections de commandes OS, injection SQL, téléversement de fichier dangereux, identifiants codés en dur, chemin de recherche non fiable, configuration par défaut non sûre ; CVE-2026-146857, -146859, -146868, -146879, -146888, -155111, -155112, -155117) ; échéance **2026-12-21**. **Acronis Backup** : CVE-2026-152070 (autorisation incorrecte) et CVE-2026-152079 (injection de commandes OS), échéance 2027-01-01. Si tu as de la téléphonie Mitel ou Acronis Backup : à vérifier ; éditeurs hors de ta liste.
 - **Issue ATLAS :** aucune. **Fiche :** poste de travail, pare-feu Windows et profils réseau.
+
+## 2026-12-20 (dimanche)
+**Fenêtre glissante :** 1 section purgée (2026-12-10).
+**Catalogue CISA (KEV) :** version **2026.12.18**, **1861** entrées, **aucune entrée nouvelle** depuis le 12-18 (flux relu le 12-20). Rien de neuf à consigner côté éditeurs. **Rappels :** Mitel MiCollab (échéance 12-21, hors liste) ; Cisco ASA/FTD, Veeam VSPC, FortiWeb, Zyxel et vCenter : échéances KEV passées, à traiter si ce n'est pas fait. **Issue ATLAS :** aucune. **Fiche :** synthèse de la semaine 14-20 décembre et test blanc n°3.

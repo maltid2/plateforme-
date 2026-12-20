@@ -1,6 +1,6 @@
 # Cours MINERVE — plan de montée en compétence
 
-Synthèses : [22-25 octobre](2026-10-25-synthese-de-la-semaine.md) · [26 octobre - 1er novembre](2026-11-01-synthese-de-la-semaine.md) · [2-8 novembre](2026-11-08-synthese-de-la-semaine.md) · [9-15 novembre](2026-11-15-synthese-de-la-semaine.md) · [16-22 novembre](2026-11-22-synthese-de-la-semaine.md) · [23-29 novembre](2026-11-29-synthese-de-la-semaine.md) · [30 nov.-6 déc.](2026-12-06-synthese-de-la-semaine.md) · [7-13 décembre](2026-12-13-synthese-de-la-semaine.md).
+Synthèses : [22-25 octobre](2026-10-25-synthese-de-la-semaine.md) · [26 octobre - 1er novembre](2026-11-01-synthese-de-la-semaine.md) · [2-8 novembre](2026-11-08-synthese-de-la-semaine.md) · [9-15 novembre](2026-11-15-synthese-de-la-semaine.md) · [16-22 novembre](2026-11-22-synthese-de-la-semaine.md) · [23-29 novembre](2026-11-29-synthese-de-la-semaine.md) · [30 nov.-6 déc.](2026-12-06-synthese-de-la-semaine.md) · [7-13 décembre](2026-12-13-synthese-de-la-semaine.md) · [14-20 décembre](2026-12-20-synthese-de-la-semaine.md).
 
 Analyse de l'examen FEDE (janvier 2025) : [`anglais-examen-fede-cu-b4-analyse.md`](anglais-examen-fede-cu-b4-analyse.md).
 
@@ -139,6 +139,7 @@ Statuts : `vu` · `à revoir` · `acquis`. Mis à jour à chaque fiche.
 | Sécurité infra : Cisco ASA/FTD CVE-2026-131524, dépassement de tampon dans le VPN, configuration vulnérable | 4 | 2026-12-17 | vu (fiche rédigée, en attente de lecture) |
 | Projet : « vérifier puis utiliser » (TOCTOU, DNS rebinding, garde SSRF, issue #48) | 1/5 | 2026-12-18 | vu (fiche rédigée, en attente de lecture) |
 | Poste de travail : pare-feu Windows, trois profils réseau et règles qui ne s'appliquent pas | 2/6 | 2026-12-19 | vu (fiche rédigée, en attente de lecture) |
+| Synthèse de la semaine 14-20 décembre + bloc d'anglais (15 termes, texte à trous ANALYZE, test blanc n°3 rédigé par MINERVE) | 1/2/3/4/5/6 | 2026-12-20 | vu (fiche rédigée, en attente de lecture) ; test blanc n°3 : aucune copie reçue |
 
 ## Calibrage
 

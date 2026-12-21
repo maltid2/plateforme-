@@ -125,8 +125,38 @@ export type PointPlace = PointGps & {
 
 const RESEAU = ["switch", "passerelle", "parefeu", "borne"];
 
-/** Le bâtiment d'un équipement : son lieu dans le site (« point »), sinon le site. */
-export const lieuDe = (e: Equipement) => (e.point ? `${e.site} · ${e.point}` : e.site);
+const sansAccents = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const MOT_BATIMENT: Record<string, string> = {
+  batiment: "Bâtiment", bat: "Bâtiment", bldg: "Bâtiment", building: "Bâtiment",
+  immeuble: "Immeuble", pavillon: "Pavillon", pav: "Pavillon", bloc: "Bloc", aile: "Aile",
+};
+/** Un bâtiment nommé dans un texte : « Bat. A », « BAT-A », « Batiment 2 », « Building C » → « Bâtiment A » ; sinon "". */
+export function batimentDans(texte: string): string {
+  const m = sansAccents(String(texte ?? "")).match(/(?:^|[^a-z])(batiment|building|bldg|bat|immeuble|pavillon|pav|bloc|aile)\.?[\s_-]*(\d{1,3}[a-z]?|[a-z]\d{0,2}|[a-z]{2})(?![a-z0-9])/i);
+  return m ? `${MOT_BATIMENT[m[1].toLowerCase()]} ${m[2].toUpperCase()}` : "";
+}
+/** Détail d'un emplacement, à retirer pour garder le bâtiment : local, baie, étage, salle… */
+const DETAIL = /^(local|locaux|baie|armoire|coffret|salle|bureau|etage|niveau|r\s*[+-]\s*\d|rdc|rez|sous[\s-]?sol|ss\d|sas|placard|lt\b)/i;
+/**
+ * Le bâtiment écrit dans un emplacement : « Batiment A - local R+0 » → « Bâtiment A »,
+ * « Parking - baie P1 » → « Parking ». Sans bâtiment reconnaissable, l'emplacement tel quel.
+ */
+export function batimentDe(emplacement: string): string {
+  const t = String(emplacement ?? "").trim();
+  const b = batimentDans(t);
+  if (b) return b;
+  const parts = t.split(/\s+[-–—/|]\s+|\s*[,(;]\s*/).filter(Boolean);
+  return parts.length > 1 && DETAIL.test(sansAccents(parts[1])) ? parts[0] : t;
+}
+
+/**
+ * Le bâtiment d'un équipement : reconnu dans son lieu (« Batiment A - local R+0 » → « Bâtiment A »),
+ * sinon dans son nom (« SW-BAT-A »), sinon le site. Les switchs d'un même bâtiment sont ainsi regroupés.
+ */
+export const lieuDe = (e: Equipement) => {
+  const b = e.point ? batimentDe(e.point) : batimentDans(e.nom);
+  return b ? `${e.site} · ${b}` : e.site;
+};
 
 /** Les bâtiments de la carte réseau, chacun avec ses équipements (hors caméras, qui ont leur propre point GPS). */
 export function lieux(inv: Inventaire): { nom: string; membres: string[] }[] {
@@ -139,18 +169,26 @@ export function lieux(inv: Inventaire): { nom: string; membres: string[] }[] {
   return [...par].map(([nom, membres]) => ({ nom, membres }));
 }
 
-/** Retrouve un bâtiment d'après le nom écrit dans l'Excel : « Site B · Bâtiment 1 », « Bâtiment 1 » ou « Site A ». */
-function lieuxParNom(inv: Inventaire): Map<string, string> {
+/**
+ * Retrouve un bâtiment d'après le nom écrit dans l'Excel ou posé sur la carte : « Site B · Bâtiment 1 »,
+ * « Bâtiment 1 », « BAT 1 », « Bat. 1 », l'emplacement relevé complet (« Batiment A - local R+0 ») ou « Site A ».
+ */
+function lieuxParNom(inv: Inventaire): (nom: string) => string | undefined {
   const m = new Map<string, string>(), doublons = new Set<string>();
-  const ajouter = (k: string, l: string) => { if (m.has(k) && m.get(k) !== l) doublons.add(k); else m.set(k, l); };
+  const ajouter = (k: string, l: string) => { if (!k) return; if (m.has(k) && m.get(k) !== l) doublons.add(k); else m.set(k, l); };
   for (const e of inv.equipements) {
     if (e.genre === "camera" || !e.site) continue;
-    const l = lieuDe(e);
+    const l = lieuDe(e), court = l.includes(" · ") ? l.slice(l.indexOf(" · ") + 3) : "";
     ajouter(plier(l), l);
-    if (e.point) ajouter(plier(e.point), l); else ajouter(plier(e.site), l);
+    ajouter(plier(court), l);
+    if (e.point) ajouter(plier(e.point), l);
+    if (!court) ajouter(plier(e.site), l);
   }
-  doublons.forEach((k) => m.delete(k));   // un nom ambigu (même lieu dans deux sites) : seul le nom complet marche
-  return m;
+  doublons.forEach((k) => m.delete(k));   // un nom ambigu (même bâtiment dans deux sites) : seul le nom complet marche
+  return (nom) => {
+    const i = nom.indexOf(" · "), site = i < 0 ? "" : nom.slice(0, i), reste = i < 0 ? nom : nom.slice(i + 3);
+    return m.get(plier(nom)) ?? m.get(plier(`${site}${batimentDe(reste)}`)) ?? m.get(plier(batimentDe(nom)));
+  };
 }
 
 /** Rapproche les positions des équipements de la carte : switch et port de chaque caméra, état Genetec. */
@@ -167,7 +205,7 @@ export function placer(inv: Inventaire, pos?: Positions | null, g?: Genetec | nu
   const lieuPar = lieuxParNom(inv), membres = new Map(lieux(inv).map((l) => [l.nom, l.membres]));
   return pos.points.map((p) => {
     const eq = (p.ip && parIp.get(p.ip)) || parNom.get(plier(p.nom)) || null;
-    const lieu = !eq && !p.ip ? lieuPar.get(plier(p.nom)) : undefined;
+    const lieu = !eq && !p.ip ? lieuPar(p.nom) : undefined;
     if (lieu) return { ...p, eq: null, lieu, membres: membres.get(lieu) ?? [], etat: "inconnu" as EtatGenetec };
     const l = eq && inv.liaisons.find((x) => (x.a === eq.nom || x.b === eq.nom) && RESEAU.includes(parEq.get(x.a === eq.nom ? x.b : x.a)?.genre ?? ""));
     const branche = l ? (l.a === eq!.nom ? { switch: l.b, port: l.portB } : { switch: l.a, port: l.portA }) : {};

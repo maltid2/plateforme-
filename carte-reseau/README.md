@@ -404,10 +404,15 @@ site et sa fiche, et donne **le switch et le port** où elle est branchée.
   rangé **dans le dossier du site avec les relevés** (`Sites › votre site`) :
   il est lu avec les relevés. Plusieurs sites : chaque fichier va au site de
   son dossier.
-- **Les switchs se placent par bâtiment**, pas un par un : le bâtiment est
-  le « lieu » de l'équipement dans le formulaire (sinon son site). Dans
-  l'Excel, une ligne avec le nom du bâtiment (« Bâtiment 1 », ou
-  « Site B · Bâtiment 1 » si deux sites ont un lieu du même nom) et ses
+- **Les switchs se placent par bâtiment**, pas un par un. Le bâtiment est
+  reconnu dans l'emplacement du switch (relevé ou « lieu » du formulaire) :
+  « Batiment A - local R+0 » et « Bat. A - local R+1 » donnent tous deux
+  **Bâtiment A** ; « Parking - baie P1 » donne **Parking** (le local, la baie,
+  l'étage sont retirés). Sans emplacement, il est cherché dans le nom
+  (« SW-BAT-A »), sinon c'est le site. Mots reconnus : bâtiment, bât, bat,
+  building, bldg, immeuble, pavillon, bloc, aile. Dans l'Excel, une ligne avec
+  le nom du bâtiment, écrit comme on veut (« BAT A », « Bâtiment A »,
+  « Site B · Bâtiment 1 » si deux sites ont un bâtiment du même nom) et ses
   coordonnées, sans IP : tous ses switchs, NVR et autres équipements réseau
   le suivent. Les caméras gardent chacune leur point. Un switch peut quand
   même avoir son propre point (dans un abri à part, par exemple).

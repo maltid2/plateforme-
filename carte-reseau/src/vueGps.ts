@@ -25,6 +25,8 @@ export type SiteGps = {
   ou: Map<string, { lat: number; lon: number; lieu?: string }>;
   /** Les câbles entre équipements réseau (switch ↔ switch, NVR…) : tracés d'un bâtiment à l'autre. */
   cables: { a: string; b: string; fibre: boolean }[];
+  /** Nombre de caméras branchées sur chaque équipement réseau, placées ou non. */
+  cameras: Map<string, number>;
 };
 export type ContexteGps = {
   /** Clic sur un équipement de la carte réseau : ouvre son site et sa fiche. */
@@ -274,7 +276,9 @@ export function creerVueGps(hote: HTMLElement, ctx: ContexteGps) {
       const dedans = new Set(p.membres);
       const cams = st.points.filter((x) => x.switch && dedans.has(x.switch));
       const hs = cams.filter((x) => x.etat === "hors ligne").length;
-      reseau = `<dt>Équipements</dt><dd>${(p.membres ?? []).map((n) => `<b>${echap(n)}</b>`).join(", ") || "aucun"}</dd>${ligne("Caméras placées", `${cams.length}${hs ? ` dont ${hs} hors ligne` : ""}`)}`;
+      const branchees = (p.membres ?? []).reduce((n, m) => n + (st.cameras.get(m) ?? 0), 0);
+      reseau = `<dt>Équipements</dt><dd>${(p.membres ?? []).map((n) => `<b>${echap(n)}</b>`).join(", ") || "aucun"}</dd>
+        ${ligne("Caméras", branchees ? `${branchees} branchées, ${cams.length} placées${hs ? `, ${hs} hors ligne` : ""}` : "aucune branchée")}`;
     } else if (estReseau(p)) {
       // Un switch : ses caméras branchées, et combien sont placées / hors ligne.
       const cams = st.points.filter((x) => x.switch === p.eq!.nom);

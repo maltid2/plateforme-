@@ -50,6 +50,11 @@ export function creerCarteGps(hote: HTMLElement, ctx: ContexteCarteGps) {
       id: t.id, nom: t.nom, points, lieux: lieux(inv), ou: ouSont(inv, points),
       cables: inv.liaisons.filter((l) => genre.get(l.a) !== "camera" && genre.get(l.b) !== "camera" && genre.has(l.a) && genre.has(l.b))
         .map((l) => ({ a: l.a, b: l.b, fibre: l.media === "fibre" })),
+      cameras: inv.liaisons.reduce((m, l) => {
+        const sw = genre.get(l.a) === "camera" ? l.b : genre.get(l.b) === "camera" ? l.a : "";
+        if (sw && genre.get(sw) !== "camera") m.set(sw, (m.get(sw) ?? 0) + 1);
+        return m;
+      }, new Map<string, number>()),
       aPlacer: inv.equipements.map((e) => ({ nom: e.nom, genre: e.genre })).sort((a, b) => rang(a.genre) - rang(b.genre) || a.nom.localeCompare(b.nom, "fr", { numeric: true })),
     };
   });

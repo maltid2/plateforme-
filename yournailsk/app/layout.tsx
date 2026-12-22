@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import "@fontsource-variable/anybody/wdth.css";
+import "@fontsource-variable/bodoni-moda/opsz-italic.css";
 import "@fontsource-variable/figtree";
 import "./globals.css";
 
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" className="dark antialiased">
+    <html lang="fr" className="antialiased">
       <body className="min-h-dvh">
         {children}
       </body>

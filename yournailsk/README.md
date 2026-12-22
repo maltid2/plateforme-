@@ -22,18 +22,18 @@ Tout se règle dans `lib/site.ts`.
 
 Tant que le lien Calendly d'une pose ou l'identifiant PayPal manque, le bouton de réservation renvoie vers l'agenda Acuity actuel.
 
-## Animations
+## Composants
 
-- `components/roulette.tsx` : roulette d'ouverture à chaque chargement, pose au hasard, un appui la passe.
-- `components/vitrine.tsx` : photo ou vidéo en fond, portant 3D et fiche de chaque pose.
-- `components/niveaux.tsx` : zoom au défilement, du French au full déco.
-- `components/tirage.tsx` : machine à tirage.
+- `components/voyage.tsx` et `scene.ts` : l'ouverture en 3D (tunnel de photos, puis machine à sous), avec une pose au hasard. Sans 3D sur l'appareil, le site s'ouvre directement.
+- `components/lamelles.tsx` et `accueil.tsx` : la photo coupée en lamelles qui pivotent d'une pose à l'autre.
+- `components/tarifs.tsx` : une bande de couleur par pose, à ouvrir.
+- `components/atelier.tsx` et `ongle.tsx` : la réservation (ongle à créer, phrase à compléter, créneau, ticket d'acompte).
 
-Elles sont coupées si le téléphone est réglé sur « réduire les animations ».
+Les couleurs (noir, doré, rose) se changent en haut de `app/globals.css`. Les animations sont coupées si l'appareil est réglé sur « réduire les animations ».
 
 ## Parcours
 
-Taille et options, formulaire, créneau Calendly, puis redirection vers PayPal (5 €).
+Ongle à créer (taille et options), formulaire, créneau Calendly, puis redirection vers PayPal (5 €).
 Le créneau est enregistré **avant** le paiement : vérifier que l'acompte est bien arrivé et annuler à la main si ce n'est pas le cas.
 
 Le site n'enregistre aucune donnée : le formulaire est transmis à Calendly.

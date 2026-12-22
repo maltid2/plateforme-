@@ -1,26 +1,26 @@
 import { IconBrandInstagram, IconBrandTiktok, IconMail } from "@tabler/icons-react";
 import { site } from "@/lib/site";
 
-const lien = "inline-flex min-h-11 items-center gap-3 hover:text-accent";
+const lien = "inline-flex min-h-11 items-center gap-3 hover:underline";
 
 export function Pied() {
   return (
-    <footer id="contact" className="rose">
-      <div className="mx-auto grid max-w-7xl gap-12 px-5 py-16 md:grid-cols-[1.4fr_1fr_1fr] md:px-8">
+    <footer id="contact" className="bg-primary text-primary-foreground">
+      <div className="grid gap-12 px-5 py-16 md:grid-cols-[1.4fr_1fr_1fr] lg:px-10">
         <div>
-          <h2 className="text-4xl md:text-5xl">{site.ville}</h2>
-          <p className="mt-4 max-w-sm text-muted-foreground">
+          <h2 className="text-6xl lg:text-8xl">{site.ville}</h2>
+          <p className="mt-4 max-w-sm">
             Dans le Val-de-Marne (94). L’adresse exacte vous est communiquée à la fin de la réservation.
           </p>
         </div>
         <dl className="space-y-4">
           <div>
-            <dt className="text-muted-foreground">Lundi au samedi</dt>
-            <dd className="text-xl">10 h à 18 h</dd>
+            <dt >Lundi au samedi</dt>
+            <dd className="font-heading text-3xl font-bold">10 h à 18 h</dd>
           </div>
           <div>
-            <dt className="text-muted-foreground">Dimanche</dt>
-            <dd className="text-xl">Fermé</dd>
+            <dt >Dimanche</dt>
+            <dd className="font-heading text-3xl font-bold">Fermé</dd>
           </div>
         </dl>
         <ul>

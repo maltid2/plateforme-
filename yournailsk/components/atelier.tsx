@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { IconArrowLeft, IconArrowsVertical } from "@tabler/icons-react";
 import { HAUTEUR, Ongle } from "@/components/ongle";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { duree, euros, site, supplement, type Option, type Pose } from "@/lib/site";
 
 type Etape = "ongle" | "vous" | "creneau" | "ticket";
@@ -86,7 +88,7 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
     const params = {
       embed_domain: window.location.hostname,
       embed_type: "Inline",
-      background_color: "0c0705",
+      background_color: "080808",
       text_color: "ffe9c2",
       primary_color: "e9b95b",
       name: `${client.prenom.trim()} ${client.nom.trim()}`,
@@ -103,28 +105,30 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
     setEtape("creneau");
   }
 
-  const trou = (id: keyof Client, nom: string, props: React.ComponentProps<"input"> = {}) => (
-    <input
-      id={id}
-      className="trou"
-      aria-label={nom}
-      placeholder={nom.toLowerCase()}
-      value={client[id]}
-      onChange={(e) => {
-        setClient({ ...client, [id]: e.target.value });
-        setErreur({ ...erreur, [id]: undefined });
-      }}
-      aria-invalid={Boolean(erreur[id])}
-      aria-describedby={erreur[id] ? "erreurs" : undefined}
-      {...props}
-    />
+  const champ = (id: keyof Client, nom: string, props: React.ComponentProps<"input"> = {}) => (
+    <div>
+      <Label htmlFor={id} className="mb-2 text-base">{nom}</Label>
+      <Input
+        id={id}
+        className="h-13 border-primary bg-transparent px-4 text-lg! aria-invalid:border-2 aria-invalid:border-rose"
+        value={client[id]}
+        onChange={(e) => {
+          setClient({ ...client, [id]: e.target.value });
+          setErreur({ ...erreur, [id]: undefined });
+        }}
+        aria-invalid={Boolean(erreur[id])}
+        aria-describedby={erreur[id] ? `${id}-erreur` : undefined}
+        {...props}
+      />
+      {erreur[id] && <p id={`${id}-erreur`} className="mt-1.5 font-medium text-rose">{erreur[id]}</p>}
+    </div>
   );
 
   const precedente: Partial<Record<Etape, Etape>> = { vous: "ongle", creneau: "vous" };
   const retour = precedente[etape];
 
   return (
-    <main className="flex min-h-svh flex-col" style={{ background: "radial-gradient(90% 60% at 50% 30%, #4a2c12, #0c0705 75%)" }}>
+    <main className="flex min-h-svh flex-col">
       <div key={etape} aria-hidden className="rideau">
         {Array.from({ length: 6 }, (_, i) => <span key={i} style={{ "--i": i } as React.CSSProperties} />)}
       </div>
@@ -213,22 +217,16 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
       )}
 
       {etape === "vous" && (
-        <form onSubmit={reserver} noValidate className="mx-auto flex w-full max-w-5xl grow flex-col justify-between gap-8 px-5 pt-8 pb-5 lg:justify-center lg:gap-14">
-          <div>
-            <h1 ref={titre} tabIndex={-1} className="sr-only">Vos informations</h1>
-            <p className="font-heading text-[2.05rem] leading-[1.45] font-bold lg:text-6xl lg:leading-[1.4]">
-              Je m’appelle {trou("prenom", "Prénom", { autoComplete: "given-name", required: true })} {trou("nom", "Nom", { autoComplete: "family-name", required: true })}. Mon numéro, c’est le{" "}
-              {trou("telephone", "Téléphone", { type: "tel", autoComplete: "tel", required: true })} et mon <span className="whitespace-nowrap">e-mail</span>{" "}
-              {trou("email", "E-mail", { type: "email", className: "trou text-[0.8em]", autoComplete: "email", required: true })}. Sur Insta, je suis{" "}
-              {trou("insta", "Pseudo (facultatif)", { autoCapitalize: "none", spellCheck: false })}.
-            </p>
-            {Object.values(erreur).some(Boolean) && (
-              <ul id="erreurs" role="alert" className="mt-6 space-y-1 bg-[#ffe9c2] p-4 font-medium text-destructive">
-                {Object.values(erreur).filter(Boolean).map((m) => <li key={m}>{m}</li>)}
-              </ul>
-            )}
+        <form onSubmit={reserver} noValidate className="mx-auto flex w-full max-w-2xl grow flex-col gap-5 px-5 pt-6 pb-6 lg:justify-center">
+          <h1 ref={titre} tabIndex={-1} className="pb-2 text-5xl outline-none lg:text-7xl"><span className="dore">Vos informations</span></h1>
+          <div className="grid gap-5 sm:grid-cols-2">
+            {champ("prenom", "Prénom", { autoComplete: "given-name", required: true })}
+            {champ("nom", "Nom", { autoComplete: "family-name", required: true })}
           </div>
-          <Button type="submit" className="h-14 w-full text-lg! lg:w-fit lg:px-10">Choisir mon créneau</Button>
+          {champ("telephone", "Téléphone", { type: "tel", autoComplete: "tel", required: true })}
+          {champ("email", "E-mail", { type: "email", autoComplete: "email", required: true })}
+          {champ("insta", "Votre pseudo Insta (facultatif)", { autoCapitalize: "none", spellCheck: false })}
+          <Button type="submit" className="mt-2 h-14 w-full text-lg!">Choisir mon créneau</Button>
         </form>
       )}
 

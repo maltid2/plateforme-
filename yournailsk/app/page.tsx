@@ -60,7 +60,7 @@ export default function Page() {
               <div
                 key={r.quand}
                 className="flex items-baseline justify-between gap-4 p-4 sm:block sm:p-5"
-                style={{ background: ["#2a1a0d", "#6b4617", "#e9b95b", "#ff8fbb"][i], color: i > 1 ? "#0c0705" : undefined }}
+                style={{ background: ["#1c1a16", "#5c4a26", "#e9b95b", "#f3b3a4"][i], color: i > 1 ? "#080808" : undefined }}
               >
                 <dt>{r.quand}</dt>
                 <dd className="text-right text-lg sm:mt-2 sm:text-left sm:text-xl">{r.effet}</dd>

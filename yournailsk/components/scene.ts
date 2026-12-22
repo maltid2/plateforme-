@@ -2,8 +2,8 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
-const ENCRE = "#0c0705";
-const couleurs = ["#e9b95b", "#ff8fbb", "#fff1d0"];
+const ENCRE = "#080808";
+const couleurs = ["#e9b95b", "#f3b3a4", "#fff1d0"];
 const FOV = 50;
 const RAYON = 1.15;
 
@@ -142,10 +142,10 @@ export async function creerScene(canvas: HTMLCanvasElement, photos: string[], lo
       toneMapped: false,
       map: toile(4, 256, (c) => {
         const d = c.createLinearGradient(0, 0, 0, 256);
-        d.addColorStop(0, "rgba(12,7,5,.95)");
-        d.addColorStop(0.27, "rgba(12,7,5,0)");
-        d.addColorStop(0.73, "rgba(12,7,5,0)");
-        d.addColorStop(1, "rgba(12,7,5,.95)");
+        d.addColorStop(0, "rgba(8,8,8,.95)");
+        d.addColorStop(0.27, "rgba(8,8,8,0)");
+        d.addColorStop(0.73, "rgba(8,8,8,0)");
+        d.addColorStop(1, "rgba(8,8,8,.95)");
         c.fillStyle = d;
         c.fillRect(0, 0, 4, 256);
       }),
@@ -164,7 +164,7 @@ export async function creerScene(canvas: HTMLCanvasElement, photos: string[], lo
   machine.add(moyeu);
   const tige = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.1, 1.9, 20), chrome);
   tige.position.y = 0.95;
-  const pommeau = new THREE.Mesh(new THREE.SphereGeometry(0.3, 32, 24), new THREE.MeshPhysicalMaterial({ color: "#ff6fa8", roughness: 0.15, clearcoat: 1 }));
+  const pommeau = new THREE.Mesh(new THREE.SphereGeometry(0.3, 32, 24), new THREE.MeshPhysicalMaterial({ color: "#eb9a88", roughness: 0.15, clearcoat: 1 }));
   pommeau.position.y = 2;
   levier.add(tige, pommeau);
 
@@ -179,15 +179,15 @@ export async function creerScene(canvas: HTMLCanvasElement, photos: string[], lo
       toneMapped: false,
       map: toile(1024, 1024, (c) => {
         for (let i = 0; i < 24; i++) {
-          c.fillStyle = i % 2 ? "#140b06" : "#2f1c0d";
+          c.fillStyle = i % 2 ? "#080808" : "#17130c";
           c.beginPath();
           c.moveTo(512, 512);
           c.arc(512, 512, 740, (i * Math.PI) / 12, ((i + 1) * Math.PI) / 12 + 0.004);
           c.fill();
         }
         const d = c.createRadialGradient(512, 512, 0, 512, 512, 330);
-        d.addColorStop(0, "rgba(214,140,60,.55)");
-        d.addColorStop(1, "rgba(214,140,60,0)");
+        d.addColorStop(0, "rgba(233,185,91,.28)");
+        d.addColorStop(1, "rgba(233,185,91,0)");
         c.fillStyle = d;
         c.fillRect(0, 0, 1024, 1024);
       }),

@@ -61,7 +61,7 @@ export function Accueil() {
         }}
       >
         <Lamelles ref={lamelles} depart={0} className="size-full" />
-        <Logo className="pointer-events-none absolute top-4 left-5 w-28 text-white drop-shadow-[0_2px_10px_rgb(12_7_5/0.9)] lg:w-36" />
+        <Logo className="pointer-events-none absolute top-4 left-5 w-28 text-white drop-shadow-[0_2px_10px_rgb(8_8_8/0.9)] lg:w-36" />
         <a href="#tarifs" className="absolute top-4 right-4 flex min-h-11 items-center bg-primary px-4 text-primary-foreground lg:right-6">Tarifs</a>
       </div>
 

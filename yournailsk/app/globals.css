@@ -22,13 +22,13 @@
   --radius-lg: 0px;
 }
 
-/* Noir, doré et une touche de rose. */
+/* Noir, doré et rose gold. */
 :root {
   color-scheme: dark;
-  --noir: #0c0705;
+  --noir: #080808;
   --or: #e9b95b;
   --or-clair: #ffe9c2;
-  --rose: #ff8fbb;
+  --rose: #f3b3a4;
   --background: var(--noir);
   --foreground: var(--or-clair);
   --primary: var(--or);
@@ -85,22 +85,6 @@
 /* Décors qui se posent sur l'ongle */
 .pose-decor { transform-box: fill-box; transform-origin: center; animation: poser 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 @keyframes poser { from { transform: scale(0) rotate(-90deg); } }
-
-/* Phrase à compléter */
-.trou {
-  field-sizing: content;
-  min-width: 4ch;
-  max-width: 100%;
-  padding: 0 0.15em;
-  border: 0;
-  border-bottom: 2px solid var(--or);
-  background: transparent;
-  color: var(--rose);
-  outline: none;
-}
-.trou::placeholder { color: rgb(255 233 194 / 0.6); }
-.trou:focus { background: rgb(233 185 91 / 0.18); }
-.trou[aria-invalid="true"] { border-bottom: 2px dashed var(--rose); }
 
 /* Ticket d'acompte */
 .fente-imprimante { height: 14px; background: linear-gradient(90deg, #b67c28, #ffe3a6 45%, #c98f35); position: relative; z-index: 1; }

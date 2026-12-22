@@ -24,8 +24,8 @@ Tant que le lien Calendly d'une pose ou l'identifiant PayPal manque, le bouton d
 
 ## Animations
 
-- `components/portes.tsx` : ouverture des portes, une fois par visite, un appui la passe.
-- `components/presentoir.tsx` : portant 3D et fiche de chaque pose.
+- `components/roulette.tsx` : roulette d'ouverture à chaque chargement, pose au hasard, un appui la passe.
+- `components/vitrine.tsx` : photo ou vidéo en fond, portant 3D et fiche de chaque pose.
 - `components/niveaux.tsx` : zoom au défilement, du French au full déco.
 - `components/tirage.tsx` : machine à tirage.
 

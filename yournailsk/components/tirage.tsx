@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { decoupe } from "@/components/ongle";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { euros, poses } from "@/lib/site";
 
@@ -41,18 +40,18 @@ export function Tirage() {
 
   const cases = [
     (i: number) => (
-      <span className="relative block size-full" style={decoupe(POSES[i].slug)}>
-        <Image src={POSES[i].photo} alt="" fill sizes="200px" loading="eager" className="object-cover" />
+      <span className="relative block overflow-hidden">
+        <Image src={POSES[i].photo} alt="" fill sizes="200px" loading="eager" className="object-cover" style={{ objectPosition: POSES[i].cadrage }} />
       </span>
     ),
-    (i: number) => <span className="capsule text-3xl md:text-5xl" style={decoupe("simple")}>{TAILLES[i].nom === "XS, S ou M" ? "S" : TAILLES[i].nom}</span>,
-    (i: number) => <span className="capsule text-sm md:text-xl" style={decoupe("deco-1")}>{COURT[OPTIONS[i].id]}</span>,
+    (i: number) => <span className="capsule font-heading text-3xl font-extrabold md:text-5xl">{TAILLES[i].nom === "XS, S ou M" ? "S" : TAILLES[i].nom}</span>,
+    (i: number) => <span className="capsule font-heading text-sm font-extrabold md:text-xl">{COURT[OPTIONS[i].id]}</span>,
   ];
 
   return (
-    <section className="mx-auto grid max-w-7xl gap-10 px-5 pt-24 md:grid-cols-2 md:items-center md:gap-16 md:px-8 md:pt-32">
+    <section className="mx-auto grid max-w-7xl gap-10 px-5 pt-24 lg:grid-cols-2 lg:items-center lg:gap-16 md:px-8 md:pt-32">
       <div>
-        <h2 className="text-4xl md:text-6xl">Vous hésitez ? Tirez votre pose.</h2>
+        <h2 className="text-4xl md:text-5xl xl:text-6xl">Vous hésitez ? Tirez votre pose.</h2>
         <p className="mt-4 max-w-md leading-relaxed text-muted-foreground">
           La machine choisit une pose, une taille et une option. Vous pourrez tout modifier avant de réserver.
         </p>
@@ -60,7 +59,7 @@ export function Tirage() {
           {tire && (
             <>
               <p className="text-xl">{pose.nom}, taille {taille.nom}, {option.nom[0].toLowerCase() + option.nom.slice(1)}</p>
-              <p className="mt-1 text-2xl text-primary">{euros(total)}</p>
+              <p className="mt-1 text-2xl text-accent">{euros(total)}</p>
             </>
           )}
         </div>

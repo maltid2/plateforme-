@@ -1,11 +1,11 @@
 import { IconBrandInstagram, IconBrandTiktok, IconMail } from "@tabler/icons-react";
 import { site } from "@/lib/site";
 
-const lien = "inline-flex min-h-11 items-center gap-3 hover:text-primary";
+const lien = "inline-flex min-h-11 items-center gap-3 hover:text-accent";
 
 export function Pied() {
   return (
-    <footer id="contact" className="border-t bg-muted">
+    <footer id="contact" className="rose">
       <div className="mx-auto grid max-w-7xl gap-12 px-5 py-16 md:grid-cols-[1.4fr_1fr_1fr] md:px-8">
         <div>
           <h2 className="text-4xl md:text-5xl">{site.ville}</h2>

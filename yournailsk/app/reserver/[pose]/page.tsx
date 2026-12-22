@@ -33,11 +33,11 @@ export default async function Page({ params }: Props) {
           </div>
           <div className="md:mt-5">
             <h1 className="text-3xl leading-tight md:text-5xl">{pose.nom}</h1>
-            <p className="mt-2 text-lg text-primary">
+            <p className="mt-2 text-lg text-accent">
               {pose.prix === null ? "Prix selon le modèle" : euros(pose.prix)}, {duree(pose.minutes)}
             </p>
             <p className="mt-3 hidden max-w-md leading-relaxed text-muted-foreground md:block">{pose.description}</p>
-            <Link href="/#prestations" className="mt-3 inline-block py-2 underline decoration-accent underline-offset-4 hover:text-primary">
+            <Link href="/#prestations" className="mt-3 inline-block py-2 underline decoration-accent underline-offset-4 hover:text-accent">
               Changer de pose
             </Link>
           </div>

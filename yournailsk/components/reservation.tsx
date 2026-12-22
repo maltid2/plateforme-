@@ -81,9 +81,9 @@ export function Reservation({ pose, calendly }: { pose: Pose; calendly: string }
     const params = {
       embed_domain: window.location.hostname,
       embed_type: "Inline",
-      background_color: "000000",
-      text_color: "fff6ea",
-      primary_color: "ffe3b8",
+      background_color: "5a0a1c",
+      text_color: "fff3f5",
+      primary_color: "e0002f",
       name: `${client.prenom.trim()} ${client.nom.trim()}`,
       first_name: client.prenom.trim(),
       last_name: client.nom.trim(),
@@ -147,7 +147,7 @@ export function Reservation({ pose, calendly }: { pose: Pose; calendly: string }
   );
 
   const ligne =
-    "flex min-h-13 cursor-pointer items-center gap-3 border-b py-3 has-checked:text-primary has-focus-visible:outline-2 has-focus-visible:outline-ring";
+    "flex min-h-13 cursor-pointer items-center gap-3 border-b py-3 has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-ring";
 
   return (
     <form onSubmit={envoyer} noValidate className="space-y-12">
@@ -187,7 +187,7 @@ export function Reservation({ pose, calendly }: { pose: Pose; calendly: string }
       <dl className="space-y-2 bg-muted p-5" aria-live="polite">
         <div className="flex items-baseline justify-between text-xl">
           <dt>Total estimé</dt>
-          <dd className="text-primary">{total === null ? "Selon le modèle" : euros(total)}</dd>
+          <dd className="text-accent">{total === null ? "Selon le modèle" : euros(total)}</dd>
         </div>
         {total === null && extras !== 0 && (
           <div className="flex justify-between"><dt>Taille et options</dt><dd>{supplement(extras)}</dd></div>

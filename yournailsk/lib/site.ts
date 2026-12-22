@@ -42,6 +42,8 @@ export type Pose = {
   acompte: boolean;
   description: string;
   photo: string;
+  /** Vidéo verticale facultative, affichée en fond à la place de la photo. Ex. : "/videos/french.mp4" */
+  video?: string;
   alt: string;
   cadrage?: string;
   tailles: Option[];

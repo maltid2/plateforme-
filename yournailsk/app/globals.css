@@ -16,37 +16,35 @@
   --color-muted: var(--muted);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
-  --color-rose: var(--rose);
   --color-noir: var(--noir);
   --radius-md: 0px;
   --radius-lg: 0px;
 }
 
-/* Noir, doré et rose gold. */
+/* Fond noir, textes blancs et dorés. */
 :root {
   color-scheme: dark;
   --noir: #080808;
   --or: #e9b95b;
   --or-clair: #ffe9c2;
-  --rose: #f3b3a4;
   --background: var(--noir);
-  --foreground: var(--or-clair);
+  --foreground: #ffffff;
   --primary: var(--or);
   --primary-foreground: var(--noir);
   --muted: rgb(233 185 91 / 0.16);
   --destructive: #8a0018;
   --border: rgb(233 185 91 / 0.35);
   --input: var(--or);
-  --ring: var(--rose);
+  --ring: #ffffff;
 }
-.dore { background: linear-gradient(100deg, #c98f35, #ffe9b8 32%, #e9b95b 55%, #fff1d0 74%, #d39a3e); -webkit-background-clip: text; background-clip: text; color: transparent; padding-inline: 0.06em 0.12em; margin-inline-start: -0.06em; }
+.dore { font-style: italic; font-weight: 500; padding-bottom: 0.12em; background: linear-gradient(100deg, #c98f35, #ffe9b8 32%, #e9b95b 55%, #fff1d0 74%, #d39a3e); -webkit-background-clip: text; background-clip: text; color: transparent; padding-inline: 0.06em 0.12em; margin-inline-start: -0.06em; }
 
 @layer base {
   * { @apply border-border outline-ring/50; }
   html { @apply font-sans; scroll-behavior: smooth; }
   body { @apply bg-background text-foreground; }
-  h1, h2 { @apply font-heading font-bold text-balance; font-style: italic; font-variation-settings: "opsz" 20; letter-spacing: -0.035em; line-height: 0.95; }
-  .font-heading { font-style: italic; font-variation-settings: "opsz" 20; letter-spacing: -0.035em; }
+  h1, h2 { @apply font-heading text-balance; line-height: 1; }
+  .font-heading, h1, h2 { font-weight: 500; font-variation-settings: "opsz" 11; letter-spacing: -0.03em; }
   a:focus-visible, button:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
@@ -54,15 +52,6 @@
   }
 }
 
-.logo { -webkit-mask: url(/photos/logo.png) center / contain no-repeat; mask: url(/photos/logo.png) center / contain no-repeat; }
-
-/* Lamelles : une photo coupée en bandes verticales qui tournent chacune de leur côté. */
-.lamelles { display: flex; overflow: hidden; background: var(--or); touch-action: pan-y; }
-.lamelle { position: relative; flex: 1; overflow: hidden; transition: margin 0.35s; }
-.lamelles-tournent .lamelle { margin-inline: 2px; }
-.bande { position: absolute; inset: 0; will-change: transform; }
-.bande > div { position: relative; height: 100%; }
-.bande > div > div { position: absolute; inset-block: 0; }
 
 /* Rideau de lamelles entre deux étapes de la réservation. */
 .rideau { position: fixed; inset: 0; z-index: 40; display: flex; pointer-events: none; }
@@ -70,17 +59,6 @@
 .rideau span:nth-child(even) { transform-origin: bottom; }
 @keyframes lever { to { transform: scaleY(0); } }
 @media (prefers-reduced-motion: reduce) { .rideau { display: none; } }
-
-/* Bandes des tarifs */
-.volet { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 0.5s cubic-bezier(0.7, 0, 0.2, 1), visibility 0.5s; }
-.volet-ouvert { grid-template-rows: 1fr; visibility: visible; }
-.volet > div { overflow: hidden; }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .fente img { animation: glisser linear both; animation-timeline: view(); }
-  }
-}
-@keyframes glisser { from { transform: translateY(-18%) scale(1.5); } to { transform: translateY(18%) scale(1.5); } }
 
 /* Décors qui se posent sur l'ongle */
 .pose-decor { transform-box: fill-box; transform-origin: center; animation: poser 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
@@ -110,7 +88,68 @@
 @keyframes imprimer { from { transform: translateY(-101%); } }
 @keyframes arracher { to { transform: translate(18%, 130%) rotate(14deg); opacity: 0; } }
 
-.invite { animation: inviter 1.1s ease-in-out infinite alternate; }
-@keyframes inviter { to { scale: 1.06; } }
 .entree { animation: entrer 0.6s ease-out both; }
 @keyframes entrer { from { opacity: 0; transform: translateY(24px); } }
+
+.titre { font-size: clamp(2.9rem, 11.5vw, 4.5rem); font-variation-settings: "opsz" 28; }
+@media (min-width: 1024px) { .titre { font-size: clamp(4rem, 5.6vw, 6.5rem); } }
+.script { font-family: "Pinyon Script", cursive; font-weight: 400; letter-spacing: 0; }
+
+/* Accueil : le nom, et les mains sur satin noir */
+.enseigne { position: relative; width: fit-content; }
+.enseigne .script { display: block; font-size: clamp(4.4rem, 21vw, 11rem); line-height: 0.62; margin-left: 0.12em; color: var(--or); }
+.enseigne .nailsk { display: block; font-size: clamp(5rem, 25.5vw, 13.5rem); font-weight: 800; line-height: 0.92; letter-spacing: -0.05em; color: #fff; margin-left: -0.04em; }
+.scene-mains { position: absolute; inset: 4.5rem 0 31%; perspective: 900px; }
+.main-pose { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transform: translate(26%, 12%) rotate(14deg) scale(1.08); }
+.mains-changent .main-pose { transition: transform 1.1s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.6s; }
+.main-active { opacity: 1; transform: none; }
+.main-pose img { transform: translate(calc(var(--px, 0) * 22px), calc(var(--py, 0) * 16px)) rotate(calc(var(--px, 0) * 4deg)); transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (min-width: 1024px) {
+  .scene-mains { inset: 9% 3% 4% 47%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .accueil { --centre: 0px; }
+  @media (min-width: 1024px) { .accueil { --centre: -22vw; } }
+  .scene-mains { opacity: 0; }
+  .scene-ouverte { animation: reculer 3s cubic-bezier(0.65, 0, 0.15, 1) both; }
+  .satin { animation: satin 3.4s cubic-bezier(0.65, 0, 0.15, 1) both; }
+  .enseigne .script { animation: ecrire 1.1s cubic-bezier(0.5, 0, 0.2, 1) 2.2s both; }
+  .enseigne .nailsk { animation: monter 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 1.8s both; }
+  .apparait { animation: apparaitre 0.8s ease-out 2.9s both; }
+}
+@keyframes reculer {
+  from { opacity: 1; transform: translate(calc(50% - var(--ox) + var(--centre)), calc(62% - var(--oy))) rotateX(-22deg) rotateZ(-9deg) scale(5); transform-origin: var(--ox) var(--oy); filter: blur(3px); }
+  45% { filter: blur(0); }
+  to { opacity: 1; transform: none; transform-origin: var(--ox) var(--oy); }
+}
+@keyframes satin { from { transform: scale(1.7) rotate(4deg); } }
+@keyframes ecrire { from { clip-path: inset(-40% 100% -40% -10%); } to { clip-path: inset(-40% -30% -40% -10%); } }
+@keyframes monter { from { opacity: 0; transform: translateY(45%); clip-path: inset(0 0 100% 0); } to { clip-path: inset(-10%); } }
+@keyframes apparaitre { from { opacity: 0; } }
+
+/* Ruban des poses */
+.collection-cadre { display: flex; flex-direction: column; justify-content: center; gap: 2rem; padding-block: 3rem; }
+.ruban { display: flex; gap: 1.25rem; width: 100%; padding-inline: 1.25rem; overflow-x: auto; }
+.ruban li { flex: none; width: min(68vw, 21rem); }
+.collection[data-defile] .collection-cadre { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+.collection[data-defile] .ruban { width: max-content; overflow: visible; will-change: transform; }
+@media (min-width: 1024px) { .ruban { padding-inline: 2.5rem; gap: 1.75rem; } .ruban li { width: 24vw; } }
+
+/* Zone du levier, placée par la scène 3D */
+.prise { position: absolute; left: calc(var(--lx, 90%) - 56px); top: calc(var(--ly, 30%) - 56px); width: 112px; height: 190px; touch-action: none; cursor: grab; }
+.prise:active { cursor: grabbing; }
+
+/* Mains qui flottent */
+.mains { padding-block: 4rem 5rem; overflow: hidden; }
+.mains-vue { margin-top: -0.5rem; padding-block: 1rem; overflow-x: auto; scrollbar-width: none; }
+.mains-file { display: flex; align-items: flex-end; gap: clamp(1.5rem, 5vw, 5rem); width: max-content; padding-inline: 1.25rem; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .mains { view-timeline: --mains; }
+    .mains-file { animation: glisser-mains linear both; animation-timeline: --mains; animation-range: entry 20% exit 60%; }
+    .mains-file li { animation: monter-main linear both; animation-timeline: --mains; animation-range: entry 10% cover 45%; }
+    .mains-file li:nth-child(even) { --bas: 45%; }
+  }
+}
+@keyframes glisser-mains { from { transform: translateX(6vw); } to { transform: translateX(-22vw); } }
+@keyframes monter-main { from { transform: translateY(var(--bas, 25%)) rotate(5deg); } }

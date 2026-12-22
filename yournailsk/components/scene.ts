@@ -1,26 +1,34 @@
 import * as THREE from "three";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { RAYON, atelierOngles } from "@/components/faux-ongles";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 const ENCRE = "#080808";
-const couleurs = ["#e9b95b", "#f3b3a4", "#fff1d0"];
-const FOV = 50;
-const RAYON = 1.15;
+const couleurs = ["#e9b95b", "#ffffff", "#fff1d0"];
+const FOV = 32;
+const POLICE = '"Bodoni Moda Variable", "Bodoni 72", Didot, serif';
+
+/** Angle du levier tiré à fond. */
+const BAS = 1.9;
 
 const doux = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
-const arrivee = (t: number) => 1 - (1 - t) ** 3;
 const rebond = (t: number) => 1 + 1.9 * (t - 1) ** 3 + 0.9 * (t - 1) ** 2;
 
-/** Morceau de cylindre portant une photo. `v` monte avec l'angle. */
-function facette(rayon: number, largeur: number, angle: number, creux: boolean) {
-  const g = new THREE.PlaneGeometry(1, 1, 1, 14);
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const a = p.getY(i) * angle;
-    p.setXYZ(i, p.getX(i) * largeur * (creux ? -1 : 1), Math.sin(a) * rayon, Math.cos(a) * rayon);
-  }
-  g.computeVertexNormals();
-  return g;
+/** Studio photo noir avec quelques néons chauds : ce que reflètent la laque et l'or. */
+function studio() {
+  const s = new THREE.Scene();
+  s.background = new THREE.Color("#0b0806");
+  const neon = (w: number, h: number, x: number, y: number, z: number, force: number, teinte: string) => {
+    const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(teinte).multiplyScalar(force), side: THREE.DoubleSide }));
+    o.position.set(x, y, z);
+    o.lookAt(0, 0, 0);
+    s.add(o);
+  };
+  neon(1.6, 12, -7, 1, 5, 9, "#fff0d8");
+  neon(1, 12, 8, 1, 4, 7, "#ffd9a8");
+  neon(10, 1.2, 0, 8, 3, 9, "#fff4e2");
+  neon(9, 0.5, 0, -6, 6, 3, "#ffc890");
+  neon(3, 3, 0, 2, 11, 1.2, "#ffe6cc");
+  return s;
 }
 
 function toile(w: number, h: number, dessiner: (c: CanvasRenderingContext2D) => void) {
@@ -33,193 +41,194 @@ function toile(w: number, h: number, dessiner: (c: CanvasRenderingContext2D) => 
   return t;
 }
 
-/** Le voyage dans le tunnel de photos, puis la machine à sous. */
-export async function creerScene(canvas: HTMLCanvasElement, photos: string[], logo: string) {
+/** La machine à sous. `immobile` coupe les longues animations. */
+export async function creerScene(canvas: HTMLCanvasElement, slugs: string[], immobile: boolean) {
   const rendu = new THREE.WebGLRenderer({ canvas, antialias: true });
   rendu.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   rendu.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(ENCRE);
   const pmrem = new THREE.PMREMGenerator(rendu);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+  scene.environment = pmrem.fromScene(studio(), 0.02).texture;
   pmrem.dispose();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 260);
 
-  const chargeur = new THREE.TextureLoader();
-  const [textures, enseigne] = await Promise.all([
-    Promise.all(
-      photos.map(async (u) => {
-        const t = await chargeur.loadAsync(u);
-        const { width: w, height: h } = t.image as HTMLImageElement;
-        t.colorSpace = THREE.SRGBColorSpace;
-        t.anisotropy = 8;
-        t.repeat.set(Math.min(1, h / w), Math.min(1, w / h));
-        t.offset.set((1 - t.repeat.x) / 2, (1 - t.repeat.y) / 2);
-        return t;
-      }),
-    ),
-    chargeur.loadAsync(logo),
-  ]);
-  enseigne.colorSpace = THREE.SRGBColorSpace;
-  const n = photos.length;
+  await document.fonts.load(`italic 500 100px ${POLICE}`);
+  const n = slugs.length;
   const pas = (Math.PI * 2) / n;
-  const images = textures.map((map) => new THREE.MeshBasicMaterial({ map, toneMapped: false, side: THREE.DoubleSide }));
 
   /* ---------- Machine ---------- */
+  // Un tambour bombé à cinq rouleaux, un par doigt.
   const machine = new THREE.Group();
   scene.add(machine);
-  const laque = new THREE.MeshPhysicalMaterial({ color: "#0d0807", roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05 });
-  const chrome = new THREE.MeshStandardMaterial({ color: "#f0b850", metalness: 1, roughness: 0.16 });
-  const sombre = new THREE.MeshStandardMaterial({ color: ENCRE, roughness: 0.75, envMapIntensity: 0.25 });
-  const pave = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, r = 0.12, parent: THREE.Object3D = machine) => {
-    const o = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 5, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), m);
+  const laque = new THREE.MeshPhysicalMaterial({ color: "#060505", roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04 });
+  const or = new THREE.MeshPhysicalMaterial({ color: "#f0b245", metalness: 1, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05 });
+  const satin = new THREE.MeshStandardMaterial({ color: "#0e0c0b", roughness: 0.55, envMapIntensity: 0.5 });
+  const nacre = new THREE.MeshPhysicalMaterial({ color: "#ffffff", roughness: 0.15, clearcoat: 1 });
+  const poser = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, parent: THREE.Object3D = machine) => {
+    const o = new THREE.Mesh(g, m);
     o.position.set(x, y, z);
     parent.add(o);
     return o;
   };
-  pave(4.7, 1.0, 3, 0, 1.42, -1.1, laque, 0.2);
-  pave(4.7, 2.1, 3, 0, -1.98, -1.1, laque, 0.2);
-  pave(0.62, 2.5, 3, -2.04, 0, -1.1, laque);
-  pave(0.62, 2.5, 3, 2.04, 0, -1.1, laque);
-  pave(3.8, 2.4, 0.1, 0, 0, -2.45, sombre);
-  pave(3.72, 0.1, 0.16, 0, 0.94, 0.42, chrome, 0.05);
-  pave(3.72, 0.1, 0.16, 0, -0.94, 0.42, chrome, 0.05);
-  pave(0.1, 1.98, 0.16, -1.81, 0, 0.42, chrome, 0.05);
-  pave(0.1, 1.98, 0.16, 1.81, 0, 0.42, chrome, 0.05);
-  pave(0.05, 1.9, 0.1, -0.57, 0, 0.36, chrome, 0.02);
-  pave(0.05, 1.9, 0.1, 0.57, 0, 0.36, chrome, 0.02);
-  // Pupitre, boutons et bac
-  const pupitre = pave(4.9, 0.34, 1.5, 0, -1.28, 0.62, chrome, 0.12);
-  pupitre.rotation.x = 0.22;
-  [-1.4, -0.7, 0, 0.7, 1.4].forEach((x, i) => {
-    const b = pave(0.46, 0.14, 0.4, x, -1.06, 0.78, new THREE.MeshPhysicalMaterial({ color: couleurs[i % 3], emissive: couleurs[i % 3], emissiveIntensity: 0.35, clearcoat: 1 }), 0.06);
-    b.rotation.x = 0.22;
-  });
-  pave(3.2, 0.7, 0.4, 0, -2.45, 0.35, sombre, 0.12);
-  pave(3.5, 0.16, 0.95, 0, -2.86, 0.7, chrome, 0.08);
-  pave(5.1, 0.28, 3.5, 0, -3.1, -0.9, chrome, 0.1);
-  // Liserés dorés : ils détachent la machine du fond noir
-  for (const x of [-2.36, 2.36]) {
-    pave(0.07, 2.5, 0.07, x, 0.3, 0.4, chrome, 0.03);
-    pave(0.07, 1.6, 0.07, x, -2.2, 0.4, chrome, 0.03);
-  }
-  pave(4.72, 0.07, 0.07, 0, 1.9, 0.4, chrome, 0.03);
-  // Fronton
-  pave(4.9, 1.75, 1.6, 0, 2.86, -0.6, laque, 0.3);
-  pave(4.35, 1.3, 0.2, 0, 2.86, 0.18, sombre, 0.12);
-  const plaque = new THREE.Mesh(new THREE.PlaneGeometry(2.75, 2.75 * (342 / 886)), new THREE.MeshBasicMaterial({ map: enseigne, transparent: true, toneMapped: false }));
-  plaque.position.set(0, 2.88, 0.3);
-  machine.add(plaque);
+  const pave = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, r = 0.12) =>
+    poser(new RoundedBoxGeometry(w, h, d, 6, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), m, x, y, z);
 
-  // Ampoules : trois groupes qui s'allument l'un après l'autre
-  const ampoules = [0, 1, 2].map(() => new THREE.MeshStandardMaterial({ color: "#fff2c9", emissive: "#ffd36b", emissiveIntensity: 1 }));
-  const boule = new THREE.SphereGeometry(0.075, 14, 10);
-  let k = 0;
-  const ampoule = (x: number, y: number, z: number) => {
-    const o = new THREE.Mesh(boule, ampoules[k++ % 3]);
-    o.position.set(x, y, z);
-    machine.add(o);
+  const PAS_X = 1.16;
+  const DEMI = PAS_X * 2.5;
+  const OUVERTURE = 0.98;
+  /** Montant courbe du cadre, qui suit l'arrondi du tambour. */
+  const montant = (epaisseur: number, de: number, a: number, matiere: THREE.Material, x: number) => {
+    const s = new THREE.Shape();
+    s.absarc(0, 0, a, -OUVERTURE, OUVERTURE, false);
+    s.absarc(0, 0, de, OUVERTURE, -OUVERTURE, true);
+    const g = new THREE.ExtrudeGeometry(s, { depth: epaisseur, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.06, bevelSegments: 6, curveSegments: 60 });
+    g.translate(0, 0, -epaisseur / 2);
+    g.rotateY(-Math.PI / 2);
+    poser(g, matiere, x, 0, 0);
   };
-  for (let i = 0; i < 13; i++) ampoule(-2.1 + i * 0.35, 3.59, 0.24);
-  for (let i = 0; i < 4; i++) ampoule(2.29, 3.33 - i * 0.32, 0.24);
-  for (let i = 0; i < 13; i++) ampoule(2.1 - i * 0.35, 2.13, 0.24);
-  for (let i = 0; i < 4; i++) ampoule(-2.29, 2.37 + i * 0.32, 0.24);
-  for (const x of [-2.05, 2.05]) for (let i = 0; i < 6; i++) ampoule(x, 0.85 - i * 0.34, 0.43);
+  for (let i = 0; i <= 5; i++) {
+    const x = (i - 2.5) * PAS_X;
+    const bord = i === 0 || i === 5;
+    montant(bord ? 0.16 : 0.05, RAYON + 0.12, RAYON + (bord ? 0.5 : 0.4), or, x + (bord ? Math.sign(x) * 0.06 : 0));
+    montant(bord ? 0.3 : 0.17, RAYON - 0.1, RAYON + 0.14, laque, x);
+  }
+  // Traverses du haut et du bas
+  for (const s of [1, -1]) {
+    const t = pave(DEMI * 2 + 0.5, 0.34, 0.46, 0, Math.sin(OUVERTURE) * (RAYON + 0.31) * s, Math.cos(OUVERTURE) * (RAYON + 0.31), or, 0.16);
+    t.rotation.x = -OUVERTURE * s;
+  }
+  // Dos du tambour et flancs
+  const angle = Math.PI * 2 - OUVERTURE * 2;
+  // Axe du cylindre couché : l'ouverture fait face à la caméra
+  poser(new THREE.CylinderGeometry(RAYON + 0.3, RAYON + 0.3, DEMI * 2 + 0.2, 72, 1, true, OUVERTURE, angle).rotateZ(Math.PI / 2), laque, 0, 0, 0);
+  for (const s of [1, -1]) {
+    poser(new THREE.CylinderGeometry(RAYON + 0.28, RAYON + 0.28, 0.1, 72).rotateZ(Math.PI / 2), laque, s * (DEMI + 0.12), 0, 0);
+    poser(new THREE.CylinderGeometry(0.85, 0.95, 0.3, 56).rotateZ((-s * Math.PI) / 2), or, s * (DEMI + 0.3), 0, 0.5);
+  }
+  // Bouchon de vernis sur le dessus
+  poser(new THREE.CylinderGeometry(0.36, 0.4, 0.22, 40), or, 0, 2.25, 0.9);
+  poser(new THREE.CylinderGeometry(0.3, 0.3, 0.34, 40), nacre, 0, 2.5, 0.9);
+  poser(new THREE.CylinderGeometry(0.34, 0.34, 0.26, 40), or, 0, 2.78, 0.9);
 
-  // Rouleaux
-  const face = facette(RAYON, 1.02, pas * 0.985, false);
-  const rouleaux = [-1.14, 0, 1.14].map((x) => {
-    const g = new THREE.Group();
-    images.forEach((m, i) => {
-      const f = new THREE.Mesh(face, m);
-      f.rotation.x = -i * pas;
-      g.add(f);
-    });
-    g.position.set(x, 0, 0.24 - RAYON);
-    g.rotation.x = Math.random() * 6;
-    machine.add(g);
-    return g;
+  // Socle et écran qui annonce la pose
+  pave(DEMI * 2 + 0.1, 1.3, 2.6, 0, -2.85, 0.1, laque, 0.16);
+  pave(DEMI * 2 + 0.5, 0.2, 3, 0, -3.55, 0.1, or, 0.09);
+  const ecran = document.createElement("canvas");
+  ecran.width = 1400;
+  ecran.height = 256;
+  const image = new THREE.CanvasTexture(ecran);
+  image.colorSpace = THREE.SRGBColorSpace;
+  image.anisotropy = 8;
+  function ecrire(texte: string) {
+    const c = ecran.getContext("2d")!;
+    c.fillStyle = "#0a0806";
+    c.fillRect(0, 0, 1400, 256);
+    let taille = 170;
+    do c.font = `italic 500 ${(taille -= 6)}px ${POLICE}`;
+    while (c.measureText(texte).width > 1280 && taille > 40);
+    const d = c.createLinearGradient(150, 0, 1250, 0);
+    ["#d39a3e", "#ffe9b8", "#e9b95b", "#fff1d0", "#d39a3e"].forEach((x, i) => d.addColorStop(i / 4, x));
+    c.fillStyle = d;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(texte, 700, 134);
+    image.needsUpdate = true;
+  }
+  ecrire("Your nailsk");
+  poser(new THREE.PlaneGeometry(4.9, 0.896), new THREE.MeshBasicMaterial({ map: image, toneMapped: false }), 0, -2.88, 1.42);
+
+  // Ampoules autour de l'écran : trois groupes qui s'allument l'un après l'autre
+  const halo = toile(64, 64, (c) => {
+    const d = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+    d.addColorStop(0, "rgba(255,226,160,1)");
+    d.addColorStop(0.25, "rgba(255,190,90,.5)");
+    d.addColorStop(1, "rgba(255,170,60,0)");
+    c.fillStyle = d;
+    c.fillRect(0, 0, 64, 64);
   });
-  const ombre = new THREE.Mesh(
-    new THREE.PlaneGeometry(3.6, 1.9),
-    new THREE.MeshBasicMaterial({
-      transparent: true,
-      depthWrite: false,
-      toneMapped: false,
-      map: toile(4, 256, (c) => {
-        const d = c.createLinearGradient(0, 0, 0, 256);
-        d.addColorStop(0, "rgba(8,8,8,.95)");
-        d.addColorStop(0.27, "rgba(8,8,8,0)");
-        d.addColorStop(0.73, "rgba(8,8,8,0)");
-        d.addColorStop(1, "rgba(8,8,8,.95)");
-        c.fillStyle = d;
-        c.fillRect(0, 0, 4, 256);
-      }),
-    }),
-  );
-  ombre.position.z = 0.3;
-  machine.add(ombre);
+  const places: number[][] = [[], [], []];
+  let k = 0;
+  for (const y of [-2.34, -3.36]) for (let i = 0; i < 21; i++) places[k++ % 3].push(-2.7 + i * 0.27, y, 1.42);
+  const boule = new THREE.SphereGeometry(0.045, 12, 8);
+  const ampoules = places.map((p) => {
+    const verre = new THREE.MeshBasicMaterial({ color: "#ffe2a0", toneMapped: false });
+    for (let i = 0; i < p.length; i += 3) poser(boule, verre, p[i], p[i + 1], p[i + 2]);
+    const lueur = new THREE.PointsMaterial({ map: halo, size: 0.5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    machine.add(new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(p.map((v, i) => (i % 3 === 2 ? v + 0.08 : v)), 3)), lueur));
+    return { verre, lueur };
+  });
+
+  // Rouleaux : chacun porte le même doigt de toutes les poses, dans un ordre différent
+  const fabriquer = atelierOngles();
+  const cylindre = new THREE.CylinderGeometry(RAYON, RAYON, PAS_X, 72, 1, true).rotateZ(Math.PI / 2);
+  const rouleaux = [0, 1, 2, 3, 4].map((doigt) => {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(cylindre, satin));
+    const ordre = slugs.map((_, i) => i).sort(() => Math.random() - 0.5);
+    ordre.forEach((p, i) => {
+      const axe = new THREE.Group();
+      const ongle = fabriquer(slugs[p], doigt);
+      ongle.position.z = RAYON;
+      axe.rotation.x = -i * pas;
+      axe.add(ongle);
+      g.add(axe);
+    });
+    g.position.x = (doigt - 2) * PAS_X;
+    machine.add(g);
+    return { g, ordre };
+  });
 
   // Levier
   const levier = new THREE.Group();
-  levier.position.set(2.62, -0.2, -0.3);
+  levier.position.set(DEMI + 0.72, 0, 0.5);
   machine.add(levier);
-  const moyeu = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.4, 32), chrome);
-  moyeu.rotation.z = Math.PI / 2;
-  moyeu.position.set(2.5, -0.2, -0.3);
-  machine.add(moyeu);
-  const tige = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.1, 1.9, 20), chrome);
-  tige.position.y = 0.95;
-  const pommeau = new THREE.Mesh(new THREE.SphereGeometry(0.3, 32, 24), new THREE.MeshPhysicalMaterial({ color: "#eb9a88", roughness: 0.15, clearcoat: 1 }));
-  pommeau.position.y = 2;
-  levier.add(tige, pommeau);
+  poser(new THREE.CylinderGeometry(0.2, 0.2, 0.5, 32).rotateZ(Math.PI / 2), or, DEMI + 0.6, 0, 0.5);
+  poser(new THREE.CylinderGeometry(0.065, 0.1, 2, 24), or, 0, 1, 0, levier);
+  poser(new THREE.CylinderGeometry(0.14, 0.14, 0.12, 24), or, 0, 1.85, 0, levier);
+  poser(new THREE.SphereGeometry(0.34, 40, 28), nacre, 0, 2.15, 0, levier);
 
-  const spot = new THREE.PointLight("#ffffff", 60);
-  spot.position.set(-3, 5, 7);
+  // Pluie d'or
+  const NB_OR = 130;
+  const pluie = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.11), new THREE.MeshPhysicalMaterial({ metalness: 0.35, roughness: 0.25, clearcoat: 1 }), NB_OR);
+  pluie.visible = false;
+  pluie.frustumCulled = false;
+  for (let i = 0; i < NB_OR; i++) pluie.setColorAt(i, new THREE.Color(couleurs[i % 3]));
+  scene.add(pluie);
+  const eclats = Array.from({ length: NB_OR }, () => ({ vx: 0, vy: 0, vz: 0, r: 0 }));
+  const repere = new THREE.Object3D();
+  function pleuvoir() {
+    eclats.forEach((e) => Object.assign(e, { vx: (Math.random() - 0.5) * 9, vy: 3 + Math.random() * 8, vz: 1 + Math.random() * 4, r: Math.random() * 9 }));
+    pluie.visible = !immobile;
+    return animer(2400, (p) => {
+      const s = p * 2.4;
+      eclats.forEach((e, i) => {
+        repere.position.set(e.vx * s, e.vy * s - 5.5 * s * s, 2.6 + e.vz * s * 0.6);
+        repere.rotation.set(e.r + s * 5, e.r * 2 + s * 7, 0);
+        repere.scale.set(1, 1.35, 1);
+        repere.updateMatrix();
+        pluie.setMatrixAt(i, repere.matrix);
+      });
+      pluie.instanceMatrix.needsUpdate = true;
+    }, (t) => t).then(() => void (pluie.visible = false));
+  }
+
+  const spot = new THREE.PointLight("#ffe7c4", 90);
+  spot.position.set(-3, 5, 8);
   scene.add(spot);
 
-  /* ---------- Tunnel ---------- */
-  const tunnel = new THREE.Group();
-  scene.add(tunnel);
-  const mur = facette(4.3, 4.3, (Math.PI * 2) / 6 - 0.05, true);
-  mur.rotateY(Math.PI / 2);
-  const DEBUT = 172;
-  const FIN = 26;
-  let r = 0;
-  for (let z = FIN; z < DEBUT; z += 4.9, r++) {
-    const anneau = new THREE.Group();
-    for (let i = 0; i < 6; i++) {
-      const m = new THREE.Mesh(mur, images[(i * 3 + r * 5) % n]);
-      m.rotation.z = (i * Math.PI) / 3;
-      anneau.add(m);
-    }
-    anneau.rotation.z = r * 0.16;
-    anneau.position.z = z;
-    const cercle = new THREE.Mesh(new THREE.TorusGeometry(4.28, 0.07, 8, 60), new THREE.MeshBasicMaterial({ color: couleurs[r % 3], toneMapped: false }));
-    cercle.position.z = z + 2.45;
-    tunnel.add(anneau, cercle);
-  }
-  const traits = new Float32Array(260 * 6);
-  for (let i = 0; i < 260; i++) {
-    const a = Math.random() * 6.3;
-    const d = 1.2 + Math.random() * 2.7;
-    const z = FIN + Math.random() * (DEBUT - FIN);
-    traits.set([Math.cos(a) * d, Math.sin(a) * d, z, Math.cos(a) * d, Math.sin(a) * d, z + 2 + Math.random() * 4], i * 6);
-  }
-  const lignes = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(traits, 3)), new THREE.LineBasicMaterial({ color: "#ffe0a0", transparent: true, opacity: 0.8, toneMapped: false }));
-  tunnel.add(lignes);
-
   /* ---------- Mouvement ---------- */
-  let recul = 14;
-  let fete = 0;
-  let vivante = true;
+  let fete = false;
+  /** La machine se tourne un peu vers le doigt ou la souris. */
+  let visee = 0;
+  let regard = 0;
   const cours = new Set<(t: number) => void>();
   function animer(duree: number, f: (t: number) => void, courbe = doux) {
     return new Promise<void>((fini) => {
       let debut: number | undefined;
       const pasTemps = (t: number) => {
         debut ??= t;
-        const p = Math.min(1, (t - debut) / duree);
+        const p = Math.min(1, (t - debut) / (immobile ? 1 : duree));
         f(courbe(p));
         if (p === 1) {
           cours.delete(pasTemps);
@@ -232,82 +241,79 @@ export async function creerScene(canvas: HTMLCanvasElement, photos: string[], lo
   function cadrer() {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
+    if (!w || !h) return;
     rendu.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     const t = Math.tan((FOV / 2) * (Math.PI / 180));
-    const avant = recul;
-    recul = Math.max(3.15 / (t * camera.aspect), 5 / t);
-    if (camera.position.z === avant) camera.position.z = recul;
+    camera.position.set(0.25, 0.5, Math.max(3.85 / (t * camera.aspect), 3.7 / t) + 1.5);
+    camera.lookAt(0.25, -0.35, 0);
+    camera.updateMatrixWorld();
+    // Place la zone où attraper le levier
+    const v = new THREE.Vector3(DEMI + 0.72, 2.15, 0.5).project(camera);
+    canvas.parentElement!.style.setProperty("--lx", `${((v.x + 1) / 2) * w}px`);
+    canvas.parentElement!.style.setProperty("--ly", `${((1 - v.y) / 2) * h}px`);
   }
   cadrer();
-  window.addEventListener("resize", cadrer);
-  const enFace = () => {
-    tunnel.visible = false;
-    camera.position.set(0, -0.15, recul);
-    camera.rotation.set(0, 0, 0);
-    camera.fov = FOV;
-    camera.updateProjectionMatrix();
-  };
-  enFace();
+  const taille = new ResizeObserver(cadrer);
+  taille.observe(canvas);
 
-  rendu.setAnimationLoop((t) => {
-    if (!vivante) return;
+  const dessiner = (t: number) => {
     cours.forEach((f) => f(t));
-    ampoules.forEach((m, i) => (m.emissiveIntensity = fete ? (Math.floor(t / 90) % 2 ? 3.2 : 0.3) : Math.floor(t / 260) % 3 === i ? 2.8 : 0.35));
+    regard += (visee - regard) * 0.06;
+    machine.rotation.y = regard * 0.16 + (immobile ? 0 : Math.sin(t / 1700) * 0.05);
+    ampoules.forEach(({ verre, lueur }, i) => {
+      const allume = fete ? Math.floor(t / 110) % 2 === i % 2 : Math.floor(t / 240) % 3 === i;
+      verre.color.set(allume ? "#fff3d0" : "#8a6425");
+      lueur.opacity = allume ? 1 : 0.12;
+    });
     rendu.render(scene, camera);
-  });
+  };
 
   return {
-    enFace,
-    voyager: async () => {
-      tunnel.visible = true;
-      const depart = 164;
-      await animer(4600, (p) => {
-        const z = depart + (recul - depart) * p;
-        const milieu = Math.sin(p * Math.PI);
-        camera.position.set(Math.sin(p * 9) * 0.9 * milieu, Math.cos(p * 7) * 0.7 * milieu - 0.15 * p, z);
-        camera.rotation.z = Math.sin(p * Math.PI) * 1.5;
-        camera.fov = FOV + 52 * milieu;
-        camera.updateProjectionMatrix();
-        machine.rotation.y = (1 - p) * -5;
-      });
-      enFace();
+    /** Ne dessine que lorsque la machine est à l'écran. */
+    animer: (oui: boolean) => rendu.setAnimationLoop(oui ? dessiner : null),
+    viser: (x: number) => void (visee = x),
+    /** Position du levier, de 0 (en haut) à 1 (en bas). */
+    pencher: (p: number) => void (levier.rotation.x = p * BAS),
+    relacher: () => {
+      const de = levier.rotation.x;
+      return animer(400, (p) => (levier.rotation.x = de * (1 - p)), rebond);
     },
-    /** Tire le levier ; les trois rouleaux s'arrêtent sur la même pose. */
-    tirer: async (i: number) => {
-      const bas = animer(320, (p) => (levier.rotation.x = p * 1.9)).then(() => animer(650, (p) => (levier.rotation.x = 1.9 * (1 - p)), rebond));
+    /** Finit de tirer le levier ; les cinq rouleaux s'arrêtent un à un et forment la pose. */
+    tirer: async (i: number, nom: string, surArret: () => void) => {
+      const de = levier.rotation.x;
+      fete = false;
+      ecrire("Bonne chance");
+      const bras = animer(260 * (1 - de / BAS) + 1, (p) => (levier.rotation.x = de + (BAS - de) * p)).then(() => animer(700, (p) => (levier.rotation.x = BAS * (1 - p)), rebond));
       await Promise.all(
-        rouleaux.map((g, c) => {
-          const de = g.rotation.x % (Math.PI * 2);
-          const vers = Math.PI * 2 * (5 + c * 2) + i * pas;
-          return animer(1900 + c * 650, (p) => (g.rotation.x = de + (vers - de) * p), (t) => (t < 0.9 ? arrivee(t / 0.9) * 1.004 : 1.004 - 0.004 * ((t - 0.9) / 0.1)));
+        rouleaux.map(({ g, ordre }, c) => {
+          const depart = g.rotation.x % (Math.PI * 2);
+          const vers = Math.PI * 2 * (3 + c) + ordre.indexOf(i) * pas;
+          const trop = 0.12;
+          return animer(1500 + c * 420, (p) => {
+            // Dépasse un peu le cran, puis revient s'y caler
+            const roule = Math.min(1, p / 0.88);
+            const cale = Math.max(0, (p - 0.88) / 0.12);
+            g.rotation.x = depart + (vers + trop - depart) * (1 - (1 - roule) ** 2.4) - trop * doux(cale);
+          }, (t) => t).then(surArret);
         }),
       );
-      await bas;
-      fete = 1;
-      await animer(750, (p) => (machine.position.y = Math.abs(Math.sin(p * 9)) * 0.12 * (1 - p)), (t) => t);
-    },
-    /** La caméra traverse la vitre et entre dans la photo. */
-    plonger: async () => {
-      const t = Math.tan((FOV / 2) * (Math.PI / 180));
-      const fin = 0.24 + Math.min(0.42 / t, 0.46 / (t * camera.aspect));
-      const z = camera.position.z;
-      await animer(1150, (p) => {
-        camera.position.set(0, -0.15 * (1 - p), z + (fin - z) * p);
-        ombre.material.opacity = 1 - p;
-      }, (x) => x ** 3 * (x * (6 * x - 15) + 10));
+      await bras;
+      fete = true;
+      ecrire(nom);
+      void pleuvoir();
+      await animer(900, (p) => (machine.position.y = Math.abs(Math.sin(p * 9)) * 0.14 * (1 - p)), (t) => t);
     },
     detruire: () => {
-      vivante = false;
       cours.clear();
-      window.removeEventListener("resize", cadrer);
+      taille.disconnect();
       rendu.setAnimationLoop(null);
       scene.traverse((o) => {
-        if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) {
+        if (o instanceof THREE.Mesh || o instanceof THREE.Points) {
           o.geometry.dispose();
           for (const m of [o.material].flat()) {
-            m.map?.dispose();
+            if ("map" in m) (m.map as THREE.Texture | null)?.dispose();
             m.dispose();
           }
         }

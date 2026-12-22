@@ -8,7 +8,7 @@ export function Pied() {
     <footer id="contact" className="border-t">
       <div className="grid gap-12 px-5 py-16 md:grid-cols-[1.4fr_1fr_1fr] lg:px-10">
         <div>
-          <h2 className="text-6xl lg:text-8xl"><span className="dore">{site.ville}</span></h2>
+          <h2 className="titre">{site.ville}</h2>
           <p className="mt-4 max-w-sm">
             Dans le Val-de-Marne (94). L’adresse exacte vous est communiquée à la fin de la réservation.
           </p>
@@ -16,11 +16,11 @@ export function Pied() {
         <dl className="space-y-4">
           <div>
             <dt>Lundi au samedi</dt>
-            <dd className="font-heading text-3xl font-bold text-rose">10 h à 18 h</dd>
+            <dd className="font-heading text-3xl text-primary">10 h à 18 h</dd>
           </div>
           <div>
             <dt>Dimanche</dt>
-            <dd className="font-heading text-3xl font-bold text-rose">Fermé</dd>
+            <dd className="font-heading text-3xl text-primary">Fermé</dd>
           </div>
         </dl>
         <ul>

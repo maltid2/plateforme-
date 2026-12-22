@@ -12,6 +12,7 @@
     "@base-ui/react": "^1.10.0",
     "@fontsource-variable/bodoni-moda": "^5.3.1",
     "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource/pinyon-script": "^5.3.1",
     "@tabler/icons-react": "^3.61.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",

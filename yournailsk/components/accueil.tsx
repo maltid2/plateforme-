@@ -1,83 +1,110 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useRef, useState } from "react";
-import { IconArrowLeft, IconArrowRight } from "@tabler/icons-react";
-import { Lamelles, type CommandeLamelles } from "@/components/lamelles";
-import { Voyage } from "@/components/voyage";
-import { Logo } from "@/components/logo";
+import { useEffect, useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { duree, euros, poses, site } from "@/lib/site";
 
-const N = poses.length;
+/** Mains détourées ; ox et oy situent l'ongle d'où part le recul de l'ouverture. */
+const MAINS = [
+  { slug: "full-deco", l: 754, h: 1000, ox: 88, oy: 61 },
+  { slug: "french", l: 814, h: 916, ox: 11, oy: 13 },
+  { slug: "deco-1", l: 948, h: 1000, ox: 62, oy: 17 },
+  { slug: "duo", l: 460, h: 618, ox: 36, oy: 82 },
+  { slug: "deco-2", l: 602, h: 1000, ox: 30, oy: 24 },
+].map((m) => ({ ...m, pose: poses.find((p) => p.slug === m.slug)! }));
 
-/** Une pose au hasard, jamais deux fois la même de suite, même d'une visite à l'autre. */
-function piocher() {
-  let derniere = -1;
-  try {
-    derniere = Number(localStorage.getItem("derniere-pose") ?? -1);
-  } catch {}
-  let i = Math.floor(Math.random() * N);
-  if (i === derniere) i = (i + 1 + Math.floor(Math.random() * (N - 1))) % N;
-  try {
-    localStorage.setItem("derniere-pose", String(i));
-  } catch {}
-  return i;
-}
-
+/**
+ * L'ouverture part collée aux ongles, recule jusqu'à la main entière, puis le nom apparaît.
+ * Ensuite, les modèles se succèdent jusqu'à ce que la visiteuse en choisisse un.
+ */
 export function Accueil() {
-  const lamelles = useRef<CommandeLamelles>(null);
-  const [actif, setActif] = useState(0);
-  const [jeu, setJeu] = useState(true);
-  const doigt = useRef<number>(undefined);
+  const [actif, setActif] = useState<number>();
+  const [auto, setAuto] = useState(true);
+  /** Faux tant que la première main n'a pas changé : l'ouverture démarre sans fondu. */
+  const [change, setChange] = useState(false);
 
-  const entrer = useCallback((i: number) => {
-    void lamelles.current?.vers(i, 0, true);
-    setActif(i);
-    setJeu(false);
+  useEffect(() => {
+    const image = requestAnimationFrame(() => setActif(Math.floor(Math.random() * MAINS.length)));
+    return () => cancelAnimationFrame(image);
   }, []);
 
-  function aller(pas: number) {
-    const i = (actif + pas + N) % N;
-    setActif(i);
-    void lamelles.current?.vers(i);
+  useEffect(() => {
+    if (!auto || actif === undefined || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setTimeout(() => {
+      setChange(true);
+      setActif((actif + 1) % MAINS.length);
+    }, 5200);
+    return () => clearTimeout(t);
+  }, [actif, auto]);
+
+  const pose = MAINS[actif ?? 0].pose;
+  const doigt = useRef<number>(undefined);
+  function choisir(i: number) {
+    setAuto(false);
+    setChange(true);
+    setActif((i + MAINS.length) % MAINS.length);
   }
 
-  const pose = poses[actif];
-
   return (
-    <>
-    {jeu && <Voyage piocher={piocher} surFin={entrer} />}
     <section
-      aria-label="Choisir une pose"
-      className="relative flex h-svh min-h-[580px] flex-col overflow-hidden lg:flex-row-reverse"
+      className="accueil relative isolate h-svh min-h-[600px] touch-pan-y overflow-hidden select-none"
+      onPointerMove={(e) => {
+        const s = e.currentTarget.style;
+        s.setProperty("--px", String((e.clientX / window.innerWidth) * 2 - 1));
+        s.setProperty("--py", String((e.clientY / window.innerHeight) * 2 - 1));
+      }}
+      onPointerDown={(e) => (doigt.current = e.clientX)}
+      onPointerUp={(e) => {
+        const dx = e.clientX - (doigt.current ?? e.clientX);
+        if (actif !== undefined && Math.abs(dx) > 45) choisir(actif + (dx < 0 ? 1 : -1));
+      }}
     >
-      <div
-        className="relative min-h-0 grow lg:w-[60%] lg:grow-0"
-        onPointerDown={(e) => (doigt.current = e.clientX)}
-        onPointerUp={(e) => {
-          const dx = e.clientX - (doigt.current ?? e.clientX);
-          if (Math.abs(dx) > 40) aller(dx < 0 ? 1 : -1);
-        }}
-      >
-        <Lamelles ref={lamelles} depart={0} className="size-full" />
-        <Logo className="pointer-events-none absolute top-4 left-5 w-28 text-white drop-shadow-[0_2px_10px_rgb(8_8_8/0.9)] lg:w-36" />
-        <a href="#tarifs" className="absolute top-4 right-4 flex min-h-11 items-center bg-primary px-4 text-primary-foreground lg:right-6">Tarifs</a>
+      <Image src="/photos/satin.webp" alt="" fill priority sizes="100vw" className="satin -z-10 object-cover" />
+
+      <div aria-hidden className={`scene-mains ${actif === undefined ? "" : "scene-ouverte"} ${change ? "mains-changent" : ""}`} style={{ "--ox": `${MAINS[actif ?? 0].ox}%`, "--oy": `${MAINS[actif ?? 0].oy}%` } as React.CSSProperties}>
+        {MAINS.map((m, i) => (
+          <div key={m.slug} className={`main-pose ${i === actif ? "main-active" : ""}`}>
+            <Image src={`/mains/${m.slug}.webp`} alt="" width={m.l} height={m.h} loading="eager" draggable={false} className="max-h-full w-auto max-w-full object-contain" />
+          </div>
+        ))}
       </div>
 
-      <div className="flex shrink-0 flex-col justify-between gap-4 px-5 pt-4 pb-5 lg:w-[40%] lg:px-10 lg:py-10">
-        <h1 className="font-sans text-base tracking-normal not-italic leading-snug font-medium lg:text-lg">Pose d’ongles en résine à {site.ville}</h1>
-        <div key={pose.slug} aria-live="polite" className="entree">
-          <p className="flex min-h-[1.9em] items-end font-heading text-[clamp(3rem,14.5vw,4.6rem)] leading-[0.95] font-bold text-balance lg:text-[clamp(4rem,7.4vw,8rem)]"><span className="dore pb-[0.12em]">{pose.nom}</span></p>
-          <p className="mt-1 text-xl font-semibold text-rose lg:text-2xl">{pose.prix === null ? "Prix selon le modèle" : euros(pose.prix)}, {duree(pose.minutes)}</p>
-        </div>
-        <div className="flex gap-2">
-          <Link href={`/reserver/${pose.slug}/`} className={buttonVariants({ className: "h-14 grow text-lg!" })}>Créer mon ongle</Link>
-          <Button variant="ghost" className="size-14 border-2 border-primary max-sm:hidden" aria-label="Pose précédente" onClick={() => aller(-1)}><IconArrowLeft className="size-6" /></Button>
-          <Button variant="ghost" className="size-14 border-2 border-primary" aria-label="Pose suivante" onClick={() => aller(1)}><IconArrowRight className="size-6" /></Button>
+      <header className="apparait absolute inset-x-0 top-0 z-10 flex items-center justify-between px-5 pt-4 lg:px-10 lg:pt-6">
+        <p className="flex items-baseline gap-2 font-heading text-lg"><span className="script text-3xl">Your</span>nailsk</p>
+        <nav aria-label="Principale" className="flex items-center gap-7">
+          <a href="#poses" className="hidden min-h-11 items-center hover:underline sm:flex">Poses et tarifs</a>
+          <a href="#machine" className="hidden min-h-11 items-center hover:underline sm:flex">Tirage</a>
+          <a href="#avant-de-venir" className="hidden min-h-11 items-center hover:underline lg:flex">Règles</a>
+          <a href="#poses" className={buttonVariants({ className: "h-11 px-5 text-base!" })}>Réserver</a>
+        </nav>
+      </header>
+
+      <div className="absolute inset-x-0 bottom-0 z-10 bg-linear-to-t from-noir via-noir/75 to-transparent px-5 pt-24 pb-6 lg:inset-y-0 lg:right-auto lg:flex lg:w-[56%] lg:flex-col lg:justify-center lg:bg-none lg:px-10 lg:py-0">
+        <h1 className="enseigne">
+          <span className="script">Your</span>
+          <span className="nailsk">Nailsk</span>
+          <span className="sr-only">, pose d’ongles en résine à {site.ville}</span>
+        </h1>
+        <div className="apparait">
+          <div key={pose.slug} className="entree mt-3 lg:mt-6">
+            <p className="font-heading text-2xl lg:text-4xl"><em className="dore">{pose.nom}</em></p>
+            <p className="mt-1 text-lg">{pose.prix === null ? "Prix selon le modèle" : euros(pose.prix)}, {duree(pose.minutes)}</p>
+          </div>
+          <div className="mt-4 flex gap-3 lg:mt-8">
+            <Link href={`/reserver/${pose.slug}/`} className={buttonVariants({ className: "h-14 grow text-lg! lg:grow-0 lg:px-10" })}>Réserver cette pose</Link>
+            <a href="#poses" className={buttonVariants({ variant: "ghost", className: "h-14 border border-primary px-5 text-lg!" })}>Tout voir</a>
+          </div>
+          <div role="group" aria-label="Modèles présentés" className="mt-3 flex lg:mt-8">
+            {MAINS.map((m, i) => (
+              <Button key={m.slug} variant="ghost" aria-label={m.pose.nom} aria-pressed={i === actif} className="group h-11 w-13 px-1 hover:bg-transparent" onClick={() => choisir(i)}>
+                <span className={`h-0.75 w-full transition-colors ${i === actif ? "bg-primary" : "bg-foreground/35 group-hover:bg-foreground/70"}`} />
+              </Button>
+            ))}
+          </div>
         </div>
       </div>
     </section>
-    </>
   );
 }

@@ -110,7 +110,7 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
       <Label htmlFor={id} className="mb-2 text-base">{nom}</Label>
       <Input
         id={id}
-        className="h-13 border-primary bg-transparent px-4 text-lg! aria-invalid:border-2 aria-invalid:border-rose"
+        className="h-13 border-primary bg-transparent px-4 text-lg! aria-invalid:border-2 aria-invalid:border-primary"
         value={client[id]}
         onChange={(e) => {
           setClient({ ...client, [id]: e.target.value });
@@ -120,7 +120,7 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
         aria-describedby={erreur[id] ? `${id}-erreur` : undefined}
         {...props}
       />
-      {erreur[id] && <p id={`${id}-erreur`} className="mt-1.5 font-medium text-rose">{erreur[id]}</p>}
+      {erreur[id] && <p id={`${id}-erreur`} className="mt-1.5 font-medium text-primary">{erreur[id]}</p>}
     </div>
   );
 
@@ -175,7 +175,7 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
                       <label key={t.id} className="absolute flex min-h-11 -translate-y-1/2 cursor-pointer items-center gap-2 whitespace-nowrap has-focus-visible:outline-3 has-focus-visible:outline-ring" style={{ top: `${(crans[i] / HAUTEUR) * 100}%` }}>
                         <input type="radio" name="taille" className="sr-only" checked={cran === i} onChange={() => setCran(i)} />
                         <span aria-hidden className={`h-0.5 bg-foreground transition-all ${cran === i ? "w-8" : "w-4"}`} />
-                        <span className={cran === i ? "bg-rose px-2 py-1 font-semibold text-noir" : ""}>
+                        <span className={cran === i ? "bg-primary px-2 py-1 font-semibold text-noir" : ""}>
                           {t.nom === "XS, S ou M" ? "XS à M" : t.nom}{t.prix ? ` ${supplement(t.prix)}` : ""}
                         </span>
                       </label>
@@ -187,14 +187,14 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
           </div>
 
           <div className="z-10 flex flex-col justify-end border-t bg-background px-5 pt-5 pb-5 lg:justify-center lg:border-0 lg:bg-transparent lg:px-10">
-            <h1 className="text-5xl lg:text-[clamp(4rem,6.6vw,7.5rem)]"><span className="dore">{tailles.length ? "Tirez sur l’ongle" : "Créez votre ongle"}</span></h1>
+            <h1 className="text-5xl lg:text-[clamp(4rem,6.6vw,7.5rem)]">{tailles.length ? "Tirez" : "Créez"} <em className="dore">{tailles.length ? "sur l’ongle." : "votre ongle."}</em></h1>
             <p className="mt-2 lg:mt-5 lg:text-lg">{tailles.length ? "Choisissez la longueur, puis touchez les options à ajouter." : "Touchez les options à ajouter."}</p>
             {options.length > 0 && (
               <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Options">
                 {options.map((o) => {
                   const mis = choix.includes(o.id);
                   return (
-                    <button key={o.id} type="button" aria-pressed={mis} onClick={() => setChoix(mis ? choix.filter((c) => c !== o.id) : [...choix, o.id])} className={`min-h-11 border-2 px-3 text-left transition-transform active:scale-95 ${mis ? "border-rose bg-rose text-noir" : "border-primary"}`}>
+                    <button key={o.id} type="button" aria-pressed={mis} onClick={() => setChoix(mis ? choix.filter((c) => c !== o.id) : [...choix, o.id])} className={`min-h-11 border-2 px-3 text-left transition-transform active:scale-95 ${mis ? "border-primary bg-primary text-noir" : "border-primary"}`}>
                       {COURT[o.id] ?? o.nom} {o.prix ? supplement(o.prix) : ""}
                     </button>
                   );
@@ -202,7 +202,7 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
               </div>
             )}
             <div className="sticky bottom-0 -mx-5 mt-2 flex items-center justify-between gap-4 bg-background px-5 py-3 lg:static lg:mx-0 lg:mt-8 lg:bg-transparent lg:px-0">
-              <p aria-live="polite" className={`font-heading leading-none font-bold text-rose ${total === null ? "text-3xl lg:text-5xl" : "text-6xl lg:text-8xl"}`}>{affiche}</p>
+              <p aria-live="polite" className={`font-heading leading-none text-primary ${total === null ? "text-3xl lg:text-5xl" : "text-6xl lg:text-8xl"}`}>{affiche}</p>
               {pret ? (
                 <Button className="h-14 px-7 text-lg!" onClick={() => setEtape("vous")}>Continuer</Button>
               ) : (
@@ -218,7 +218,7 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
 
       {etape === "vous" && (
         <form onSubmit={reserver} noValidate className="mx-auto flex w-full max-w-2xl grow flex-col gap-5 px-5 pt-6 pb-6 lg:justify-center">
-          <h1 ref={titre} tabIndex={-1} className="pb-2 text-5xl outline-none lg:text-7xl"><span className="dore">Vos informations</span></h1>
+          <h1 ref={titre} tabIndex={-1} className="pb-2 text-5xl outline-none lg:text-7xl">Vos <em className="dore">informations.</em></h1>
           <div className="grid gap-5 sm:grid-cols-2">
             {champ("prenom", "Prénom", { autoComplete: "given-name", required: true })}
             {champ("nom", "Nom", { autoComplete: "family-name", required: true })}
@@ -232,7 +232,7 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
 
       {etape === "creneau" && (
         <div className="flex grow flex-col pt-4">
-          <h1 ref={titre} tabIndex={-1} className="px-5 text-5xl outline-none lg:px-10 lg:pb-3 lg:text-8xl">Quel jour ?</h1>
+          <h1 ref={titre} tabIndex={-1} className="px-5 text-5xl outline-none lg:px-10 lg:pb-3 lg:text-8xl">Quel <em className="dore">jour ?</em></h1>
           <p className="px-5 pt-2 pb-5 lg:px-10">Vos informations sont déjà remplies.{pose.acompte && ` Ensuite, il restera l’acompte de ${euros(site.acompte)}.`}</p>
           <iframe src={adresse} title="Planning Calendly" className="min-h-[1000px] w-full grow border-0 bg-background lg:min-h-[720px]" />
         </div>
@@ -240,7 +240,7 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
 
       {etape === "ticket" && (
         <div className="mx-auto w-full max-w-md grow px-5 pt-6 pb-8">
-          <h1 ref={titre} tabIndex={-1} className="pb-6 text-6xl outline-none">{pose.acompte ? "C’est presque réservé" : "C’est réservé"}</h1>
+          <h1 ref={titre} tabIndex={-1} className="pb-6 text-6xl outline-none">{pose.acompte ? "C’est presque" : "C’est"} <em className="dore">réservé.</em></h1>
           <Ticket pose={pose} lignes={retenues} total={total} lien={paypal} prenom={client.prenom} />
         </div>
       )}
@@ -270,7 +270,7 @@ function Ticket({ pose, lignes, total, lien, prenom }: { pose: Pose; lignes: Opt
       <div className="fente-imprimante" />
       <div className="sortie">
         <div className={`ticket ${arrache ? "ticket-arrache" : ""}`}>
-          <p className="font-heading text-3xl font-bold">Your_nailsk</p>
+          <p className="font-heading text-3xl">Your_nailsk</p>
           <p className="mt-1">Rendez-vous de {prenom}</p>
           <dl className="mt-4 border-t-2 border-dashed border-current pt-3">
             <div className={rang}><dt>{pose.nom}</dt><dd>{pose.prix === null ? "Selon le modèle" : euros(pose.prix)}</dd></div>
@@ -279,7 +279,7 @@ function Ticket({ pose, lignes, total, lien, prenom }: { pose: Pose; lignes: Opt
               <div className="mt-3 border-t-2 border-dashed border-current pt-3">
                 <div className={rang}><dt>Total estimé</dt><dd>{euros(total)}</dd></div>
                 <div className={rang}><dt>Reste à payer sur place</dt><dd>{euros(total - site.acompte)}</dd></div>
-                <div className="flex items-end justify-between gap-4 pt-3 font-heading font-bold"><dt className="text-2xl">Acompte à régler</dt><dd className="text-6xl leading-none">{euros(site.acompte)}</dd></div>
+                <div className="flex items-end justify-between gap-4 pt-3 font-heading"><dt className="text-2xl">Acompte à régler</dt><dd className="text-6xl leading-none">{euros(site.acompte)}</dd></div>
               </div>
             )}
           </dl>

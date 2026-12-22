@@ -24,12 +24,13 @@ Tant que le lien Calendly d'une pose ou l'identifiant PayPal manque, le bouton d
 
 ## Composants
 
-- `components/voyage.tsx` et `scene.ts` : l'ouverture en 3D (tunnel de photos, puis machine à sous), avec une pose au hasard. Sans 3D sur l'appareil, le site s'ouvre directement.
-- `components/lamelles.tsx` et `accueil.tsx` : la photo coupée en lamelles qui pivotent d'une pose à l'autre.
-- `components/tarifs.tsx` : une bande de couleur par pose, à ouvrir.
+- `components/accueil.tsx` : l'ouverture (recul depuis les ongles jusqu'à la main entière, puis le nom) et les modèles qui se succèdent.
+- `components/collection.tsx` : toutes les poses sur un ruban qui avance de côté avec le défilement.
+- `components/machine.tsx`, `scene.ts` et `faux-ongles.ts` : la machine à sous en 3D, un rouleau par doigt. Les ongles de chaque pose sont dessinés dans `faux-ongles.ts`.
+- `components/mains.tsx` : les mains détourées qui flottent (`public/mains/`).
 - `components/atelier.tsx` et `ongle.tsx` : la réservation (ongle à créer, formulaire, créneau, ticket d'acompte).
 
-Les couleurs (noir, doré, rose gold) se changent en haut de `app/globals.css`. Les animations sont coupées si l'appareil est réglé sur « réduire les animations ».
+Les couleurs (noir, blanc, doré) se changent en haut de `app/globals.css`. Les animations sont coupées si l'appareil est réglé sur « réduire les animations ».
 
 ## Parcours
 

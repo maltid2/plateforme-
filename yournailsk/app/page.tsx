@@ -1,6 +1,8 @@
 import { Accueil } from "@/components/accueil";
+import { Collection } from "@/components/collection";
+import { Machine } from "@/components/machine";
+import { Mains } from "@/components/mains";
 import { Pied } from "@/components/pied";
-import { Tarifs } from "@/components/tarifs";
 import { euros, site } from "@/lib/site";
 
 const donnees = {
@@ -41,26 +43,28 @@ export default function Page() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(donnees) }} />
       <main>
         <Accueil />
-        <Tarifs />
+        <Collection />
+        <Machine />
+        <Mains />
 
         <section id="avant-de-venir" className="border-t">
           <div className="px-5 pt-16 pb-20 lg:px-10 lg:pt-24">
-          <h2 className="text-[clamp(4rem,16vw,10rem)]"><span className="dore">Avant de venir</span></h2>
+          <h2 className="titre">Avant <em className="dore">de venir.</em></h2>
           <dl className="mt-10 grid gap-8 md:grid-cols-3 md:gap-12">
             {regles.map((r) => (
               <div key={r.titre}>
-                <dt className="font-heading text-3xl font-bold text-rose">{r.titre}</dt>
+                <dt className="font-heading text-3xl text-primary">{r.titre}</dt>
                 <dd className="mt-2 max-w-sm leading-relaxed">{r.texte}</dd>
               </div>
             ))}
           </dl>
-          <h3 className="mt-14 font-heading text-3xl font-bold text-rose">En cas de retard</h3>
+          <h3 className="mt-14 font-heading text-3xl text-primary">En cas de retard</h3>
           <dl className="mt-4 grid gap-3 sm:grid-cols-4">
             {retards.map((r, i) => (
               <div
                 key={r.quand}
                 className="flex items-baseline justify-between gap-4 border-t-4 py-4 sm:block"
-                style={{ borderColor: ["#5c4a26", "#a07c38", "#e9b95b", "#f3b3a4"][i] }}
+                style={{ borderColor: ["#5c4a26", "#a07c38", "#e9b95b", "#ffffff"][i] }}
               >
                 <dt>{r.quand}</dt>
                 <dd className="text-right text-lg sm:mt-2 sm:text-left sm:text-xl">{r.effet}</dd>

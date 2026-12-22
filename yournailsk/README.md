@@ -22,6 +22,15 @@ Tout se règle dans `lib/site.ts`.
 
 Tant que le lien Calendly d'une pose ou l'identifiant PayPal manque, le bouton de réservation renvoie vers l'agenda Acuity actuel.
 
+## Animations
+
+- `components/portes.tsx` : ouverture des portes, une fois par visite, un appui la passe.
+- `components/presentoir.tsx` : portant 3D et fiche de chaque pose.
+- `components/niveaux.tsx` : zoom au défilement, du French au full déco.
+- `components/tirage.tsx` : machine à tirage.
+
+Elles sont coupées si le téléphone est réglé sur « réduire les animations ».
+
 ## Parcours
 
 Taille et options, formulaire, créneau Calendly, puis redirection vers PayPal (5 €).

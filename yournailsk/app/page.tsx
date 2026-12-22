@@ -2,7 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { Entete } from "@/components/entete";
 import { Pied } from "@/components/pied";
+import { Niveaux } from "@/components/niveaux";
+import { Portes } from "@/components/portes";
 import { Presentoir } from "@/components/presentoir";
+import { Tirage } from "@/components/tirage";
 import { duree, euros, poses, site } from "@/lib/site";
 
 const donnees = {
@@ -41,6 +44,7 @@ export default function Accueil() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(donnees) }} />
+      <Portes />
       <Entete />
       <main>
         <div className="enseigne relative mx-auto -mt-2 aspect-[1170/663] max-w-[min(1000px,56svh)]">
@@ -50,6 +54,8 @@ export default function Accueil() {
           Pose d’ongles en résine à Villeneuve-Saint-Georges
         </h1>
         <Presentoir />
+        <Niveaux />
+        <Tirage />
 
         <section id="prestations" className="mx-auto max-w-7xl scroll-mt-6 px-5 pt-24 pb-24 md:px-8 md:pt-32">
           <h2 className="text-4xl md:text-5xl">Prestations et tarifs</h2>

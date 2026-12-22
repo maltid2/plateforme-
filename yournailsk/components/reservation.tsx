@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,10 +28,20 @@ function erreurs(c: Client) {
   return e;
 }
 
+/** Taille et option déjà choisies sur l'accueil (fiche ou tirage). */
+const sansAbonnement = () => () => {};
+function useParametres() {
+  const q = useSyncExternalStore(sansAbonnement, () => window.location.search, () => "");
+  return useMemo(() => new URLSearchParams(q), [q]);
+}
+
 export function Reservation({ pose, calendly }: { pose: Pose; calendly: string }) {
   const [etape, setEtape] = useState<Etape>("formulaire");
-  const [taille, setTaille] = useState(pose.tailles[0]?.id);
-  const [choix, setChoix] = useState<string[]>([]);
+  const demande = useParametres();
+  const [tailleChoisie, setTaille] = useState<string>();
+  const [optionsChoisies, setChoix] = useState<string[]>();
+  const taille = tailleChoisie ?? (pose.tailles.find((t) => t.id === demande.get("taille")) ?? pose.tailles[0])?.id;
+  const choix = optionsChoisies ?? pose.options.filter((o) => o.id === demande.get("option")).map((o) => o.id);
   const [client, setClient] = useState(VIDE);
   const [erreur, setErreur] = useState<ReturnType<typeof erreurs>>({});
   const [adresse, setAdresse] = useState("");

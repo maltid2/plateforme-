@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "@fontsource/italiana/400.css";
 import "@fontsource-variable/instrument-sans";
 import "./globals.css";
+import { FormesOngles } from "@/components/ongle";
 
 export const metadata: Metadata = {
   title: {
@@ -14,8 +15,13 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" className="dark antialiased">
-      <body className="min-h-dvh">{children}</body>
+    <html lang="fr" className="dark antialiased" suppressHydrationWarning>
+      <body className="min-h-dvh">
+        {/* Avant l'affichage : ne rejoue pas l'ouverture des portes dans la même visite. */}
+        <script dangerouslySetInnerHTML={{ __html: "try{if(sessionStorage.getItem('portes'))document.documentElement.dataset.portes='vues'}catch(e){}" }} />
+        <FormesOngles />
+        {children}
+      </body>
     </html>
   );
 }

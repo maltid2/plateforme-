@@ -2,11 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { duree, euros, poses, site } from "@/lib/site";
 
-/** Mains détourées ; ox et oy situent l'ongle d'où part le recul de l'ouverture. */
+/** Mains détourées ; ox et oy situent l'ongle d'où part le recul. */
 const MAINS = [
   { slug: "full-deco", l: 754, h: 1000, ox: 88, oy: 61 },
   { slug: "french", l: 814, h: 916, ox: 11, oy: 13 },
@@ -16,7 +16,8 @@ const MAINS = [
 ].map((m) => ({ ...m, pose: poses.find((p) => p.slug === m.slug)! }));
 
 /**
- * L'ouverture part collée aux ongles, recule jusqu'à la main entière, puis le nom apparaît.
+ * Le film d'ouverture montre une pose au salon. À la fin, les vraies mains arrivent et le néon s'allume.
+ * Il ne passe qu'une fois par visite, et cède la place s'il ne peut pas démarrer.
  * Ensuite, les modèles se succèdent jusqu'à ce que la visiteuse en choisisse un.
  */
 export function Accueil() {
@@ -25,10 +26,34 @@ export function Accueil() {
   /** Faux tant que la première main n'a pas changé : l'ouverture démarre sans fondu. */
   const [change, setChange] = useState(false);
 
-  useEffect(() => {
-    const image = requestAnimationFrame(() => setActif(Math.floor(Math.random() * MAINS.length)));
-    return () => cancelAnimationFrame(image);
+  const film = useRef<HTMLVideoElement>(null);
+  const ouvrir = useCallback(() => {
+    film.current?.pause();
+    try {
+      sessionStorage.setItem("film-vu", "1");
+    } catch {}
+    setActif((a) => a ?? Math.floor(Math.random() * MAINS.length));
   }, []);
+
+  useEffect(() => {
+    let vu = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    try {
+      vu ||= sessionStorage.getItem("film-vu") === "1";
+    } catch {}
+    const video = film.current;
+    if (vu || !video) {
+      const image = requestAnimationFrame(ouvrir);
+      return () => cancelAnimationFrame(image);
+    }
+    // Lecture refusée (économie d'énergie) ou réseau trop lent : on passe à la suite.
+    let demonte = false;
+    video.play().catch(() => !demonte && ouvrir());
+    const secours = setTimeout(() => video.currentTime === 0 && ouvrir(), 4000);
+    return () => {
+      demonte = true;
+      clearTimeout(secours);
+    };
+  }, [ouvrir]);
 
   useEffect(() => {
     if (!auto || actif === undefined || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -49,6 +74,7 @@ export function Accueil() {
 
   return (
     <section
+      data-film={actif === undefined ? "" : undefined}
       className="accueil relative isolate h-svh min-h-[600px] touch-pan-y overflow-hidden select-none"
       onPointerMove={(e) => {
         const s = e.currentTarget.style;
@@ -71,8 +97,13 @@ export function Accueil() {
         ))}
       </div>
 
+      <div className="film" inert={actif !== undefined}>
+        <video ref={film} src="/ouverture/ouverture.mp4" poster="/ouverture/debut.webp" muted playsInline preload="auto" aria-hidden tabIndex={-1} onEnded={ouvrir} onError={ouvrir} />
+        <Button variant="ghost" onClick={ouvrir} className="absolute right-5 bottom-6 h-12 border border-primary bg-noir/70 px-6 text-base! lg:right-10 lg:bottom-10">Passer</Button>
+      </div>
+
       <header className="apparait absolute inset-x-0 top-0 z-10 flex items-center justify-between px-5 pt-4 lg:px-10 lg:pt-6">
-        <p className="flex items-baseline gap-2 font-heading text-lg"><span className="script text-3xl">Your</span>nailsk</p>
+        <p className="script text-4xl">{site.nom}</p>
         <nav aria-label="Principale" className="flex items-center gap-7">
           <a href="#poses" className="hidden min-h-11 items-center hover:underline sm:flex">Poses et tarifs</a>
           <a href="#machine" className="hidden min-h-11 items-center hover:underline sm:flex">Tirage</a>
@@ -83,8 +114,7 @@ export function Accueil() {
 
       <div className="absolute inset-x-0 bottom-0 z-10 bg-linear-to-t from-noir via-noir/75 to-transparent px-5 pt-24 pb-6 lg:inset-y-0 lg:right-auto lg:flex lg:w-[56%] lg:flex-col lg:justify-center lg:bg-none lg:px-10 lg:py-0">
         <h1 className="enseigne">
-          <span className="script">Your</span>
-          <span className="nailsk">Nailsk</span>
+          <span className="script">{site.nom}</span>
           <span className="sr-only">, pose d’ongles en résine à {site.ville}</span>
         </h1>
         <div className="apparait">

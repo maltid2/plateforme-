@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/bodoni-moda/opsz.css";
 import "@fontsource-variable/bodoni-moda/opsz-italic.css";
-import "@fontsource/pinyon-script";
+import "@fontsource/sacramento";
 import "@fontsource-variable/figtree";
 import "./globals.css";
 

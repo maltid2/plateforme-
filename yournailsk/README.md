@@ -38,3 +38,8 @@ Ongle à créer (taille et options), formulaire, créneau Calendly, puis redirec
 Le créneau est enregistré **avant** le paiement : vérifier que l'acompte est bien arrivé et annuler à la main si ce n'est pas le cas.
 
 Le site n'enregistre aucune donnée : le formulaire est transmis à Calendly.
+
+## Film d'ouverture
+
+`public/ouverture/ouverture.mp4` (6 s, sans son) et sa première image `debut.webp`. Pour changer de film, remplacer ces deux fichiers.
+Il passe une fois par visite. Il est sauté si la visiteuse a réduit les animations ou si la lecture automatique est refusée.

@@ -93,14 +93,26 @@
 
 .titre { font-size: clamp(2.9rem, 11.5vw, 4.5rem); font-variation-settings: "opsz" 28; }
 @media (min-width: 1024px) { .titre { font-size: clamp(4rem, 5.6vw, 6.5rem); } }
-.script { font-family: "Pinyon Script", cursive; font-weight: 400; letter-spacing: 0; }
+.script { font-family: "Sacramento", cursive; font-weight: 400; letter-spacing: 0; }
 
-/* Accueil : le nom, et les mains sur satin noir */
-.enseigne { position: relative; width: fit-content; }
-.enseigne .script { display: block; font-size: clamp(4.4rem, 21vw, 11rem); line-height: 0.62; margin-left: 0.12em; color: var(--or); }
-.enseigne .nailsk { display: block; font-size: clamp(5rem, 25.5vw, 13.5rem); font-weight: 800; line-height: 0.92; letter-spacing: -0.05em; color: #fff; margin-left: -0.04em; }
-.scene-mains { position: absolute; inset: 4.5rem 0 31%; perspective: 900px; }
-.main-pose { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transform: translate(26%, 12%) rotate(14deg) scale(1.08); }
+/* Accueil : le nom en néon, et les mains sur satin noir */
+.enseigne { width: fit-content; }
+.enseigne .script {
+  display: block; font-size: clamp(4.5rem, 21.5vw, 7.6rem); line-height: 1; white-space: nowrap; padding: 0.12em 0.08em 0.02em 0; color: #fffaf0;
+  -webkit-text-stroke: 0.012em #fffaf0;
+  text-shadow: 0 0 0.03em #ffe9c2, 0 0 0.09em #ffcf7a, 0 0 0.22em #e9a53b, 0 0 0.5em rgb(233 150 45 / 0.75), 0 0 1em rgb(233 140 40 / 0.4);
+}
+@media (min-width: 1024px) { .enseigne .script { font-size: clamp(7rem, 11.2vw, 14rem); } }
+
+/* Film d'ouverture : fondu dans le noir en bas, sous le bouton */
+.film { position: absolute; inset: 0; z-index: 20; background: var(--noir); opacity: 0; visibility: hidden; transition: opacity 0.9s ease-in, visibility 0s 0.9s; }
+.accueil[data-film] .film { opacity: 1; visibility: visible; transition: none; }
+.film video { position: absolute; inset: 9svh 0 auto; width: 100%; height: 66svh; object-fit: cover; object-position: 66% 50%; mask-image: linear-gradient(transparent, #000 12%, #000 66%, transparent 86%); }
+@media (min-width: 1024px) { .film video { inset: 0 auto auto 50%; width: auto; max-width: none; height: 106svh; translate: -50%; mask-image: linear-gradient(#000 80%, transparent 94%), linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); mask-composite: intersect; } }
+@media (prefers-reduced-motion: reduce) { .film { display: none; } }
+.accueil[data-film] :is(.apparait, .enseigne) { visibility: hidden; }
+.scene-mains { position: absolute; inset: 4.5rem 0 max(31%, 18.5rem); perspective: 900px; }
+.main-pose { position: absolute; inset: 0; display: grid; grid-template-rows: 100%; place-items: center; opacity: 0; transform: translate(26%, 12%) rotate(14deg) scale(1.08); }
 .mains-changent .main-pose { transition: transform 1.1s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.6s; }
 .main-active { opacity: 1; transform: none; }
 .main-pose img { transform: translate(calc(var(--px, 0) * 22px), calc(var(--py, 0) * 16px)) rotate(calc(var(--px, 0) * 4deg)); transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -108,23 +120,24 @@
   .scene-mains { inset: 9% 3% 4% 47%; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .accueil { --centre: 0px; }
-  @media (min-width: 1024px) { .accueil { --centre: -22vw; } }
   .scene-mains { opacity: 0; }
-  .scene-ouverte { animation: reculer 3s cubic-bezier(0.65, 0, 0.15, 1) both; }
-  .satin { animation: satin 3.4s cubic-bezier(0.65, 0, 0.15, 1) both; }
-  .enseigne .script { animation: ecrire 1.1s cubic-bezier(0.5, 0, 0.2, 1) 2.2s both; }
-  .enseigne .nailsk { animation: monter 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 1.8s both; }
-  .apparait { animation: apparaitre 0.8s ease-out 2.9s both; }
+  .scene-ouverte { animation: reculer 1.9s cubic-bezier(0.4, 0, 0.1, 1) both; }
+  .accueil:not([data-film]) .enseigne { animation: allumer 1.5s linear 0.8s both; }
+  .accueil:not([data-film]) .apparait { animation: apparaitre 0.8s ease-out 1.6s both; }
 }
 @keyframes reculer {
-  from { opacity: 1; transform: translate(calc(50% - var(--ox) + var(--centre)), calc(62% - var(--oy))) rotateX(-22deg) rotateZ(-9deg) scale(5); transform-origin: var(--ox) var(--oy); filter: blur(3px); }
-  45% { filter: blur(0); }
+  from { opacity: 1; transform: rotateX(-14deg) rotateZ(-6deg) scale(2.4); transform-origin: var(--ox) var(--oy); }
   to { opacity: 1; transform: none; transform-origin: var(--ox) var(--oy); }
 }
-@keyframes satin { from { transform: scale(1.7) rotate(4deg); } }
-@keyframes ecrire { from { clip-path: inset(-40% 100% -40% -10%); } to { clip-path: inset(-40% -30% -40% -10%); } }
-@keyframes monter { from { opacity: 0; transform: translateY(45%); clip-path: inset(0 0 100% 0); } to { clip-path: inset(-10%); } }
+/* Le tube hésite deux fois, puis reste allumé */
+@keyframes allumer {
+  0%, 11% { opacity: 0; }
+  12%, 18% { opacity: 0.85; }
+  19%, 36% { opacity: 0.12; }
+  37%, 41% { opacity: 0.9; }
+  42%, 58% { opacity: 0.25; }
+  70%, 100% { opacity: 1; }
+}
 @keyframes apparaitre { from { opacity: 0; } }
 
 /* Ruban des poses */

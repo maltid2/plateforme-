@@ -135,7 +135,7 @@ export async function creerScene(canvas: HTMLCanvasElement, slugs: string[], imm
     c.fillText(texte, 700, 134);
     image.needsUpdate = true;
   }
-  ecrire("Your nailsk");
+  ecrire("Your_nailsk");
   poser(new THREE.PlaneGeometry(4.9, 0.896), new THREE.MeshBasicMaterial({ map: image, toneMapped: false }), 0, -2.88, 1.42);
 
   // Ampoules autour de l'écran : trois groupes qui s'allument l'un après l'autre

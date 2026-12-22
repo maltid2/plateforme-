@@ -8,12 +8,6 @@ Règles : chaque entrée donne ce qui a été **lu à la source** avec URL et da
 
 ---
 
-## 2026-12-12 (samedi)
-**Catalogue CISA (KEV) :** version **2026.12.11**, **1826** entrées (+1 le 12-11).
-- **Vite CVE-2026-140097** (KEV 12-11, échéance **2026-12-14**, `forensicTriage: Yes`) : injection via identifiants de modules dans le **serveur de développement** exposé au réseau (NVD : de 4.0.0 jusqu'à 6.4.6, 7.3.8, 8.1.7, 8.2.5 et 8.3.7 non inclus ; CVSS v4 **9,1**) ; lecture de fichiers et exécution de code dans le processus du serveur de développement. Avis GitHub GHSA-p4f5-76q4-ffq7 **non lu** (accès refusé depuis cette session). **Pile du projet :** Vite absent de `sentinelscope/package.json` et de son `package-lock.json`, absent de `package.json` des deux autres applications ; **aucune issue ATLAS**. Si tu as des postes de développement qui lancent Vite exposé au réseau : à vérifier.
-- **Toujours à traiter (voir 12-11) :** Palo Alto PAN-OS CVE-2026-0342 (plusieurs correctifs annoncés « ETA 12/16 » ; contournement : retirer SAML des services) ; Fortinet FortiManager/FortiAnalyzer CVE-2026-147577 (avis FortiGuard FG-IR-26-290 toujours illisible, réponse 500) ; Cisco ESA CVE-2026-131530, .NET CVE-2026-142748, F5 APM CVE-2026-145717 : échéance KEV aujourd'hui.
-- **Fiche :** poste de travail, lecteur réseau absent (portée, filtrage, contexte de la GPO).
-
 ## 2026-12-13 (dimanche)
 **Catalogue CISA (KEV) :** version **2026.12.11**, **1826** entrées, **aucune entrée nouvelle** depuis le 12-11 (flux relu le 12-13). Rien de neuf à consigner côté éditeurs : voir les entrées du 12-10, 12-11 et 12-12 (Cisco ESA CVE-2026-131530, Palo Alto PAN-OS CVE-2026-0342, Fortinet CVE-2026-147577, IIS CVE-2026-105519, Vite CVE-2026-140097). **Rappel :** PAN-OS, plusieurs correctifs annoncés pour le 2026-12-16. **Issue ATLAS :** aucune. **Fiche :** synthèse de la semaine 7-13 décembre.
 
@@ -97,3 +91,8 @@ Sur confirmation écrite d'Aymerick (« Oui, fenêtre 10 jours », 2026-12-15) :
 ## 2026-12-21 (lundi)
 **Fenêtre glissante :** 1 section purgée (2026-12-11).
 **Catalogue CISA (KEV) :** version **2026.12.18**, **1861** entrées, **aucune entrée nouvelle** depuis le 12-18 (flux relu le 12-21). Rien de neuf à consigner côté éditeurs de ta liste. **Rappels :** Mitel MiCollab (échéance **aujourd'hui**, hors liste) ; Cisco ASA/FTD, vCenter, Veeam VSPC, FortiWeb, Zyxel : échéances KEV passées, à traiter si ce n'est pas fait ; Palo Alto PAN-OS CVE-2026-0342 (correctifs disponibles). **Issue ATLAS :** aucune. **Fiche :** réseau, MTU, fragmentation et bit DF.
+
+## 2026-12-22 (mardi)
+**Fenêtre glissante :** 1 section purgée (2026-12-12).
+**Catalogue CISA (KEV) :** version **2026.12.18**, **1861** entrées, **aucune entrée nouvelle** depuis le 12-18 (flux relu le 12-22). Rien de neuf côté éditeurs de ta liste. **Rappels :** Cisco ASA/FTD, vCenter, Veeam VSPC, FortiWeb, Zyxel, Mitel MiCollab : échéances KEV passées ; PAN-OS CVE-2026-0342 : correctifs disponibles. **Issue ATLAS :** aucune. **Fiche :** AD, les cinq rôles FSMO.
+**Incident technique :** à l'ouverture, la copie de travail était sur `main` (local) ; branche `claude/minerve-2026-10-22` recréée depuis `origin` ; aucun travail perdu.

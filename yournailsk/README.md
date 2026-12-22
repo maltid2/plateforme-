@@ -24,7 +24,7 @@ Tant que le lien Calendly d'une pose ou l'identifiant PayPal manque, le bouton d
 
 ## Composants
 
-- `components/accueil.tsx` : l'ouverture (recul depuis les ongles jusqu'à la main entière, puis le nom) et les modèles qui se succèdent.
+- `components/accueil.tsx` : le film d'ouverture, puis le nom en néon avec le film à côté et les boutons de réservation.
 - `components/collection.tsx` : toutes les poses sur un ruban qui avance de côté avec le défilement.
 - `components/machine.tsx`, `scene.ts` et `faux-ongles.ts` : la machine à sous en 3D, un rouleau par doigt. Les ongles de chaque pose sont dessinés dans `faux-ongles.ts`.
 - `components/mains.tsx` : les mains détourées qui flottent (`public/mains/`).
@@ -41,5 +41,5 @@ Le site n'enregistre aucune donnée : le formulaire est transmis à Calendly.
 
 ## Film d'ouverture
 
-`public/ouverture/ouverture.mp4` (6 s, sans son) et sa première image `debut.webp`. Pour changer de film, remplacer ces deux fichiers.
-Il passe une fois par visite. Il est sauté si la visiteuse a réduit les animations ou si la lecture automatique est refusée.
+`public/ouverture/ouverture.mp4` (6 s, sans son) et sa dernière image `fin.webp`. Pour changer de film, remplacer ces deux fichiers.
+Il passe en plein écran une fois par visite, puis tourne en boucle à côté du nom. L'ouverture est sautée si la visiteuse a réduit les animations ou si la lecture automatique est refusée.

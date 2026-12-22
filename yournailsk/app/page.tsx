@@ -55,12 +55,12 @@ export default function Page() {
             ))}
           </dl>
           <h3 className="mt-14 font-heading text-3xl font-bold text-rose">En cas de retard</h3>
-          <dl className="mt-4 grid sm:grid-cols-4">
+          <dl className="mt-4 grid gap-3 sm:grid-cols-4">
             {retards.map((r, i) => (
               <div
                 key={r.quand}
-                className="flex items-baseline justify-between gap-4 p-4 sm:block sm:p-5"
-                style={{ background: ["#1c1a16", "#5c4a26", "#e9b95b", "#f3b3a4"][i], color: i > 1 ? "#080808" : undefined }}
+                className="flex items-baseline justify-between gap-4 border-t-4 py-4 sm:block"
+                style={{ borderColor: ["#5c4a26", "#a07c38", "#e9b95b", "#f3b3a4"][i] }}
               >
                 <dt>{r.quand}</dt>
                 <dd className="text-right text-lg sm:mt-2 sm:text-left sm:text-xl">{r.effet}</dd>

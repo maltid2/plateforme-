@@ -98,6 +98,12 @@ export async function creerScene(canvas: HTMLCanvasElement, photos: string[], lo
   pave(3.2, 0.7, 0.4, 0, -2.45, 0.35, sombre, 0.12);
   pave(3.5, 0.16, 0.95, 0, -2.86, 0.7, chrome, 0.08);
   pave(5.1, 0.28, 3.5, 0, -3.1, -0.9, chrome, 0.1);
+  // Liserés dorés : ils détachent la machine du fond noir
+  for (const x of [-2.36, 2.36]) {
+    pave(0.07, 2.5, 0.07, x, 0.3, 0.4, chrome, 0.03);
+    pave(0.07, 1.6, 0.07, x, -2.2, 0.4, chrome, 0.03);
+  }
+  pave(4.72, 0.07, 0.07, 0, 1.9, 0.4, chrome, 0.03);
   // Fronton
   pave(4.9, 1.75, 1.6, 0, 2.86, -0.6, laque, 0.3);
   pave(4.35, 1.3, 0.2, 0, 2.86, 0.18, sombre, 0.12);
@@ -171,30 +177,6 @@ export async function creerScene(canvas: HTMLCanvasElement, photos: string[], lo
   const spot = new THREE.PointLight("#ffffff", 60);
   spot.position.set(-3, 5, 7);
   scene.add(spot);
-
-  // Rayons derrière la machine
-  const rayons = new THREE.Mesh(
-    new THREE.CircleGeometry(34, 64),
-    new THREE.MeshBasicMaterial({
-      toneMapped: false,
-      map: toile(1024, 1024, (c) => {
-        for (let i = 0; i < 24; i++) {
-          c.fillStyle = i % 2 ? "#080808" : "#17130c";
-          c.beginPath();
-          c.moveTo(512, 512);
-          c.arc(512, 512, 740, (i * Math.PI) / 12, ((i + 1) * Math.PI) / 12 + 0.004);
-          c.fill();
-        }
-        const d = c.createRadialGradient(512, 512, 0, 512, 512, 330);
-        d.addColorStop(0, "rgba(233,185,91,.28)");
-        d.addColorStop(1, "rgba(233,185,91,0)");
-        c.fillStyle = d;
-        c.fillRect(0, 0, 1024, 1024);
-      }),
-    }),
-  );
-  rayons.position.z = -9;
-  scene.add(rayons);
 
   /* ---------- Tunnel ---------- */
   const tunnel = new THREE.Group();
@@ -272,7 +254,6 @@ export async function creerScene(canvas: HTMLCanvasElement, photos: string[], lo
   rendu.setAnimationLoop((t) => {
     if (!vivante) return;
     cours.forEach((f) => f(t));
-    rayons.rotation.z = t * (fete ? 0.0012 : 0.00012);
     ampoules.forEach((m, i) => (m.emissiveIntensity = fete ? (Math.floor(t / 90) % 2 ? 3.2 : 0.3) : Math.floor(t / 260) % 3 === i ? 2.8 : 0.35));
     rendu.render(scene, camera);
   });

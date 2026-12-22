@@ -66,7 +66,7 @@
 
 /* Rideau de lamelles entre deux étapes de la réservation. */
 .rideau { position: fixed; inset: 0; z-index: 40; display: flex; pointer-events: none; }
-.rideau span { flex: 1; margin-inline: -0.5px; background: linear-gradient(90deg, #b67c28, #ffe3a6 45%, #c98f35); transform-origin: top; animation: lever 0.55s cubic-bezier(0.7, 0, 0.2, 1) calc(var(--i) * 55ms) both; }
+.rideau span { flex: 1; margin-inline: -0.5px; background: var(--noir); border-inline: 1px solid var(--or); transform-origin: top; animation: lever 0.55s cubic-bezier(0.7, 0, 0.2, 1) calc(var(--i) * 55ms) both; }
 .rideau span:nth-child(even) { transform-origin: bottom; }
 @keyframes lever { to { transform: scaleY(0); } }
 @media (prefers-reduced-motion: reduce) { .rideau { display: none; } }
@@ -91,11 +91,20 @@
 .sortie { overflow: hidden; padding: 0 14px 30px; }
 .ticket {
   --d: 12px;
-  background: var(--or-clair);
-  color: var(--noir);
+  position: relative;
+  isolation: isolate;
+  background: var(--or);
   padding: 28px 22px 40px;
   mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--d)) 100%;
   animation: imprimer 1.6s steps(14) 0.5s both;
+}
+.ticket::before {
+  content: "";
+  position: absolute;
+  inset: 0 2px 3px;
+  z-index: -1;
+  background: var(--noir);
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--d)) 100%;
 }
 .ticket-arrache { animation: arracher 0.7s ease-in both; }
 @keyframes imprimer { from { transform: translateY(-101%); } }

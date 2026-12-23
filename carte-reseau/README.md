@@ -484,7 +484,7 @@ site et sa fiche, et donne **le switch et le port** où elle est branchée.
   1. Sur un PC relié à Internet : *Fichiers › Préparer la carte d'un site
      (.bat)*, choix **1 · Toute l'Île-de-France**. Il télécharge le **Plan
      IGN** de toute la région (zooms 8 à 14 : toutes les rues, les bâtiments,
-     les noms ; environ 10 500 tuiles, 0,5 Go, 1 à 2 h) dans le dossier
+     les noms ; environ 10 500 tuiles, 0,5 Go, téléchargées 8 à la fois) dans le dossier
      `Carte Ile-de-France`. Choix **2** : jusqu'au zoom 15, plus net de près
      (environ 1,3 Go). Interrompu, il reprend où il s'était arrêté.
   2. Dans l'outil : *Importer › Fond de carte* et choisir ce dossier. La carte

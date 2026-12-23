@@ -31,11 +31,13 @@ try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::
 
 $Racine = if ($env:CARTO_ICI) { $env:CARTO_ICI.TrimEnd('\', '/') } else { (Get-Location).Path }
 $Sites  = Join-Path $Racine 'Sites'
-$Version = '1.1'
+$Version = '1.2'
 # Île-de-France (marge comprise) : latitudes et longitudes acceptées.
 $IDF = @{ lat0 = 48.10; lat1 = 49.25; lon0 = 1.42; lon1 = 3.57 }
 # Toute la région : zooms 8 à 14 (toutes les rues et les bâtiments), ou jusqu'à 15 (plus net de près).
 $ZoomsRegion = 8..14; $ZoomsRegionDetail = 8..15
+# Tuiles demandées en même temps (raisonnable pour le serveur public de l'IGN).
+$Parallele = 8
 if ($env:CARTE_ZOOM_MAX) { $ZoomsRegion = 8..[int]$env:CARTE_ZOOM_MAX; $ZoomsRegionDetail = $ZoomsRegion }
 # Zooms : 11 à 14 pour situer le site (3 km autour), 15 à 18 pour le détail (le rayon choisi).
 $ZoomsLarges = 11..14; $RayonLarge = 3000
@@ -103,50 +105,66 @@ function Tuiles-Region($z) {
 }
 
 # Télécharge les tuiles de la liste pour chaque couche, dans $dossierCarte ; rend le résumé par couche (zooms et étendues).
+# Plusieurs tuiles à la fois ($Parallele) : toute l'Île-de-France en quelques minutes au lieu d'une heure.
 function Telecharger($liste, $couches, $dossierCarte) {
     New-Item -ItemType Directory -Force -Path $dossierCarte | Out-Null
-    $web = New-Object System.Net.WebClient
-    $web.Headers['User-Agent'] = 'Topologie-reseau-carte/1.1'
-    $faites = 0; $deja = 0; $vides = 0; $erreurs = 0; $i = 0; $n = $liste.Count * $couches.Count
-    $debut = Get-Date
+    try { Add-Type -AssemblyName System.Net.Http } catch {}
+    $http = New-Object System.Net.Http.HttpClient
+    $http.Timeout = [TimeSpan]::FromSeconds(30)
+    [void]$http.DefaultRequestHeaders.UserAgent.TryParseAdd('Topologie-reseau-carte/1.2')
+    $faites = 0; $deja = 0; $vides = 0; $erreurs = 0; $echecs = 0; $n = $liste.Count * $couches.Count
+    $debut = Get-Date; $dernier = 0
     $resume = [ordered]@{}
     foreach ($k in $couches.Keys) {
         $c = $couches[$k]
         $zooms = [ordered]@{}
+        $aFaire = New-Object System.Collections.Generic.List[object]
         foreach ($t in $liste) {
-            $i++
             $z, $x, $y = $t
-            $f = Join-Path $dossierCarte ("{0}\{1}\{2}\{3}.{4}" -f $k, $z, $x, $y, $c.ext).Replace('\', [IO.Path]::DirectorySeparatorChar)
             if (-not $zooms.Contains("$z")) { $zooms["$z"] = @($x, $x, $y, $y) }
             $b = $zooms["$z"]; $zooms["$z"] = @([Math]::Min($b[0], $x), [Math]::Max($b[1], $x), [Math]::Min($b[2], $y), [Math]::Max($b[3], $y))
+            $f = Join-Path $dossierCarte ("{0}\{1}\{2}\{3}.{4}" -f $k, $z, $x, $y, $c.ext).Replace('\', [IO.Path]::DirectorySeparatorChar)
             if (Test-Path $f) { $deja++; continue }
-            $url = "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=$($c.couche)&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX=$z&TILEROW=$y&TILECOL=$x&FORMAT=$($c.format)"
-            $octets = $null
-            for ($essai = 1; $essai -le 3 -and $null -eq $octets; $essai++) {
-                try { $octets = $web.DownloadData($url) }
-                catch {
-                    $code = try { [int]$_.Exception.InnerException.Response.StatusCode } catch { 0 }
-                    if ($code -eq 404 -or $code -eq 400) { break }
-                    Start-Sleep -Milliseconds (500 * $essai)
+            $aFaire.Add(@($f, "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=$($c.couche)&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX=$z&TILEROW=$y&TILECOL=$x&FORMAT=$($c.format)"))
+        }
+        # Jusqu'à 3 passages : celles qui ont échoué (réseau, serveur occupé) sont redemandées.
+        for ($essai = 1; $essai -le 3 -and $aFaire.Count; $essai++) {
+            $encore = New-Object System.Collections.Generic.List[object]
+            for ($p = 0; $p -lt $aFaire.Count; $p += $Parallele) {
+                $lot = $aFaire.GetRange($p, [Math]::Min($Parallele, $aFaire.Count - $p))
+                $taches = @(foreach ($a in $lot) { $http.GetAsync($a[1]) })
+                try { [void][Threading.Tasks.Task]::WaitAll([Threading.Tasks.Task[]]$taches) } catch {}
+                for ($q = 0; $q -lt $lot.Count; $q++) {
+                    $tk = $taches[$q]
+                    if ($tk.IsFaulted -or $tk.IsCanceled) { $encore.Add($lot[$q]); continue }
+                    $rep = $tk.Result; $code = [int]$rep.StatusCode
+                    if ($code -eq 404 -or $code -eq 400) { $vides++; $rep.Dispose(); continue }
+                    if (-not $rep.IsSuccessStatusCode) { $encore.Add($lot[$q]); $rep.Dispose(); continue }
+                    $octets = $rep.Content.ReadAsByteArrayAsync().Result; $rep.Dispose()
+                    # Seulement de vraies images (PNG ou JPEG) : une page d'erreur n'est jamais enregistrée.
+                    if (-not ($octets -and $octets.Length -gt 8 -and (($octets[0] -eq 0x89 -and $octets[1] -eq 0x50) -or ($octets[0] -eq 0xFF -and $octets[1] -eq 0xD8)))) { $erreurs++; continue }
+                    New-Item -ItemType Directory -Force -Path (Split-Path $lot[$q][0]) | Out-Null
+                    [IO.File]::WriteAllBytes($lot[$q][0], $octets)
+                    $faites++
+                }
+                $fait = $faites + $deja + $vides + $erreurs
+                if ($fait - $dernier -ge 500) {
+                    $dernier = $fait
+                    $reste = ((Get-Date) - $debut).TotalSeconds / [Math]::Max(1, $faites) * ($n - $fait)
+                    Write-Host ("  {0} / {1} (encore environ {2} min)" -f $fait, $n, [Math]::Ceiling($reste / 60))
                 }
             }
-            # Seulement de vraies images (PNG ou JPEG) : une page d'erreur n'est jamais enregistrée.
-            $image = $octets -and $octets.Length -gt 8 -and (($octets[0] -eq 0x89 -and $octets[1] -eq 0x50) -or ($octets[0] -eq 0xFF -and $octets[1] -eq 0xD8))
-            if (-not $octets) { $vides++; continue }
-            if (-not $image) { $erreurs++; continue }
-            New-Item -ItemType Directory -Force -Path (Split-Path $f) | Out-Null
-            [IO.File]::WriteAllBytes($f, $octets)
-            $faites++
-            if ($i % 100 -eq 0) {
-                $reste = ((Get-Date) - $debut).TotalSeconds / [Math]::Max(1, $faites) * ($n - $i)
-                Write-Host ("  {0} / {1} (encore environ {2} min)" -f $i, $n, [Math]::Ceiling($reste / 60))
-            }
+            $aFaire = $encore
+            if ($aFaire.Count) { Start-Sleep -Seconds (2 * $essai) }
         }
+        $echecs += $aFaire.Count
         $resume[$k] = [ordered]@{ nom = $c.nom; ext = $c.ext; zooms = $zooms }
     }
-    $web.Dispose()
+    $http.Dispose()
+    $duree = [Math]::Ceiling(((Get-Date) - $debut).TotalMinutes)
     Write-Host ''
-    Write-Host ("Terminé : {0} tuile(s) téléchargée(s), {1} déjà là, {2} sans carte, {3} refusée(s)." -f $faites, $deja, $vides, $erreurs) -ForegroundColor Green
+    Write-Host ("Terminé en {0} min : {1} tuile(s) téléchargée(s), {2} déjà là, {3} sans carte, {4} refusée(s)." -f $duree, $faites, $deja, $vides, $erreurs) -ForegroundColor Green
+    if ($echecs) { Write-Host ("  {0} tuile(s) non obtenue(s) (réseau) : relancez le script, il ne reprendra que celles-là." -f $echecs) -ForegroundColor Yellow }
     return $resume
 }
 
@@ -159,8 +177,8 @@ Write-Host "Préparer la carte du site $Version — fond IGN (Plan + photo aéri
 Write-Host '  À lancer sur un PC qui a Internet. Ensuite, la carte s''affiche sans connexion.'
 
 Titre 'Que préparer ?'
-Write-Host '  1. Toute l''Île-de-France : rues, routes, bâtiments, cours d''eau — une seule fois, pour tous les sites (environ 0,5 Go, 1 à 2 h)'
-Write-Host '  2. Toute l''Île-de-France, plus net de près (environ 1,3 Go, 3 à 5 h)'
+Write-Host '  1. Toute l''Île-de-France : rues, routes, bâtiments, cours d''eau — une seule fois, pour tous les sites (environ 0,5 Go ; 8 tuiles à la fois, le temps restant s'affiche)'
+Write-Host '  2. Toute l''Île-de-France, plus net de près (environ 1,3 Go)'
 Write-Host '  3. Un site : le détail autour de lui, avec la photo aérienne (quelques minutes)'
 $mode = (Demander 'Votre choix (Entrée = 1)').Trim()
 if ($mode -eq '' -or $mode -eq '1' -or $mode -eq '2') {

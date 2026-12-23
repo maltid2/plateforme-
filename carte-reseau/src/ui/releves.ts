@@ -110,7 +110,7 @@ export async function telechargerCarte() {
   telecharger("Preparer la carte du site.bat", script.replace(/\r?\n/g, "\r\n"), "application/octet-stream");
   void informer("Préparer la carte (Île-de-France)", "Une seule fois, sur un PC qui a Internet :\n\n"
     + "1. Mettez « Preparer la carte du site.bat » dans le dossier « Carto Réseau » (à côté du dossier « Sites »), puis double-cliquez.\n"
-    + "2. Choix 1 « Toute l'Île-de-France » : le Plan IGN de toute la région (rues, ruelles, routes, cours d'eau, bâtiments, noms), environ 0,5 Go, 1 à 2 h. Il reprend où il s'était arrêté si on le relance.\n"
+    + "2. Choix 1 « Toute l'Île-de-France » : le Plan IGN de toute la région (rues, ruelles, routes, cours d'eau, bâtiments, noms), environ 0,5 Go, téléchargé 8 tuiles à la fois. Il reprend où il s'était arrêté si on le relance.\n"
     + "3. Ici : Importer › Fond de carte, et choisissez le dossier « Carte Ile-de-France ». La carte s'affiche ensuite sans aucune connexion, pour tous les sites.\n\n"
     + "Plus de détail et la photo aérienne autour d'un site : choix 3 « Un site » (quelques minutes), importé avec les relevés du site.\n\n"
     + "Seul ce script se connecte, au serveur public de l'IGN, qui voit la zone téléchargée. Cette page, elle, ne se connecte jamais.");

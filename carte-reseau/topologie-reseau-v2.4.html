@@ -449,7 +449,7 @@ Le script ne fait que lire (show …). Les sauvegardes de configuration qu'il ra
 `),"application/octet-stream"),Tn("Préparer la carte (Île-de-France)",`Une seule fois, sur un PC qui a Internet :
 
 1. Mettez « Preparer la carte du site.bat » dans le dossier « Carto Réseau » (à côté du dossier « Sites »), puis double-cliquez.
-2. Choix 1 « Toute l'Île-de-France » : le Plan IGN de toute la région (rues, ruelles, routes, cours d'eau, bâtiments, noms), environ 0,5 Go, 1 à 2 h. Il reprend où il s'était arrêté si on le relance.
+2. Choix 1 « Toute l'Île-de-France » : le Plan IGN de toute la région (rues, ruelles, routes, cours d'eau, bâtiments, noms), environ 0,5 Go, téléchargé 8 tuiles à la fois. Il reprend où il s'était arrêté si on le relance.
 3. Ici : Importer › Fond de carte, et choisissez le dossier « Carte Ile-de-France ». La carte s'affiche ensuite sans aucune connexion, pour tous les sites.
 
 Plus de détail et la photo aérienne autour d'un site : choix 3 « Un site » (quelques minutes), importé avec les relevés du site.
@@ -1693,11 +1693,13 @@ try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::
 \r
 $Racine = if ($env:CARTO_ICI) { $env:CARTO_ICI.TrimEnd('\\', '/') } else { (Get-Location).Path }\r
 $Sites  = Join-Path $Racine 'Sites'\r
-$Version = '1.1'\r
+$Version = '1.2'\r
 # Île-de-France (marge comprise) : latitudes et longitudes acceptées.\r
 $IDF = @{ lat0 = 48.10; lat1 = 49.25; lon0 = 1.42; lon1 = 3.57 }\r
 # Toute la région : zooms 8 à 14 (toutes les rues et les bâtiments), ou jusqu'à 15 (plus net de près).\r
 $ZoomsRegion = 8..14; $ZoomsRegionDetail = 8..15\r
+# Tuiles demandées en même temps (raisonnable pour le serveur public de l'IGN).\r
+$Parallele = 8\r
 if ($env:CARTE_ZOOM_MAX) { $ZoomsRegion = 8..[int]$env:CARTE_ZOOM_MAX; $ZoomsRegionDetail = $ZoomsRegion }\r
 # Zooms : 11 à 14 pour situer le site (3 km autour), 15 à 18 pour le détail (le rayon choisi).\r
 $ZoomsLarges = 11..14; $RayonLarge = 3000\r
@@ -1765,50 +1767,66 @@ function Tuiles-Region($z) {\r
 }\r
 \r
 # Télécharge les tuiles de la liste pour chaque couche, dans $dossierCarte ; rend le résumé par couche (zooms et étendues).\r
+# Plusieurs tuiles à la fois ($Parallele) : toute l'Île-de-France en quelques minutes au lieu d'une heure.\r
 function Telecharger($liste, $couches, $dossierCarte) {\r
     New-Item -ItemType Directory -Force -Path $dossierCarte | Out-Null\r
-    $web = New-Object System.Net.WebClient\r
-    $web.Headers['User-Agent'] = 'Topologie-reseau-carte/1.1'\r
-    $faites = 0; $deja = 0; $vides = 0; $erreurs = 0; $i = 0; $n = $liste.Count * $couches.Count\r
-    $debut = Get-Date\r
+    try { Add-Type -AssemblyName System.Net.Http } catch {}\r
+    $http = New-Object System.Net.Http.HttpClient\r
+    $http.Timeout = [TimeSpan]::FromSeconds(30)\r
+    [void]$http.DefaultRequestHeaders.UserAgent.TryParseAdd('Topologie-reseau-carte/1.2')\r
+    $faites = 0; $deja = 0; $vides = 0; $erreurs = 0; $echecs = 0; $n = $liste.Count * $couches.Count\r
+    $debut = Get-Date; $dernier = 0\r
     $resume = [ordered]@{}\r
     foreach ($k in $couches.Keys) {\r
         $c = $couches[$k]\r
         $zooms = [ordered]@{}\r
+        $aFaire = New-Object System.Collections.Generic.List[object]\r
         foreach ($t in $liste) {\r
-            $i++\r
             $z, $x, $y = $t\r
-            $f = Join-Path $dossierCarte ("{0}\\{1}\\{2}\\{3}.{4}" -f $k, $z, $x, $y, $c.ext).Replace('\\', [IO.Path]::DirectorySeparatorChar)\r
             if (-not $zooms.Contains("$z")) { $zooms["$z"] = @($x, $x, $y, $y) }\r
             $b = $zooms["$z"]; $zooms["$z"] = @([Math]::Min($b[0], $x), [Math]::Max($b[1], $x), [Math]::Min($b[2], $y), [Math]::Max($b[3], $y))\r
+            $f = Join-Path $dossierCarte ("{0}\\{1}\\{2}\\{3}.{4}" -f $k, $z, $x, $y, $c.ext).Replace('\\', [IO.Path]::DirectorySeparatorChar)\r
             if (Test-Path $f) { $deja++; continue }\r
-            $url = "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=$($c.couche)&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX=$z&TILEROW=$y&TILECOL=$x&FORMAT=$($c.format)"\r
-            $octets = $null\r
-            for ($essai = 1; $essai -le 3 -and $null -eq $octets; $essai++) {\r
-                try { $octets = $web.DownloadData($url) }\r
-                catch {\r
-                    $code = try { [int]$_.Exception.InnerException.Response.StatusCode } catch { 0 }\r
-                    if ($code -eq 404 -or $code -eq 400) { break }\r
-                    Start-Sleep -Milliseconds (500 * $essai)\r
+            $aFaire.Add(@($f, "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=$($c.couche)&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX=$z&TILEROW=$y&TILECOL=$x&FORMAT=$($c.format)"))\r
+        }\r
+        # Jusqu'à 3 passages : celles qui ont échoué (réseau, serveur occupé) sont redemandées.\r
+        for ($essai = 1; $essai -le 3 -and $aFaire.Count; $essai++) {\r
+            $encore = New-Object System.Collections.Generic.List[object]\r
+            for ($p = 0; $p -lt $aFaire.Count; $p += $Parallele) {\r
+                $lot = $aFaire.GetRange($p, [Math]::Min($Parallele, $aFaire.Count - $p))\r
+                $taches = @(foreach ($a in $lot) { $http.GetAsync($a[1]) })\r
+                try { [void][Threading.Tasks.Task]::WaitAll([Threading.Tasks.Task[]]$taches) } catch {}\r
+                for ($q = 0; $q -lt $lot.Count; $q++) {\r
+                    $tk = $taches[$q]\r
+                    if ($tk.IsFaulted -or $tk.IsCanceled) { $encore.Add($lot[$q]); continue }\r
+                    $rep = $tk.Result; $code = [int]$rep.StatusCode\r
+                    if ($code -eq 404 -or $code -eq 400) { $vides++; $rep.Dispose(); continue }\r
+                    if (-not $rep.IsSuccessStatusCode) { $encore.Add($lot[$q]); $rep.Dispose(); continue }\r
+                    $octets = $rep.Content.ReadAsByteArrayAsync().Result; $rep.Dispose()\r
+                    # Seulement de vraies images (PNG ou JPEG) : une page d'erreur n'est jamais enregistrée.\r
+                    if (-not ($octets -and $octets.Length -gt 8 -and (($octets[0] -eq 0x89 -and $octets[1] -eq 0x50) -or ($octets[0] -eq 0xFF -and $octets[1] -eq 0xD8)))) { $erreurs++; continue }\r
+                    New-Item -ItemType Directory -Force -Path (Split-Path $lot[$q][0]) | Out-Null\r
+                    [IO.File]::WriteAllBytes($lot[$q][0], $octets)\r
+                    $faites++\r
+                }\r
+                $fait = $faites + $deja + $vides + $erreurs\r
+                if ($fait - $dernier -ge 500) {\r
+                    $dernier = $fait\r
+                    $reste = ((Get-Date) - $debut).TotalSeconds / [Math]::Max(1, $faites) * ($n - $fait)\r
+                    Write-Host ("  {0} / {1} (encore environ {2} min)" -f $fait, $n, [Math]::Ceiling($reste / 60))\r
                 }\r
             }\r
-            # Seulement de vraies images (PNG ou JPEG) : une page d'erreur n'est jamais enregistrée.\r
-            $image = $octets -and $octets.Length -gt 8 -and (($octets[0] -eq 0x89 -and $octets[1] -eq 0x50) -or ($octets[0] -eq 0xFF -and $octets[1] -eq 0xD8))\r
-            if (-not $octets) { $vides++; continue }\r
-            if (-not $image) { $erreurs++; continue }\r
-            New-Item -ItemType Directory -Force -Path (Split-Path $f) | Out-Null\r
-            [IO.File]::WriteAllBytes($f, $octets)\r
-            $faites++\r
-            if ($i % 100 -eq 0) {\r
-                $reste = ((Get-Date) - $debut).TotalSeconds / [Math]::Max(1, $faites) * ($n - $i)\r
-                Write-Host ("  {0} / {1} (encore environ {2} min)" -f $i, $n, [Math]::Ceiling($reste / 60))\r
-            }\r
+            $aFaire = $encore\r
+            if ($aFaire.Count) { Start-Sleep -Seconds (2 * $essai) }\r
         }\r
+        $echecs += $aFaire.Count\r
         $resume[$k] = [ordered]@{ nom = $c.nom; ext = $c.ext; zooms = $zooms }\r
     }\r
-    $web.Dispose()\r
+    $http.Dispose()\r
+    $duree = [Math]::Ceiling(((Get-Date) - $debut).TotalMinutes)\r
     Write-Host ''\r
-    Write-Host ("Terminé : {0} tuile(s) téléchargée(s), {1} déjà là, {2} sans carte, {3} refusée(s)." -f $faites, $deja, $vides, $erreurs) -ForegroundColor Green\r
+    Write-Host ("Terminé en {0} min : {1} tuile(s) téléchargée(s), {2} déjà là, {3} sans carte, {4} refusée(s)." -f $duree, $faites, $deja, $vides, $erreurs) -ForegroundColor Green\r
+    if ($echecs) { Write-Host ("  {0} tuile(s) non obtenue(s) (réseau) : relancez le script, il ne reprendra que celles-là." -f $echecs) -ForegroundColor Yellow }\r
     return $resume\r
 }\r
 \r
@@ -1821,8 +1839,8 @@ Write-Host "Préparer la carte du site $Version — fond IGN (Plan + photo aéri
 Write-Host '  À lancer sur un PC qui a Internet. Ensuite, la carte s''affiche sans connexion.'\r
 \r
 Titre 'Que préparer ?'\r
-Write-Host '  1. Toute l''Île-de-France : rues, routes, bâtiments, cours d''eau — une seule fois, pour tous les sites (environ 0,5 Go, 1 à 2 h)'\r
-Write-Host '  2. Toute l''Île-de-France, plus net de près (environ 1,3 Go, 3 à 5 h)'\r
+Write-Host '  1. Toute l''Île-de-France : rues, routes, bâtiments, cours d''eau — une seule fois, pour tous les sites (environ 0,5 Go ; 8 tuiles à la fois, le temps restant s'affiche)'\r
+Write-Host '  2. Toute l''Île-de-France, plus net de près (environ 1,3 Go)'\r
 Write-Host '  3. Un site : le détail autour de lui, avec la photo aérienne (quelques minutes)'\r
 $mode = (Demander 'Votre choix (Entrée = 1)').Trim()\r
 if ($mode -eq '' -or $mode -eq '1' -or $mode -eq '2') {\r

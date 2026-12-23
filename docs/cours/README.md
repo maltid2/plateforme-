@@ -142,6 +142,7 @@ Statuts : `vu` · `à revoir` · `acquis`. Mis à jour à chaque fiche.
 | Synthèse de la semaine 14-20 décembre + bloc d'anglais (15 termes, texte à trous ANALYZE, test blanc n°3 rédigé par MINERVE) | 1/2/3/4/5/6 | 2026-12-20 | vu (fiche rédigée, en attente de lecture) ; test blanc n°3 : aucune copie reçue |
 | Réseau : MTU, fragmentation, bit DF, Path MTU Discovery (ICMP type 3 code 4) | 2 | 2026-12-21 | vu (fiche rédigée, en attente de lecture) |
 | Active Directory : les cinq rôles FSMO (multi-maître, RID, PDC emulator, infrastructure master) | AD | 2026-12-22 | vu (fiche rédigée, en attente de lecture) ; calibrage AD toujours sans réponse |
+| SQL : le journal des requêtes lentes (seuil, `Rows_examined`, options, sécurité) | 3 | 2026-12-23 | vu (fiche rédigée, en attente de lecture) ; calibrage SQL toujours sans réponse |
 
 ## Calibrage
 

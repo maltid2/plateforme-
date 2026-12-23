@@ -8,9 +8,6 @@ Règles : chaque entrée donne ce qui a été **lu à la source** avec URL et da
 
 ---
 
-## 2026-12-13 (dimanche)
-**Catalogue CISA (KEV) :** version **2026.12.11**, **1826** entrées, **aucune entrée nouvelle** depuis le 12-11 (flux relu le 12-13). Rien de neuf à consigner côté éditeurs : voir les entrées du 12-10, 12-11 et 12-12 (Cisco ESA CVE-2026-131530, Palo Alto PAN-OS CVE-2026-0342, Fortinet CVE-2026-147577, IIS CVE-2026-105519, Vite CVE-2026-140097). **Rappel :** PAN-OS, plusieurs correctifs annoncés pour le 2026-12-16. **Issue ATLAS :** aucune. **Fiche :** synthèse de la semaine 7-13 décembre.
-
 ## 2026-12-14 (lundi)
 **Catalogue CISA (KEV) :** version **2026.12.11**, **1826** entrées, **aucune entrée nouvelle** depuis le 12-11.
 ### 1. Palo Alto PAN-OS — CVE-2026-0342 : mise à jour de l'avis (tête de veille)
@@ -96,3 +93,8 @@ Sur confirmation écrite d'Aymerick (« Oui, fenêtre 10 jours », 2026-12-15) :
 **Fenêtre glissante :** 1 section purgée (2026-12-12).
 **Catalogue CISA (KEV) :** version **2026.12.18**, **1861** entrées, **aucune entrée nouvelle** depuis le 12-18 (flux relu le 12-22). Rien de neuf côté éditeurs de ta liste. **Rappels :** Cisco ASA/FTD, vCenter, Veeam VSPC, FortiWeb, Zyxel, Mitel MiCollab : échéances KEV passées ; PAN-OS CVE-2026-0342 : correctifs disponibles. **Issue ATLAS :** aucune. **Fiche :** AD, les cinq rôles FSMO.
 **Incident technique :** à l'ouverture, la copie de travail était sur `main` (local) ; branche `claude/minerve-2026-10-22` recréée depuis `origin` ; aucun travail perdu.
+
+## 2026-12-23 (mercredi)
+**Fenêtre glissante :** 1 section purgée (2026-12-13).
+**Catalogue CISA (KEV) :** version **2026.12.22**, **1863** entrées (+2 le 12-22). **Aucun ajout d'un éditeur de ta liste.** Ajouts du 12-22 (informatif, avis non lus, échéance 12-25) : **ServiceNow AI Platform** CVE-2026-138442 (réflexion non sûre) ; **Apple iOS et iPadOS** CVE-2026-145459 (injection SQL). Hors liste et hors pile du projet.
+**Rappels :** Cisco ASA/FTD, vCenter, Veeam VSPC, FortiWeb, Zyxel, Mitel MiCollab : échéances KEV passées, à traiter si ce n'est pas fait ; PAN-OS CVE-2026-0342 : correctifs disponibles. **Issue ATLAS :** aucune. **Fiche :** SQL, journal des requêtes lentes.

@@ -21,13 +21,16 @@ function ouvrir(): Promise<IDBDatabase> {
 const fin = (t: IDBTransaction) => new Promise<void>((ok, ko) => { t.oncomplete = () => ok(); t.onerror = t.onabort = () => ko(t.error ?? new Error("écriture refusée (place disque ?)")); });
 const cle = (id: string, c: Couche, z: number, x: number, y: number) => `${id}/${c}/${z}/${x}/${y}`;
 
-/** Les fonds de ce poste (gardés en mémoire : la carte les consulte à chaque dessin). */
+/** Les fonds de ce poste (gardés en mémoire : la carte les consulte à chaque dessin). La région d'abord : dessinée sous les sites. */
 let liste: Fond[] = [];
+const ranger = (l: Fond[]) => [...l].sort((a, b) => Number(!a.region) - Number(!b.region));
+/** La carte Île-de-France n'appartient à aucune topologie : elle sert à tous les sites. */
+export const ID_REGION = "region-idf";
 export const fonds = () => liste;
 export async function chargerFonds() {
   try {
     const db = await ouvrir();
-    liste = await new Promise((ok) => { const r = db.transaction(FONDS).objectStore(FONDS).getAll(); r.onsuccess = () => ok(r.result as Fond[]); r.onerror = () => ok([]); });
+    liste = ranger(await new Promise((ok) => { const r = db.transaction(FONDS).objectStore(FONDS).getAll(); r.onsuccess = () => ok(r.result as Fond[]); r.onerror = () => ok([]); }));
   } catch { liste = []; }
   return liste;
 }
@@ -39,18 +42,34 @@ export async function tuile(id: string, c: Couche, z: number, x: number, y: numb
   return b ? URL.createObjectURL(b) : null;
 }
 
+const chemin = (f: File) => (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name;
+
 /**
- * Importe le dossier « Carte » d'un site pour une topologie : remplace son
- * fond précédent. Les fichiers qui ne sont pas des tuiles (ou pas de vraies
- * images) sont ignorés.
+ * Importe un ou plusieurs dossiers « Carte » : celui d'un site va à la topologie `id` (il remplace son
+ * fond précédent) ; la carte Île-de-France, elle, sert à tous les sites. Les fichiers qui ne sont pas
+ * des tuiles (ou pas de vraies images) sont ignorés.
  */
 export async function importerFond(id: string, fichiers: File[]): Promise<string> {
-  const chemin = (f: File) => (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name;
+  // Chaque dossier « Carte » à part (le choix peut contenir la région et un site).
+  const groupes = new Map<string, File[]>();
+  for (const f of fichiers) {
+    const c = chemin(f), i = c.search(/(^|\/)Carte\//i);
+    const k = i < 0 ? "" : c.slice(0, i);
+    groupes.set(k, [...(groupes.get(k) ?? []), f]);
+  }
+  const msgs: string[] = [];
+  for (const g of groupes.values()) if (g.some((f) => /carte\.json$/i.test(f.name))) msgs.push(await importerUn(id, g));
+  if (!msgs.length) throw new Error("dossier « Carte » sans carte.json valable : relancez « Preparer la carte du site.bat ».");
+  return msgs.join(" ; ");
+}
+
+async function importerUn(idSite: string, fichiers: File[]): Promise<string> {
   const m = fichiers.find((f) => /(^|\/)Carte\/carte\.json$/i.test(chemin(f)) || f.name === "carte.json");
   const manifeste = m ? lireManifeste(await m.text()) : null;
   if (!manifeste) throw new Error("dossier « Carte » sans carte.json valable : relancez « Preparer la carte du site.bat ».");
   const tuiles = fichiers.map((f) => ({ f, t: tuileDuChemin(chemin(f)) })).filter((x) => x.t);
   if (!tuiles.length) throw new Error("aucune tuile de carte dans ce dossier.");
+  const id = manifeste.region ? ID_REGION : idSite;
   await supprimerFond(id);
   const db = await ouvrir();
   let n = 0;
@@ -71,7 +90,8 @@ export async function importerFond(id: string, fichiers: File[]): Promise<string
   await fin(tr);
   await chargerFonds();
   const mo = Math.round(fichiers.reduce((a, f) => a + (tuileDuChemin(chemin(f)) ? f.size : 0), 0) / 1e5) / 10;
-  return `fond IGN : ${n} tuiles (${String(mo).replace(".", ",")} Mo), ${manifeste.rayon} m autour du site, du ${manifeste.date}`;
+  const taille = `${n} tuiles (${String(mo).replace(".", ",")} Mo), du ${manifeste.date}`;
+  return manifeste.region ? `carte Île-de-France : ${taille}, pour tous les sites` : `fond IGN : ${taille}, ${manifeste.rayon} m autour du site`;
 }
 
 /** Retire le fond d'une topologie (et ses tuiles). */

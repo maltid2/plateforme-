@@ -344,7 +344,7 @@ function recalculer() {
 
 function dessiner() {
   // Carte vide : un accueil avec les trois façons de commencer.
-  $("accueil").hidden = !!inv.equipements.length || !!EMBARQUE;
+  majAccueil();
   planPerime = true;
   if (vue === "2d") planAJour();
   if (vue === "baies") dessinerBaies();
@@ -384,7 +384,12 @@ surFichiers("f-positions", async (l) => { await rattachement.importer(l); gps.ra
 // Fond IGN : le dossier « Carte » préparé par le script, pour la topologie affichée.
 $("a-fond").addEventListener("click", () => { fermerMenu(); $("f-fond").click(); });
 surFichiers("f-fond", async (l) => {
-  try { notifier(`${active().nom} : ${await gps.ajouterFond(l)}.`); if (vue !== "gps") void montrer("gps"); }
+  if (l.length > 1000) notifier(`Fond de carte : ${l.length} images à ranger sur ce poste, patientez une à quelques minutes…`);
+  try {
+    const msg = await gps.ajouterFond(l);
+    notifier(msg.startsWith("carte Île-de-France") ? `${msg[0].toUpperCase()}${msg.slice(1)}.` : `${active().nom} : ${msg}.`);
+    if (vue !== "gps") void montrer("gps");
+  }
   catch (err) { void informer("Fond de carte illisible", (err as Error).message); }
 });
 // Genetec : comparaison dans les préconisations, et ses noms donnés aux caméras du relevé.
@@ -468,8 +473,11 @@ function maj3D(immediat = false) {
   if (immediat) faire(); else minuteur3D = window.setTimeout(faire, 450);
 }
 
+/** Carte vide : un accueil avec les façons de commencer (pas sur la Carte GPS, qui montre tous les sites). */
+function majAccueil() { $("accueil").hidden = !!inv.equipements.length || !!EMBARQUE || vue === "gps"; }
 async function montrer(v: Vue) {
   vue = v;
+  majAccueil();
   $("v-2d").setAttribute("aria-selected", String(v === "2d"));
   $("v-3d").setAttribute("aria-selected", String(v === "3d"));
   $("v-baies").setAttribute("aria-selected", String(v === "baies"));

@@ -13,8 +13,10 @@ exit /b
 #DEBUT_POWERSHELL
 # Fond de carte d'un site pour Topologie réseau (lancé par « Preparer la carte du site.bat »).
 #
-# Ce qu'il fait, et seulement cela :
-#   télécharge, autour du site, le Plan IGN (rues, ruelles, routes, cours d'eau,
+# Ce qu'il fait, et seulement cela, au choix :
+#   - toute l'Île-de-France, UNE fois pour tous les sites : le Plan IGN (rues,
+#     routes, cours d'eau, bâtiments, noms), rangé dans « Carte Ile-de-France » ;
+#   - un site : télécharge, autour du site, le Plan IGN (rues, ruelles, routes, cours d'eau,
 #   bâtiments, noms) et la photo aérienne de l'IGN (Géoplateforme, données
 #   publiques, Licence Ouverte Etalab 2.0), et les range dans
 #   « Sites › votre site › Carte ». L'outil les importe avec les relevés :
@@ -29,9 +31,12 @@ try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::
 
 $Racine = if ($env:CARTO_ICI) { $env:CARTO_ICI.TrimEnd('\', '/') } else { (Get-Location).Path }
 $Sites  = Join-Path $Racine 'Sites'
-$Version = '1.0'
+$Version = '1.1'
 # Île-de-France (marge comprise) : latitudes et longitudes acceptées.
 $IDF = @{ lat0 = 48.10; lat1 = 49.25; lon0 = 1.42; lon1 = 3.57 }
+# Toute la région : zooms 8 à 14 (toutes les rues et les bâtiments), ou jusqu'à 15 (plus net de près).
+$ZoomsRegion = 8..14; $ZoomsRegionDetail = 8..15
+if ($env:CARTE_ZOOM_MAX) { $ZoomsRegion = 8..[int]$env:CARTE_ZOOM_MAX; $ZoomsRegionDetail = $ZoomsRegion }
 # Zooms : 11 à 14 pour situer le site (3 km autour), 15 à 18 pour le détail (le rayon choisi).
 $ZoomsLarges = 11..14; $RayonLarge = 3000
 $ZoomsDetail = 15..18
@@ -91,9 +96,96 @@ function Tuiles($lat, $lon, $rayon, $z) {
     foreach ($x in $x0..$x1) { foreach ($y in $y0..$y1) { ,@($z, $x, $y) } }
 }
 
+# Toutes les tuiles d'un zoom sur l'Île-de-France.
+function Tuiles-Region($z) {
+    $x0 = Tuile-X $IDF.lon0 $z; $x1 = Tuile-X $IDF.lon1 $z; $y0 = Tuile-Y $IDF.lat1 $z; $y1 = Tuile-Y $IDF.lat0 $z
+    foreach ($x in $x0..$x1) { foreach ($y in $y0..$y1) { ,@($z, $x, $y) } }
+}
+
+# Télécharge les tuiles de la liste pour chaque couche, dans $dossierCarte ; rend le résumé par couche (zooms et étendues).
+function Telecharger($liste, $couches, $dossierCarte) {
+    New-Item -ItemType Directory -Force -Path $dossierCarte | Out-Null
+    $web = New-Object System.Net.WebClient
+    $web.Headers['User-Agent'] = 'Topologie-reseau-carte/1.1'
+    $faites = 0; $deja = 0; $vides = 0; $erreurs = 0; $i = 0; $n = $liste.Count * $couches.Count
+    $debut = Get-Date
+    $resume = [ordered]@{}
+    foreach ($k in $couches.Keys) {
+        $c = $couches[$k]
+        $zooms = [ordered]@{}
+        foreach ($t in $liste) {
+            $i++
+            $z, $x, $y = $t
+            $f = Join-Path $dossierCarte ("{0}\{1}\{2}\{3}.{4}" -f $k, $z, $x, $y, $c.ext).Replace('\', [IO.Path]::DirectorySeparatorChar)
+            if (-not $zooms.Contains("$z")) { $zooms["$z"] = @($x, $x, $y, $y) }
+            $b = $zooms["$z"]; $zooms["$z"] = @([Math]::Min($b[0], $x), [Math]::Max($b[1], $x), [Math]::Min($b[2], $y), [Math]::Max($b[3], $y))
+            if (Test-Path $f) { $deja++; continue }
+            $url = "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=$($c.couche)&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX=$z&TILEROW=$y&TILECOL=$x&FORMAT=$($c.format)"
+            $octets = $null
+            for ($essai = 1; $essai -le 3 -and $null -eq $octets; $essai++) {
+                try { $octets = $web.DownloadData($url) }
+                catch {
+                    $code = try { [int]$_.Exception.InnerException.Response.StatusCode } catch { 0 }
+                    if ($code -eq 404 -or $code -eq 400) { break }
+                    Start-Sleep -Milliseconds (500 * $essai)
+                }
+            }
+            # Seulement de vraies images (PNG ou JPEG) : une page d'erreur n'est jamais enregistrée.
+            $image = $octets -and $octets.Length -gt 8 -and (($octets[0] -eq 0x89 -and $octets[1] -eq 0x50) -or ($octets[0] -eq 0xFF -and $octets[1] -eq 0xD8))
+            if (-not $octets) { $vides++; continue }
+            if (-not $image) { $erreurs++; continue }
+            New-Item -ItemType Directory -Force -Path (Split-Path $f) | Out-Null
+            [IO.File]::WriteAllBytes($f, $octets)
+            $faites++
+            if ($i % 100 -eq 0) {
+                $reste = ((Get-Date) - $debut).TotalSeconds / [Math]::Max(1, $faites) * ($n - $i)
+                Write-Host ("  {0} / {1} (encore environ {2} min)" -f $i, $n, [Math]::Ceiling($reste / 60))
+            }
+        }
+        $resume[$k] = [ordered]@{ nom = $c.nom; ext = $c.ext; zooms = $zooms }
+    }
+    $web.Dispose()
+    Write-Host ''
+    Write-Host ("Terminé : {0} tuile(s) téléchargée(s), {1} déjà là, {2} sans carte, {3} refusée(s)." -f $faites, $deja, $vides, $erreurs) -ForegroundColor Green
+    return $resume
+}
+
+function Ecrire-Manifeste($dossierCarte, $manifeste) {
+    [IO.File]::WriteAllText((Join-Path $dossierCarte 'carte.json'), (ConvertTo-Json -InputObject $manifeste -Depth 6), (New-Object Text.UTF8Encoding $false))
+}
+
 # ---------------------------------------------------------------------------
 Write-Host "Préparer la carte du site $Version — fond IGN (Plan + photo aérienne), Île-de-France." -ForegroundColor Green
 Write-Host '  À lancer sur un PC qui a Internet. Ensuite, la carte s''affiche sans connexion.'
+
+Titre 'Que préparer ?'
+Write-Host '  1. Toute l''Île-de-France : rues, routes, bâtiments, cours d''eau — une seule fois, pour tous les sites (environ 0,5 Go, 1 à 2 h)'
+Write-Host '  2. Toute l''Île-de-France, plus net de près (environ 1,3 Go, 3 à 5 h)'
+Write-Host '  3. Un site : le détail autour de lui, avec la photo aérienne (quelques minutes)'
+$mode = (Demander 'Votre choix (Entrée = 1)').Trim()
+if ($mode -eq '' -or $mode -eq '1' -or $mode -eq '2') {
+    $zooms = if ($mode -eq '2') { $ZoomsRegionDetail } else { $ZoomsRegion }
+    $liste = New-Object System.Collections.Generic.List[object]
+    foreach ($z in $zooms) { foreach ($t in (Tuiles-Region $z)) { $liste.Add($t) } }
+    $plan = [ordered]@{ plan = $Couches['plan'] }
+    Write-Host ("  {0} tuiles du Plan IGN, zooms {1} à {2}. Le téléchargement peut être interrompu puis relancé : il reprend où il s'était arrêté." -f $liste.Count, $zooms[0], $zooms[-1])
+    Write-Host '  L''IGN voit seulement qu''on télécharge l''Île-de-France, rien du réseau ni des caméras.' -ForegroundColor Yellow
+    $ok = (Demander 'Télécharger ? (O/n)').Trim()
+    if ($ok -match '^[nN]') { Write-Host '  Abandon.'; return }
+    Titre 'Téléchargement'
+    $dossierCarte = Join-Path (Join-Path $Racine 'Carte Ile-de-France') 'Carte'
+    $resume = Telecharger $liste $plan $dossierCarte
+    Ecrire-Manifeste $dossierCarte ([ordered]@{
+        outil = 'fond-ign'; version = 1; site = 'Île-de-France'; region = 'idf'
+        centre = @(48.70, 2.50); rayon = 0
+        date = (Get-Date).ToString('yyyy-MM-dd'); couches = $resume
+        source = 'IGN Géoplateforme : Plan IGN — Licence Ouverte Etalab 2.0'
+    })
+    Write-Host "  Dossier : $dossierCarte"
+    Write-Host '  Copiez le dossier « Carte Ile-de-France » sur le poste de l''outil, puis Importer › Fond de carte et choisissez ce dossier.'
+    Write-Host '  La carte de toute la région s''affiche ensuite sans connexion, pour tous les sites.'
+    return
+}
 
 Titre 'Site'
 $site = ''
@@ -143,53 +235,12 @@ if ($ok -match '^[nN]') { Write-Host '  Abandon.'; return }
 
 Titre 'Téléchargement'
 $dossierCarte = Join-Path $dossierSite 'Carte'
-New-Item -ItemType Directory -Force -Path $dossierCarte | Out-Null
-$web = New-Object System.Net.WebClient
-$web.Headers['User-Agent'] = 'Topologie-reseau-carte/1.0'
-$faites = 0; $deja = 0; $vides = 0; $erreurs = 0; $i = 0
-$resume = [ordered]@{}
-foreach ($k in $Couches.Keys) {
-    $c = $Couches[$k]
-    $zooms = [ordered]@{}
-    foreach ($t in $liste) {
-        $i++
-        $z, $x, $y = $t
-        $f = Join-Path $dossierCarte ("{0}\{1}\{2}\{3}.{4}" -f $k, $z, $x, $y, $c.ext).Replace('\', [IO.Path]::DirectorySeparatorChar)
-        if (-not $zooms.Contains("$z")) { $zooms["$z"] = @($x, $x, $y, $y) }
-        $b = $zooms["$z"]; $zooms["$z"] = @([Math]::Min($b[0], $x), [Math]::Max($b[1], $x), [Math]::Min($b[2], $y), [Math]::Max($b[3], $y))
-        if (Test-Path $f) { $deja++; continue }
-        $url = "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=$($c.couche)&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX=$z&TILEROW=$y&TILECOL=$x&FORMAT=$($c.format)"
-        $octets = $null
-        for ($essai = 1; $essai -le 3 -and $null -eq $octets; $essai++) {
-            try { $octets = $web.DownloadData($url) }
-            catch {
-                $code = try { [int]$_.Exception.InnerException.Response.StatusCode } catch { 0 }
-                if ($code -eq 404 -or $code -eq 400) { break }
-                Start-Sleep -Milliseconds (500 * $essai)
-            }
-        }
-        # Seulement de vraies images (PNG ou JPEG) : une page d'erreur n'est jamais enregistrée.
-        $image = $octets -and $octets.Length -gt 8 -and (($octets[0] -eq 0x89 -and $octets[1] -eq 0x50) -or ($octets[0] -eq 0xFF -and $octets[1] -eq 0xD8))
-        if (-not $octets) { $vides++; continue }
-        if (-not $image) { $erreurs++; continue }
-        New-Item -ItemType Directory -Force -Path (Split-Path $f) | Out-Null
-        [IO.File]::WriteAllBytes($f, $octets)
-        $faites++
-        if ($i % 50 -eq 0) { Write-Host ("  {0} / {1}" -f $i, $n) }
-    }
-    $resume[$k] = [ordered]@{ nom = $c.nom; ext = $c.ext; zooms = $zooms }
-}
-$web.Dispose()
-
-$manifeste = [ordered]@{
+$resume = Telecharger $liste $Couches $dossierCarte
+Ecrire-Manifeste $dossierCarte ([ordered]@{
     outil = 'fond-ign'; version = 1; site = $site
     centre = @([Math]::Round($centre[0], 6), [Math]::Round($centre[1], 6)); rayon = $rayon
     date = (Get-Date).ToString('yyyy-MM-dd'); couches = $resume
     source = 'IGN Géoplateforme : Plan IGN, BD ORTHO — Licence Ouverte Etalab 2.0'
-}
-[IO.File]::WriteAllText((Join-Path $dossierCarte 'carte.json'), (ConvertTo-Json -InputObject $manifeste -Depth 6), (New-Object Text.UTF8Encoding $false))
-
-Write-Host ''
-Write-Host ("Terminé : {0} tuile(s) téléchargée(s), {1} déjà là, {2} sans carte, {3} refusée(s)." -f $faites, $deja, $vides, $erreurs) -ForegroundColor Green
+})
 Write-Host "  Dossier : $dossierCarte"
 Write-Host '  Copiez le dossier du site sur le poste de l''outil, puis Importer › Relevés des switchs (ou Importer › Fond de carte du site).'

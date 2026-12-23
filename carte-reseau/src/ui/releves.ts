@@ -108,12 +108,12 @@ export async function telechargerScript() {
 export async function telechargerCarte() {
   const { default: script } = await import("../../releve-switchs/Preparer la carte du site.bat?raw");
   telecharger("Preparer la carte du site.bat", script.replace(/\r?\n/g, "\r\n"), "application/octet-stream");
-  void informer("Préparer la carte d'un site (Île-de-France)", "Une fois par site, sur un PC qui a Internet :\n\n"
-    + "1. Mettez « Preparer la carte du site.bat » dans le dossier « Carto Réseau » (à côté du dossier « Sites »).\n"
-    + "2. Double-cliquez : choisissez le site, puis son centre (repris du fichier de positions .csv du site, ou collé depuis Google Maps) et le rayon (1 km par défaut).\n"
-    + "3. Il télécharge le Plan IGN (rues, ruelles, routes, cours d'eau, bâtiments) et la photo aérienne dans « Sites › votre site › Carte » (quelques minutes, 10 à 40 Mo).\n"
-    + "4. Ici : Importer › Relevés des switchs (le dossier du site), ou Importer › Fond de carte du site (le dossier « Carte »).\n\n"
-    + "Ensuite la Carte GPS affiche ce fond sans aucune connexion. Au téléchargement, l'IGN voit seulement la zone demandée.");
+  void informer("Préparer la carte (Île-de-France)", "Une seule fois, sur un PC qui a Internet :\n\n"
+    + "1. Mettez « Preparer la carte du site.bat » dans le dossier « Carto Réseau » (à côté du dossier « Sites »), puis double-cliquez.\n"
+    + "2. Choix 1 « Toute l'Île-de-France » : le Plan IGN de toute la région (rues, ruelles, routes, cours d'eau, bâtiments, noms), environ 0,5 Go, 1 à 2 h. Il reprend où il s'était arrêté si on le relance.\n"
+    + "3. Ici : Importer › Fond de carte, et choisissez le dossier « Carte Ile-de-France ». La carte s'affiche ensuite sans aucune connexion, pour tous les sites.\n\n"
+    + "Plus de détail et la photo aérienne autour d'un site : choix 3 « Un site » (quelques minutes), importé avec les relevés du site.\n\n"
+    + "Seul ce script se connecte, au serveur public de l'IGN, qui voit la zone téléchargée. Cette page, elle, ne se connecte jamais.");
 }
 
 export async function telechargerRelais() {

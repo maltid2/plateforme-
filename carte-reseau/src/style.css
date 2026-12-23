@@ -976,9 +976,10 @@ i.g-absent { background: transparent; border: 2px solid var(--sourd); }
 .gps-info dt { color: var(--sourd); }
 .gps-info dd { margin: 0; overflow-wrap: anywhere; }
 .gps-fermer { position: absolute; top: 6px; right: 6px; min-height: 0; padding: 0 7px; border: 0; background: transparent; font-size: 16px; }
-.gps-vide { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(460px, calc(100% - 32px)); padding: 18px 20px;
+.gps-vide { position: absolute; bottom: 16px; right: 16px; width: min(400px, calc(100% - 32px)); padding: 14px 16px; z-index: 3;
   background: var(--bg2); border: 1px solid var(--trait); border-radius: var(--r-l); box-shadow: var(--ombre); font-size: 13px; }
-.gps-vide p { color: var(--sourd); margin: 8px 0 14px; }
+.gps-vide p { color: var(--sourd); margin: 6px 0 10px; font-size: 12.5px; }
+.gps-vide [data-g="vide-fermer"] { position: absolute; top: 6px; right: 6px; padding: 2px 8px; }
 .gps-vide div { display: flex; gap: 8px; flex-wrap: wrap; }
 .gps-svg.placement { cursor: crosshair; }
 .gps-lien { stroke: var(--sourd); stroke-width: 1.2; stroke-dasharray: 4 3; opacity: 0.6; }
@@ -1047,3 +1048,6 @@ i.g-batiment { clip-path: polygon(50% 0, 100% 45%, 100% 100%, 0 100%, 0 45%); bo
 .gps-cable.fibre { stroke: #f59e0b; }
 .gps-cable.vu { stroke: var(--attention); stroke-width: 3.5; opacity: 1; }
 .gps-trait { display: inline-block; width: 16px; height: 3px; background: #a78bfa; vertical-align: middle; border-radius: 2px; }
+.gps-appel { position: absolute; bottom: 74px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); padding: 10px 14px; border-radius: var(--r);
+  background: var(--bg2); color: var(--encre); border: 1px solid rgba(var(--acc-rgb), 0.45); box-shadow: var(--ombre); font-size: 12.5px; line-height: 1.45; z-index: 3; }
+.gps-appel[hidden] { display: none; }

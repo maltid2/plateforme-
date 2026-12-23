@@ -41,6 +41,8 @@ export type ContexteGps = {
   tuile: (id: string, c: Couche, z: number, x: number, y: number) => Promise<string | null>;
 };
 const CLE_FOND = "carte-reseau:fond-gps";
+/** Sans aucune position : l'Île-de-France. */
+const IDF = { y: [48.12, 49.24], x: [1.45, 3.56] };
 
 const NS = "http://www.w3.org/2000/svg";
 const R = 6378137;
@@ -53,7 +55,6 @@ const lonDe = (x: number) => x / R * 180 / Math.PI;
 /** De loin (vue plus large que ce seuil, en km), un repère par site. */
 const KM_SITES = 25;
 const KM_COMMUNES = 220, KM_NOMS_COMMUNES = 30, KM_NOMS_SWITCHS = 6, KM_NOMS_CAMERAS = 1.5;
-const FRANCE = { x: [-5.2, 9.6], y: [41.3, 51.1] };
 
 type Zone = { n: string; d: string; cx: number; cy: number };
 /** Les contours décodés (écarts successifs → points projetés → chemins SVG). */
@@ -112,9 +113,11 @@ export function creerVueGps(hote: HTMLElement, ctx: ContexteGps) {
   const echelle = div("gps-echelle");
   const info = div("gps-info", "", true);
   const placement = div("gps-placer", "", true);
-  const vide = div("gps-vide", `<b>Aucune position GPS</b><p>Un Excel ou un CSV avec, pour chaque caméra, son <b>nom</b> ou son <b>IP</b> et ses coordonnées « 48.8566, 2.3522 » (copiées de Google Maps), dans une colonne ou deux. Pour les switchs, une ligne par <b>bâtiment</b> suffit : ils le suivent. Le fichier peut aussi être rangé dans le dossier des relevés du site. Ou bien placez les bâtiments et les caméras sur la carte.</p>
+  const vide = div("gps-vide", `<button type="button" data-g="vide-fermer" title="Masquer" aria-label="Masquer">×</button><b>Aucune position GPS</b><p>Un Excel ou un CSV avec, pour chaque caméra, son <b>nom</b> ou son <b>IP</b> et ses coordonnées « 48.8566, 2.3522 » (copiées de Google Maps), dans une colonne ou deux. Pour les switchs, une ligne par <b>bâtiment</b> suffit : ils le suivent. Le fichier peut aussi être rangé dans le dossier des relevés du site. Ou bien placez les bâtiments et les caméras sur la carte.</p>
     <div><button type="button" class="primaire" data-g="importer">Importer les positions</button><button type="button" data-g="modele">Modèle à remplir (.csv)</button><button type="button" data-g="placer">Placer à la main</button></div>`, true);
-  hote.append(svg, bandeau, commandes, legende, echelle, info, placement, vide);
+  // Aucun fond de carte sur ce poste : on dit comment avoir les rues et les bâtiments (sans Internet ensuite).
+  const appel = div("gps-appel", "<b>Pas encore de rues ni de bâtiments sur ce poste.</b> Une seule fois, sur un PC qui a Internet : <b>Fichiers › Préparer la carte</b>, choix « Toute l'Île-de-France ». Puis <b>Importer › Fond de carte</b> : la carte de toute la région s'affiche ensuite sans connexion, pour tous les sites.", true);
+  hote.append(svg, bandeau, commandes, legende, echelle, info, placement, vide, appel);
 
   const taille = () => ({ w: hote.clientWidth || 800, h: hote.clientHeight || 600 });
   /** Largeur au sol de la vue, en km (Mercator : × cos(latitude)). */
@@ -167,6 +170,7 @@ export function creerVueGps(hote: HTMLElement, ctx: ContexteGps) {
     const t = `translate(${w / 2 - cx * s} ${h / 2 - cy * s}) scale(${s})`;
     gFond.setAttribute("transform", t); gCommunes.setAttribute("transform", t);
     const avecFond = tuiles(w, h);
+    appel.hidden = ctx.fonds().length > 0;
     // Fond IGN affiché : il porte déjà les noms des rues et des communes.
     gCommunes.style.display = km < KM_COMMUNES && !avecFond ? "" : "none";
     legende.querySelector(".gps-attrib")!.textContent = avecFond ? `Fond : ${couche === "photo" ? "photo aérienne IGN (BD ORTHO)" : "Plan IGN"}, Licence Ouverte` : "Contours : IGN / INSEE, Licence Ouverte";
@@ -249,7 +253,7 @@ export function creerVueGps(hote: HTMLElement, ctx: ContexteGps) {
   function cadrerSur(pts: PointPlace[]) {
     const { w, h } = taille();
     const [haut, bas, gauche, droite] = [115, 70, 140, 70];
-    const xy = pts.length ? pts.map((p) => projeter(p.lat, p.lon)) : [projeter(FRANCE.y[0], FRANCE.x[0]), projeter(FRANCE.y[1], FRANCE.x[1])];
+    const xy = pts.length ? pts.map((p) => projeter(p.lat, p.lon)) : [projeter(IDF.y[0], IDF.x[0]), projeter(IDF.y[1], IDF.x[1])];
     const xs = xy.map((p) => p[0]), ys = xy.map((p) => p[1]);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     const min = 300 / Math.cos(latDe((y0 + y1) / 2) * Math.PI / 180);
@@ -387,6 +391,7 @@ export function creerVueGps(hote: HTMLElement, ctx: ContexteGps) {
     }
     if (a === "importer") ctx.importer();
     if (a === "modele") ctx.modele();
+    if (a === "vide-fermer") { videFerme = true; vide.hidden = true; legende.hidden = false; }
     if (a === "placer") { videFerme = true; vide.hidden = true; legende.hidden = false; ouvrirPlacement(); }
     if (a === "placer-fin") fermerPlacement();
     if (a === "placer-coords") {

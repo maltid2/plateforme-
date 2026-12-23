@@ -11,6 +11,8 @@ export const COUCHES: Record<Couche, string> = { plan: "Plan IGN", photo: "Photo
 export type Etendue = [number, number, number, number];
 export type Manifeste = {
   site: string; centre: [number, number]; rayon: number; date: string; source: string;
+  /** Carte d'une région entière (« idf ») : une fois pour tous les sites, sous ceux préparés par site. */
+  region?: "idf";
   couches: Partial<Record<Couche, Record<string, Etendue>>>;
 };
 export type TuileFichier = { couche: Couche; z: number; x: number; y: number };
@@ -38,6 +40,7 @@ export function lireManifeste(texte: string): Manifeste | null {
   return {
     site: String(j.site ?? "").slice(0, 80), centre: [lat, lon], rayon: Number(j.rayon) || 0,
     date: String(j.date ?? "").slice(0, 10), source: String(j.source ?? "IGN").slice(0, 160), couches,
+    ...(j.region === "idf" ? { region: "idf" as const } : {}),
   };
 }
 

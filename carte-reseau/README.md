@@ -478,23 +478,29 @@ site et sa fiche, et donne **le switch et le port** où elle est branchée.
   Express / INSEE, Licence Ouverte Etalab, simplifiés par
   `scripts/fonds-carte.mjs`) : départements et communes d'Île-de-France,
   toujours là.
-- **Rues, bâtiments, cours d'eau, photo aérienne : le fond IGN du site.**
-  Trop lourd pour tenir dans le fichier (des Go pour l'Île-de-France), il se
-  prépare **une fois par site** :
+- **Rues, routes, bâtiments, cours d'eau : la carte Île-de-France, sans
+  Internet.** Trop lourde pour tenir dans le fichier HTML, elle se prépare
+  **une seule fois pour tous les sites** :
   1. Sur un PC relié à Internet : *Fichiers › Préparer la carte d'un site
-     (.bat)*, à poser à côté du dossier `Sites`. On choisit le site : le
-     centre est pris dans son Excel de positions (ou on colle des
-     coordonnées), avec un rayon de 300 m à 3 km. Il télécharge le **Plan
-     IGN** et la **photo aérienne** (Géoplateforme IGN, Licence Ouverte) dans
-     `Sites › votre site › Carte` : 5 à 25 Mo, quelques minutes. Île-de-France
-     seulement pour l'instant.
-  2. Dans l'outil : *Importer › Fond de carte du site (IGN)* et choisir le
-     dossier `Carte` ; ou réimporter le dossier du site, le fond est pris avec
-     les relevés.
-  Le fond est rangé sur ce poste (dans le navigateur) avec la topologie ; la
-  carte marche ensuite **sans Internet**. Boutons *Plan IGN / Photo aérienne /
-  Sans fond* sur la carte. À savoir : au téléchargement, le serveur IGN voit la
-  zone demandée (pas les caméras). Le fond ne va pas dans la visionneuse.
+     (.bat)*, choix **1 · Toute l'Île-de-France**. Il télécharge le **Plan
+     IGN** de toute la région (zooms 8 à 14 : toutes les rues, les bâtiments,
+     les noms ; environ 10 500 tuiles, 0,5 Go, 1 à 2 h) dans le dossier
+     `Carte Ile-de-France`. Choix **2** : jusqu'au zoom 15, plus net de près
+     (environ 1,3 Go). Interrompu, il reprend où il s'était arrêté.
+  2. Dans l'outil : *Importer › Fond de carte* et choisir ce dossier. La carte
+     est rangée sur ce poste (dans le navigateur) et s'affiche ensuite **sans
+     aucune connexion**, sous tous les sites.
+- **Plus de détail autour d'un site** (facultatif) : choix **3 · Un site** du
+  même script. Le centre est pris dans l'Excel du site (ou on colle des
+  coordonnées), rayon 300 m à 3 km ; Plan IGN jusqu'au zoom 18 et **photo
+  aérienne**, dans `Sites › votre site › Carte` (5 à 25 Mo, quelques minutes).
+  Il est importé avec les relevés du site, ou par *Importer › Fond de carte*.
+  Boutons *Plan IGN / Photo aérienne / Sans fond* sur la carte.
+- **Aucune connexion depuis l'outil** : il ne charge jamais de carte sur
+  Internet (politique de sécurité du fichier). Seul le script de préparation
+  se connecte, une fois, au serveur public de l'IGN, qui voit la zone
+  téléchargée (pas les caméras ni le réseau). Le fond ne va pas dans la
+  visionneuse.
 - **Sensible** : un bandeau le rappelle sur la carte ; les positions ne vont
   pas dans la visionneuse.
 
@@ -564,7 +570,9 @@ empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
-- **v2.4** — tout ce qu'on importe se rattache au même site, dans n'importe
+- **v2.4** — carte Île-de-France entière préparée une fois (rues, bâtiments)
+  puis sans Internet pour tous les sites ; la Carte GPS s'ouvre sur
+  l'Île-de-France. Tout ce qu'on importe se rattache au même site, dans n'importe
   quel ordre : relevés des switchs, Excel des caméras (noms, IP, MAC, GPS),
   export Genetec, positions et fond de carte.
 - **v2.3** — vrai fond de carte (rues, bâtiments, cours d'eau, photo aérienne)
@@ -666,7 +674,7 @@ npm run fichier    # reconstruit topologie-reseau-v<version>.html et son emprein
 | `src/vueGps.ts`, `src/ui/gps.ts` | la Carte GPS (tous les sites) et son branchement dans l'outil |
 | `src/fonds-carte.json`, `scripts/fonds-carte.mjs` | fond de carte intégré (départements, communes d'Île-de-France) et le script qui le fabrique |
 | `src/tuiles.ts`, `src/ui/fondsCarte.ts` | fond IGN du site : lecture du dossier `Carte`, rangement sur le poste (IndexedDB), tuiles à afficher |
-| `releve-switchs/Preparer la carte du site.bat` | télécharge une fois le Plan IGN et la photo aérienne autour d'un site |
+| `releve-switchs/Preparer la carte du site.bat` | télécharge une fois le Plan IGN de toute l'Île-de-France, ou le Plan et la photo aérienne autour d'un site |
 | `src/ui/avertissement.ts` | rappel de confidentialité à l'ouverture |
 | `src/trafic.ts` | temps réel : rapproche les ports relevés par SNMP des câbles de la carte, débit et charge |
 | `src/ui/tempsReel.ts` | temps réel : page servie par le relais, relevés périodiques, voyant |

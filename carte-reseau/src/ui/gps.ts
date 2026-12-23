@@ -71,7 +71,7 @@ export function creerCarteGps(hote: HTMLElement, ctx: ContexteCarteGps) {
 
   function modele() {
     telecharger(`${nomFichier(ctx.topologie().nom)}-positions-gps.csv`, modelePositions(ctx.inv()), "text/csv;charset=utf-8");
-    notifier("Modèle téléchargé : remplissez la colonne « Latitude, Longitude », par exemple 48.8566, 2.3522 (clic droit sur Google Maps › copier les coordonnées), puis Importer › Positions GPS.");
+    notifier("Modèle téléchargé : remplissez la colonne « Latitude, Longitude », par exemple 48.8566, 2.3522 (clic droit sur Google Maps › copier les coordonnées), puis Importer › Excel des caméras.");
   }
 
   /** Un fichier de positions ajouté à la topologie affichée. */
@@ -92,15 +92,6 @@ export function creerCarteGps(hote: HTMLElement, ctx: ContexteCarteGps) {
     ajouter,
     ajouterFond,
     modele,
-    async importer(fichiers: File[]) {
-      const msgs: string[] = [];
-      for (const f of fichiers) {
-        try { msgs.push(`${f.name} : ${await ajouter(f)}`); } catch (err) { msgs.push((err as Error).message); }
-      }
-      ctx.enregistrer();
-      this.rafraichir();
-      notifier(`Positions GPS : ${msgs.join(" · ")}. Onglet « Carte GPS ».`);
-    },
     /** Crée la vue au premier affichage (le fond de carte n'est décodé qu'à ce moment). */
     async montrer() {
       if (!vue) {

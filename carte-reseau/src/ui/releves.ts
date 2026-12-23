@@ -2,15 +2,21 @@
  * Relevés des switchs → carte. Le script « Relever les switchs.bat » se
  * connecte aux switchs ; cette page, elle, lit seulement les fichiers qu'il a
  * écrits. Les sauvegardes de configuration (« Config Switch ») ne sont jamais
- * lues. Un dossier « Sites » entier donne une topologie par site.
+ * lues. Un dossier « Sites » entier donne une topologie par site. Un site
+ * déjà présent est mis à jour : l'Excel des caméras, Genetec, les positions
+ * et le fond de carte déjà importés y restent et s'y rattachent.
  */
 import { informer } from "../boites.ts";
 import { tableauxDe } from "./gps.ts";
 import { lireTexte, pl, telecharger } from "./outils.ts";
 
 export type ContexteReleves = {
-  /** Crée une topologie et l'affiche. */
-  creer: (nom: string, texte: string) => void;
+  /** Met le texte du relevé dans la topologie de ce site (ou une nouvelle), et l'affiche. */
+  deposer: (site: string, texte: string, plusieursSites: boolean) => string;
+  /** Un tableau de la topologie affichée : export Genetec, liste de caméras (gardée), ou rien. */
+  lireTableau: (tableaux: string[][][], source: string) => "genetec" | number | null;
+  /** Rattache les caméras (Excel, Genetec) au réseau relevé ; "" s'il n'y avait rien à faire. */
+  relier: () => string;
   /** Ajoute un export Genetec à la topologie affichée. */
   ajouterGenetec: (f: File) => Promise<string>;
   /** Ajoute un Excel / CSV de positions GPS à la topologie affichée. */
@@ -32,7 +38,7 @@ export async function importerReleves(liste: File[], ctx: ContexteReleves) {
     // Les tableaux du lot (pas ceux du script, comme _bilan.csv) : positions GPS ou export Genetec.
     const tableurs = await Promise.all(liste.filter((x) => /\.(csv|xlsx)$/i.test(x.name) && !/script|configuration/.test(aIgnorer({ nom: x.name }) ?? ""))
       .map(async (f) => ({
-        f, gps: (await tableauxDe(f).catch(() => [] as string[][][])).some(estTableauPositions),
+        f, tableaux: await tableauxDe(f).catch(() => [] as string[][][]),
         site: ((f as File & { webkitRelativePath?: string }).webkitRelativePath ?? "").match(/(?:^|\/)Sites\/([^/]+)/i)?.[1] ?? "",
       })));
     const fichiers = await Promise.all(liste.map(async (f) => {
@@ -51,14 +57,19 @@ export async function importerReleves(liste: File[], ctx: ContexteReleves) {
     for (const g of groupes) {
       try {
         const r = relevesVersTexte(g.fichiers);
-        ctx.creer(r.site, r.texte);
+        const ou = ctx.deposer(r.site, r.texte, groupes.length > 1);
         crees++;
-        // Positions GPS (Nom/IP + Latitude/Longitude) pour la Carte GPS ; sinon, un export Genetec gardé pour la comparaison.
-        const gps: string[] = [];
+        // Chaque tableau du dossier : positions GPS (Nom/IP + « Latitude, Longitude »), export Genetec,
+        // ou liste des caméras du client — souvent plusieurs à la fois (un Excel avec noms, IP et GPS).
+        const gps: string[] = [], cams: string[] = [];
         // Plusieurs sites : chaque tableau va au site dont il est dans le dossier.
-        for (const { f, gps: estGps } of tableurs.filter((t) => groupes.length === 1 || !t.site || t.site === g.site)) {
-          try { if (estGps) gps.push(await ctx.ajouterPositions(f)); else await ctx.ajouterGenetec(f); } catch { /* ni positions ni Genetec */ }
+        for (const { f, tableaux } of tableurs.filter((t) => groupes.length === 1 || !t.site || t.site === g.site)) {
+          try { if (tableaux.some(estTableauPositions)) gps.push(await ctx.ajouterPositions(f)); } catch { /* pas de positions lisibles */ }
+          const sorte = ctx.lireTableau(tableaux, f.name);
+          if (sorte === "genetec") { try { await ctx.ajouterGenetec(f); cams.push(`${f.name} (Genetec)`); } catch { /* illisible */ } }
+          else if (sorte) cams.push(`${f.name} (${pl(sorte, "caméra")})`);
         }
+        const liens = ctx.relier();
         // Fond IGN : celui du dossier de ce site (ou le seul du lot).
         const fond = carte.filter((f) => groupes.length === 1 || cheminDe(f).match(/(?:^|\/)Sites\/([^/]+)/i)?.[1] === g.site);
         let msgFond = "";
@@ -67,9 +78,11 @@ export async function importerReleves(liste: File[], ctx: ContexteReleves) {
         const nSw = r.onglets.find((o) => o.nom === "Switchs")?.lu ?? "";
         const crit = r.anomalies.filter((a) => a.gravite === "critique").length;
         const nonPlaces = r.onglets.find((o) => o.nom === "Équipements" && /non placés/.test(o.lu));
-        bilans.push(`Site « ${r.site} » : ${nSw} relevés, ${pl(r.equipements, "équipement")}, ${pl(r.liaisons, "câble")}.`
+        bilans.push(`Site « ${r.site} » : ${nSw} relevés, ${pl(r.equipements, "équipement")}, ${pl(r.liaisons, "câble")}, dans la ${ou}.`
           + (r.anomalies.length ? `\n${pl(r.anomalies.length, "anomalie")}${crit ? ` dont ${pl(crit, "critique")}` : ""} : sur la fiche des switchs et à la fin du texte.` : "")
           + (nonPlaces ? `\n${nonPlaces.lu}.` : "")
+          + (cams.length ? `\nCaméras : ${cams.join(", ")}.` : "")
+          + (liens ? `\nRattachement : ${liens}.` : "")
           + (gps.length ? `\nPositions GPS : ${gps.join(", ")} (onglet « Carte GPS »).` : "")
           + (msgFond ? `\nCarte : ${msgFond}.` : ""));
       } catch (err) { bilans.push(`${g.site ? `Site « ${g.site} » : ` : ""}${(err as Error).message}`); }

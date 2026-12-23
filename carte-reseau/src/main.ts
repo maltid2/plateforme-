@@ -24,6 +24,7 @@ import { creerPreconisations } from "./ui/preconisations.ts";
 import { creerCarteGps } from "./ui/gps.ts";
 import { avertirConfidentialite } from "./ui/avertissement.ts";
 import { importerReleves, telechargerCarte, telechargerRelais, telechargerScript } from "./ui/releves.ts";
+import { creerRattachement } from "./ui/rattacher.ts";
 import { supprimerFond } from "./ui/fondsCarte.ts";
 import { creerTempsReel, serviParRelais } from "./ui/tempsReel.ts";
 import { installerExports } from "./ui/exports.ts";
@@ -179,6 +180,8 @@ function listerTopologies() {
   document.title = `${active().nom} · ${NOM_OUTIL}`;
 }
 function ouvrirTopologie(id: string) {
+  // L'annulation ne passe pas d'une topologie à l'autre.
+  if (id !== classeur.active) pileAnnuler.length = 0;
   classeur.active = id;
   enregistrer();
   site = null; choisi = null;
@@ -369,16 +372,27 @@ const gps = creerCarteGps($("hote-gps"), {
   choisir: (id, nom) => { if (id !== classeur.active) ouvrirTopologie(id); choisir(nom); },
   importer: () => $("f-positions").click(),
 });
+/* ---------------- rattachement : tout ce qu'on importe va au même site ---------------- */
+const rattachement = creerRattachement({
+  classeur: () => classeur, active, creer, ouvrir: ouvrirTopologie, ecrire: ecrireTexte, enregistrer,
+  ajouterPositions: gps.ajouter, ajouterGenetec: preconisations.ajouterGenetec,
+});
 $("a-positions").addEventListener("click", () => { fermerMenu(); $("f-positions").click(); });
 $("b-modele-gps").addEventListener("click", () => { fermerMenu(); gps.modele(); });
-surFichiers("f-positions", async (l) => { await gps.importer(l); if (vue !== "gps") void montrer("gps"); });
+// L'Excel des caméras (noms, IP, MAC, GPS) : avant ou après le relevé, tout se rattache.
+surFichiers("f-positions", async (l) => { await rattachement.importer(l); gps.rafraichir(); });
 // Fond IGN : le dossier « Carte » préparé par le script, pour la topologie affichée.
 $("a-fond").addEventListener("click", () => { fermerMenu(); $("f-fond").click(); });
 surFichiers("f-fond", async (l) => {
   try { notifier(`${active().nom} : ${await gps.ajouterFond(l)}.`); if (vue !== "gps") void montrer("gps"); }
   catch (err) { void informer("Fond de carte illisible", (err as Error).message); }
 });
-surFichiers("f-genetec", preconisations.importerGenetec);
+// Genetec : comparaison dans les préconisations, et ses noms donnés aux caméras du relevé.
+surFichiers("f-genetec", async (l) => {
+  await preconisations.importerGenetec(l);
+  const liens = rattachement.relier();
+  if (liens) { enregistrer(); notifier(`Genetec rattaché à « ${active().nom} » : ${liens}.`); }
+});
 
 /**
  * Le plan 2D n'est redessiné que s'il est affiché : en 3D ou dans les baies,
@@ -624,6 +638,8 @@ $<HTMLInputElement>("f-tableur").addEventListener("change", async (e) => {
     const r = carto ? cartoVersTexte(feuilles) : tableurVersTexte(feuilles, corrections!);
     if (!r.equipements) { void informer("Aucun équipement trouvé", "Vérifiez que la colonne « Nom » est remplie, puis réessayez."); return; }
     creer(f.name.replace(/\.(xlsx|xls|csv|txt)$/i, ""), r.texte);
+    // Ses caméras sont gardées : un relevé importé ensuite les retrouvera (MAC, IP) sans les perdre.
+    if (!carto) rattachement.lireTableau(feuilles.map((x) => x.lignes), f.name);
     const nb = inv.alertes.filter((a) => a.niveau === "erreur").length;
     void informer(carto ? "Relevé Cartographie Réseau importé" : "Tableau importé", `${pl(r.equipements, "équipement")} et ${pl(r.liaisons, "câble")} dans une nouvelle topologie « ${active().nom} ».`
       + (r.onglets.length > 1 ? `\n\nOnglets :\n${r.onglets.map((o) => `  • ${o.nom} : ${o.lu}`).join("\n")}` : "")
@@ -634,7 +650,7 @@ $<HTMLInputElement>("f-tableur").addEventListener("change", async (e) => {
 });
 /* ---------- relevés des switchs (« Relever les switchs.bat ») ---------- */
 $("b-releves").addEventListener("click", () => { fermerMenu(); $("f-releves").click(); });
-const contexteReleves = { creer, ajouterGenetec: preconisations.ajouterGenetec, ajouterPositions: gps.ajouter, ajouterFond: gps.ajouterFond, enregistrer };
+const contexteReleves = { ...rattachement, ajouterGenetec: preconisations.ajouterGenetec, ajouterPositions: gps.ajouter, ajouterFond: gps.ajouterFond, enregistrer };
 surFichiers("f-dossier", (l) => importerReleves(l, contexteReleves));
 surFichiers("f-releves", (l) => importerReleves(l, contexteReleves));
 $("b-script").addEventListener("click", () => { fermerMenu(); void telechargerScript(); });

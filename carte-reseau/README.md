@@ -26,7 +26,7 @@ switch, sans pare-feu ni onduleur.
 
 ## Installer : un seul fichier, rien d'autre
 
-**`topologie-reseau-v2.3.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
+**`topologie-reseau-v2.4.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
 l'ouvre en double-cliquant (Edge, Chrome ou Firefox). Pas d'installation, pas
 de compte, pas de serveur.
 
@@ -36,10 +36,10 @@ de compte, pas de serveur.
   sécurité (`connect-src 'none'`, aucune ressource externe) ; le navigateur
   bloque toute tentative d'envoi. Vérifié : zéro requête réseau en usage.
 - **Les données restent sur le poste**, dans le navigateur qui ouvre le fichier.
-- **Intégrité** : `topologie-reseau-v2.3.html.sha256` donne l'empreinte du fichier
+- **Intégrité** : `topologie-reseau-v2.4.html.sha256` donne l'empreinte du fichier
   livré. Avant de le déployer, vérifiez-la :
   ```powershell
-  Get-FileHash .\topologie-reseau-v2.3.html -Algorithm SHA256
+  Get-FileHash .\topologie-reseau-v2.4.html -Algorithm SHA256
   ```
 - **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
   une courte fenêtre rappelle que le fichier est réservé à la cellule
@@ -307,6 +307,34 @@ le reste estompé), dans les **Baies** (équipements du chemin encadrés) et en
 ports, le type de câble et les VLAN : « CAM-13 → SW-ACC1 port 5 · RJ45 ·
 VLAN 30 », « SW-ACC1 port SFP1 → SW-CORE port SFP1 · fibre · trunk 10,30 »…
 
+## Tout se rattache : relevés, Excel des caméras, Genetec, GPS
+
+Chaque import va dans la topologie du site, quel que soit l'ordre :
+
+- **Relevé des switchs** : s'il existe déjà une topologie pour ce site (même
+  nom, ou un `site` du même nom dans son texte), elle est **mise à jour** au
+  lieu d'en créer une autre. Sinon, il va dans la topologie affichée si elle n'a
+  pas encore de switch (faite depuis l'Excel des caméras, ou vide). Ce qui y
+  était attaché est gardé : caméras, Genetec, positions GPS, fond de carte.
+  Ctrl+Z revient au texte d'avant.
+- **Excel des caméras** (*Importer › Excel des caméras*, ou rangé dans le
+  dossier du site) : une colonne **Nom**, et l'**IP** ou la **MAC**, en
+  français ou en anglais ; modèle et « Latitude, Longitude » facultatifs. Le
+  fichier est gardé avec la topologie et réappliqué à chaque nouveau relevé :
+  - chaque caméra du relevé est retrouvée par sa **MAC**, sinon son **IP**,
+    sinon son nom, et prend le **nom de l'Excel** ; son IP et son modèle sont
+    ajoutés s'ils manquaient. Ses câbles et ses points GPS suivent ;
+  - les caméras de l'Excel que le réseau ne montre pas sont **ajoutées sans
+    câble**, signalées « pas vues sur le réseau » (éteintes, ou derrière un
+    switch non relevé) ;
+  - les switchs et routeurs gardent le nom du relevé ; une ligne de l'Excel qui
+    ressemble à un switch (« SW-… ») n'est pas ajoutée comme caméra.
+- **Export Genetec** : en plus de la comparaison des préconisations, ses noms
+  sont donnés aux caméras du relevé (l'Excel des caméras l'emporte s'il dit
+  autre chose).
+- **Positions GPS** : retrouvées par le nom ou l'IP, donc aussi après qu'une
+  caméra a été renommée ; les points posés à la main suivent le nouveau nom.
+
 ## Préconisations : sécurité et Genetec
 
 Elles ne s'affichent pas sur la carte : une fois la carte faite, le bouton
@@ -417,7 +445,7 @@ site et sa fiche, et donne **le switch et le port** où elle est branchée.
   ou « Coordonnées ». Deux colonnes séparées Latitude et Longitude sont aussi
   lues, de même que les degrés-minutes-secondes. L'en-tête peut être plus bas
   que la 1re ligne ; latitude et longitude inversées sont remises dans l'ordre.
-- **Deux façons de l'importer** : *Importer › Positions GPS des caméras*, ou
+- **Deux façons de l'importer** : *Importer › Excel des caméras*, ou
   rangé **dans le dossier du site avec les relevés** (`Sites › votre site`) :
   il est lu avec les relevés. Plusieurs sites : chaque fichier va au site de
   son dossier.
@@ -530,12 +558,15 @@ l'accent (*Couleurs › Accent* : « INEO » par défaut).
 ## Versions
 
 Une seule source : `version` dans `package.json`. Elle s'affiche dans l'outil
-(« Topologie réseau v2.3 ») et donne son nom au fichier livré :
+(« Topologie réseau v2.4 ») et donne son nom au fichier livré :
 `npm run fichier` produit `topologie-reseau-v<majeur.mineur>.html` et son
 empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
+- **v2.4** — tout ce qu'on importe se rattache au même site, dans n'importe
+  quel ordre : relevés des switchs, Excel des caméras (noms, IP, MAC, GPS),
+  export Genetec, positions et fond de carte.
 - **v2.3** — vrai fond de carte (rues, bâtiments, cours d'eau, photo aérienne)
   grâce au fond IGN préparé une fois par site, puis hors ligne ; switchs placés
   par bâtiment, câbles entre bâtiments sur la carte ; latitude et longitude

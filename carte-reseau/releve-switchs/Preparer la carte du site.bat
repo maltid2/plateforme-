@@ -28,6 +28,9 @@ exit /b
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
+# Windows PowerShell : plusieurs connexions à la fois, et le proxy de l'entreprise avec le compte Windows.
+try { [Net.ServicePointManager]::DefaultConnectionLimit = 16 } catch {}
+try { [Net.WebRequest]::DefaultWebProxy.Credentials = [Net.CredentialCache]::DefaultNetworkCredentials } catch {}
 
 $Racine = if ($env:CARTO_ICI) { $env:CARTO_ICI.TrimEnd('\', '/') } else { (Get-Location).Path }
 $Sites  = Join-Path $Racine 'Sites'
@@ -177,7 +180,7 @@ Write-Host "Préparer la carte du site $Version — fond IGN (Plan + photo aéri
 Write-Host '  À lancer sur un PC qui a Internet. Ensuite, la carte s''affiche sans connexion.'
 
 Titre 'Que préparer ?'
-Write-Host '  1. Toute l''Île-de-France : rues, routes, bâtiments, cours d''eau — une seule fois, pour tous les sites (environ 0,5 Go ; 8 tuiles à la fois, le temps restant s'affiche)'
+Write-Host '  1. Toute l''Île-de-France : rues, routes, bâtiments, cours d''eau — une seule fois, pour tous les sites (environ 0,5 Go ; 8 tuiles à la fois, temps restant affiché)'
 Write-Host '  2. Toute l''Île-de-France, plus net de près (environ 1,3 Go)'
 Write-Host '  3. Un site : le détail autour de lui, avec la photo aérienne (quelques minutes)'
 $mode = (Demander 'Votre choix (Entrée = 1)').Trim()

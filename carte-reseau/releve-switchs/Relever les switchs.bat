@@ -361,7 +361,7 @@ if (-not $plink) {
     if ($c) { $plink = $c.Source }
 }
 if (-not $plink) {
-    Stop-Script ("plink.exe introuvable.`r`nCopiez plink.exe (outil de PuTTY, téléchargeable sur putty.org) dans :`r`n  $Racine`r`n(le même dossier que Relever les switchs.bat) puis relancez.")
+    Stop-Script ("plink.exe introuvable.`r`nCopiez plink.exe (outil de PuTTY, à prendre sur le site officiel : chiark.greenend.org.uk/~sgtatham/putty) dans :`r`n  $Racine`r`n(le même dossier que Relever les switchs.bat) puis relancez.")
 }
 
 # ---------------- commandes par marque ----------------

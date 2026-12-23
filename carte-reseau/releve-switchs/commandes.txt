@@ -1,4 +1,4 @@
-﻿# version-commandes: 6
+﻿# version-commandes: 7
 # Commandes envoyées aux switchs, rangées par marque. Le script reconnaît la marque tout seul
 # (show version / display version, bannière de connexion) puis envoie la section qui correspond.
 # - Une commande par ligne. Les lignes qui commencent par # sont ignorées.
@@ -42,6 +42,7 @@ show vlan
 show lacp aggregates
 show lacp interfaces
 show lldp neighbor-info detail
+show lldp configuration
 show mac-address-table
 show arp
 show spanning-tree
@@ -61,6 +62,7 @@ show vlans
 show trunks
 show lacp
 show lldp info remote-device detail
+show lldp config
 show cdp neighbors detail
 show mac-address
 show arp

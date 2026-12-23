@@ -153,8 +153,25 @@ Le relevé automatique de **Cartographie Réseau** est intégré à l'outil.
    demande le site, les IP et les identifiants, reconnaît la marque (Cisco,
    Aruba CX, HP/ProCurve, Planet, Netgear, ComNet, MikroTik, Huawei, Juniper,
    Ruckus, Dell, Allied, Extreme, D-Link, Zyxel, TP-Link) et n'envoie que des
-   commandes de lecture (`show …`). Il range un fichier par switch dans
+   commandes de lecture (`show …`), sauf l'activation de LLDP si vous
+   l'acceptez (voir plus bas). Il range un fichier par switch dans
    `Sites › <site> › Log Switch`.
+   - **Plusieurs identifiants** : au lancement, *A* ajoute un identifiant
+     (login, mot de passe, mot de passe « enable » s'il y en a un), *S* en
+     supprime un, *M* en met un en premier. Ils sont essayés dans l'ordre
+     jusqu'à ce que le switch accepte, et le script retient lequel a marché
+     pour chaque switch (`identifiant-par-switch.csv`, sans mot de passe).
+     Ils sont enregistrés **chiffrés** dans `identifiants.xml` (DPAPI) :
+     seul votre compte Windows sur ce PC peut les relire.
+   - **LLDP** : au lancement, le script demande quoi faire si LLDP est coupé
+     sur un switch (message « LLDP is not enabled » ou « LLDP Enabled : No »
+     dans le relevé). *Entrée* : il l'active **sans l'enregistrer** (le switch
+     revient comme avant à son prochain redémarrage) ; *E* : il l'active et
+     l'enregistre (`write memory`) ; *N* : il ne change rien. Après
+     activation, il attend 35 s que les voisins s'annoncent, puis relève à
+     nouveau ces switchs. Activation automatique pour Cisco, Aruba CX, HP et
+     Zyxel ; pour les autres marques, il le signale (à faire dans
+     l'interface web). Tout est noté dans le journal et le bilan.
 2. Ici : **Importer › Relevés des switchs** (au-dessus de la carte) et choisissez le
    dossier du site, `Log Switch`, ou même `Sites` entier (une topologie par
    site). On peut aussi choisir des `.txt` un par un (*Importer › Relevés : fichiers .txt un par un*), ou le `.json` du collecteur, et un export Genetec

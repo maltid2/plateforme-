@@ -24,8 +24,8 @@ try { [Console]::InputEncoding = $SansBom } catch {}
 # Tout est rangé dans le dossier où se trouve « Relever les switchs.bat » (quel que soit son nom ou son emplacement)
 $Racine  = if ($env:CARTO_ICI) { $env:CARTO_ICI.TrimEnd('\') } else { 'C:\Users\Administrateur\Desktop\Carto Réseau' }
 $Sites   = Join-Path $Racine 'Sites'          # un dossier par site
-$VersionCommandes = 6
-$VersionScript = '5.2'   # écrit dans l'en-tête de chaque relevé
+$VersionCommandes = 7
+$VersionScript = '5.3'   # écrit dans l'en-tête de chaque relevé
 $Ici     = $env:CARTO_ICI
 $Delai   = 240          # secondes maximum par switch
 $AttenteBlocage = 125   # secondes d'attente quand un switch bloque après des échecs de login
@@ -56,7 +56,7 @@ $Profils = [ordered]@{
 $ProfilMikrotik = @{ Nom = 'MikroTik' }
 
 $CommandesParDefaut = @'
-# version-commandes: 6
+# version-commandes: 7
 # Commandes envoyées aux switchs, rangées par marque. Le script reconnaît la marque tout seul
 # (show version / display version, bannière de connexion) puis envoie la section qui correspond.
 # - Une commande par ligne. Les lignes qui commencent par # sont ignorées.
@@ -100,6 +100,7 @@ show vlan
 show lacp aggregates
 show lacp interfaces
 show lldp neighbor-info detail
+show lldp configuration
 show mac-address-table
 show arp
 show spanning-tree
@@ -119,6 +120,7 @@ show vlans
 show trunks
 show lacp
 show lldp info remote-device detail
+show lldp config
 show cdp neighbors detail
 show mac-address
 show arp
@@ -498,6 +500,18 @@ while ($true) {
     }
 }
 
+# ---------------- LLDP ----------------
+# Sans LLDP, le relevé voit mal les liens entre switchs et les caméras. Le script peut l'activer là où il est coupé :
+# c'est la SEULE modification qu'il fait sur un switch, et seulement si vous l'acceptez ici.
+Titre 'LLDP (voisins de chaque port)'
+Write-Host 'Sans LLDP, le relevé voit mal les liens entre switchs et les caméras. Là où il est coupé :'
+Write-Host '  Entrée : l''activer pour ce relevé (non enregistré : le switch revient comme avant à son prochain redémarrage)'
+Write-Host '  E      : l''activer et l''enregistrer dans la configuration du switch'
+Write-Host '  N      : ne rien changer sur les switchs (lecture seule)'
+$r = (Read-Host 'LLDP').Trim()
+$LldpMode = if ($r -match '^[nN]') { 'N' } elseif ($r -match '^[eE]') { 'E' } else { 'O' }
+Journal ("LLDP : " + @{ N = 'ne rien changer'; O = 'activer sans enregistrer'; E = 'activer et enregistrer' }[$LldpMode])
+
 # Mémoire par site : quel identifiant a marché sur quel switch (sans mot de passe)
 $fMem = Join-Path $Dossier 'identifiant-par-switch.csv'
 $Memoire = @{}
@@ -582,7 +596,8 @@ function Detecter-Marque($texte, $invite) {
 #  3. commandes de la marque, puis sauvegarde de la configuration ; « enable » si le prompt finit par « > » ;
 #  4. sortie propre (exit / quit / logout, en répondant aux questions « sauvegarder ? » / « se déconnecter ? »).
 # $ids : identifiants dans l'ordre d'essai ; $debut : premier identifiant à utiliser (celui passé à plink).
-function Dialoguer($argsTxt, $ids, $debut, $delai) {
+# $forcees : commandes imposées par marque (activation de LLDP) à la place de commandes.txt, sans sauvegarde.
+function Dialoguer($argsTxt, $ids, $debut, $delai, $forcees = $null) {
     $script:nPlink++
     Journal ('plink ' + ($argsTxt -replace '-pw "(?:[^"\\]|\\.)*"', '-pw ****') + '  (dialogue)')
     $psi = New-Object Diagnostics.ProcessStartInfo
@@ -643,7 +658,8 @@ function Dialoguer($argsTxt, $ids, $debut, $delai) {
         if ($q -match '(?i)maximum (cli|ssh|telnet)? ?session|too many (sessions|users|connections)|session limit') { $probleme = 'sessions'; break }
         if ($sorties -gt 0 -and $q -match '(?i)press any|press <?enter|user ?name\s*:|login\s*:') { $fin = $true; break }   # déconnecté après la sortie
         if ($q -match '(?i)too many login failures|please wait for \d+ seconds|locked out|account (is )?locked') { $probleme = 'bloque'; break }
-        # questions oui / non : ne jamais sauvegarder, accepter la déconnexion
+        # questions oui / non : ne jamais sauvegarder (sauf « LLDP : E », où l'enregistrement a été demandé), accepter la déconnexion
+        if ($forcees -and $LldpMode -eq 'E' -and $q -match '(?i)(overwrite|save|sauvegard|enregistr|copy)[^\n]*[\[(]\s*y(es)?\s*/\s*n') { if ($ms_calme -ge 300) { & $envoyer 'y' }; continue }
         if ($q -match '(?i)(save|sauvegard|enregistr)[^\n]*[\[(]\s*y(es)?\s*/\s*n') { if ($ms_calme -ge 300) { & $envoyer 'n' }; continue }
         if ($q -match '(?i)(log ?out|quit|exit|disconnect|déconnect)[^\n]*[\[(]\s*y(es)?\s*/\s*n') { if ($ms_calme -ge 300) { & $envoyer 'y' }; continue }
         if ($q -match '(?i)-+\s*\(?more[^\n]*?\)?\s*-+|press any key|press <?enter>? to continue|press <?space>? to continue') {
@@ -699,13 +715,20 @@ function Dialoguer($argsTxt, $ids, $debut, $delai) {
                 }
                 $pr = $Profils[$marque]; $sortie = $pr.Sortie
                 $sec = if ($CmdMarques[$marque]) { $CmdMarques[$marque] } else { $CmdMarques['defaut'] }
-                $sauvegarde = $sec.Sauvegarde
-                $cmds = @($sec.Cmds | Where-Object { $sondesFaites -notcontains $_ })
-                if ($sauvegarde) { $cmds += $sauvegarde }
-                if ($pr.Enable -and $derniere -match '>$' -and $invite -notmatch '^<|@') { $cmds = @('enable') + $cmds }
+                if ($forcees) {
+                    $sauvegarde = ''
+                    $cmds = if ($forcees.Contains($marque)) { @($forcees[$marque]) } else { @() }
+                    if ($cmds.Count -and $LldpMode -eq 'E' -and $EnregistrerConf[$marque]) { $cmds += $EnregistrerConf[$marque] }
+                } else {
+                    $sauvegarde = $sec.Sauvegarde
+                    $cmds = @($sec.Cmds | Where-Object { $sondesFaites -notcontains $_ })
+                    if ($sauvegarde) { $cmds += $sauvegarde }
+                }
+                if ($cmds.Count -and $pr.Enable -and $derniere -match '>$' -and $invite -notmatch '^<|@') { $cmds = @('enable') + $cmds }
                 Journal ("  marque : " + $pr.Nom + " (" + $cmds.Count + " commandes)")
                 $phase = 'commandes'; $i = 0
-                if ($cmds[0] -eq 'enable') { $attendEnable = $true; $enableFait = $true; & $envoyer 'enable'; $i = 1; $invite = '' }
+                if (-not $cmds.Count) { $phase = 'sortie'; [void]$marques.Add([pscustomobject]@{ Cmd = '(sortie)'; Debut = $ms.Length }); & $envoyer $sortie[0]; $sorties = 1 }
+                elseif ($cmds[0] -eq 'enable') { $attendEnable = $true; $enableFait = $true; & $envoyer 'enable'; $i = 1; $invite = '' }
                 else { & $lancer $cmds[$i]; $i++ }
             } elseif ($phase -eq 'commandes') {
                 $refusee = $st.ligne -and $q -match $Refus
@@ -763,7 +786,7 @@ function Decoder-RouterOS($t) {
 }
 
 function Resultat($ip, $etat, $detail) {
-    return [pscustomobject]@{ IP = $ip; Nom = ''; Marque = ''; Identifiant = ''; Etat = $etat; Detail = $detail; Fichier = ''; Config = '' }
+    return [pscustomobject]@{ IP = $ip; Nom = ''; Marque = ''; Identifiant = ''; Etat = $etat; Detail = $detail; Fichier = ''; Config = ''; LldpCoupe = $false; MT = $null }
 }
 function Echec($ip, $msg) {
     $raison = ($msg -split "`n" | Where-Object { $_.Trim() -and $_ -notmatch '^(Looking up|Connecting to|We claim|Event Log|Doing|Using)' } | Select-Object -Last 1)
@@ -772,6 +795,16 @@ function Echec($ip, $msg) {
     return (Resultat $ip 'ÉCHEC' ([string]$raison).Trim())
 }
 $Refus = '(?i)invalid input|invalid command|incomplete command|unrecognized command|unknown command|bad command|syntax error|invalid word|incomplete word|no such interface|invalid port|expected end of command|% ?error'
+# LLDP coupé : message du switch (Cisco « % LLDP is not enabled », Aruba / HP « LLDP Enabled : No »…)
+$LldpCoupe = '(?im)lldp[^\r\n]{0,30}\b(is not enabled|not enabled|is disabled|disabled globally|not running)\b|^\s*LLDP Enabled(\s*\[Yes\])?\s*:\s*No\b'
+# Activation de LLDP, par marque (mode configuration, puis retour). Les autres marques : à faire dans l'interface web.
+$ActiverLldp = @{
+    cisco   = @('configure terminal', 'lldp run', 'end')
+    arubacx = @('configure terminal', 'lldp enable', 'end')
+    hp      = @('configure terminal', 'lldp run', 'end')
+    zyxel   = @('configure', 'lldp', 'exit')
+}
+$EnregistrerConf = @{ cisco = 'write memory'; arubacx = 'write memory'; hp = 'write memory'; zyxel = 'write memory' }
 $AuthRefusee = '(?i)access denied|password was not accepted|authentication (failed|refused)|no supported authentication|too many authentication failures|permission denied'
 
 function Attendre-Blocage($ip) {
@@ -782,7 +815,8 @@ function Attendre-Blocage($ip) {
     Write-Host ' reprise' -ForegroundColor Yellow
 }
 
-function Relever($ip, $mt) {
+# $activer : ne fait qu'activer LLDP (mêmes identifiants, même connexion), sans relevé ni fichier.
+function Relever($ip, $mt, $activer = $false) {
     Journal "=== $ip ==="
     $liste = @(Ordre-Ids $ip)   # (nom distinct de $Ids : PowerShell ne distingue pas les majuscules)
     $tmp  = Join-Path $env:TEMP ('carto_' + [guid]::NewGuid().ToString('N'))
@@ -858,7 +892,7 @@ function Relever($ip, $mt) {
             # Si le switch refuse l'identifiant, on passe au suivant de la liste.
             $r = $null
             while ($k -lt $liste.Count) {
-                $r = Dialoguer ((& $base $k) + $(if ($script:viaTelnet) { " -batch $ip" } else { " -batch -t $ip" })) $liste $k $Delai
+                $r = Dialoguer ((& $base $k) + $(if ($script:viaTelnet) { " -batch $ip" } else { " -batch -t $ip" })) $liste $k $Delai $(if ($activer) { $ActiverLldp } else { $null })
                 if (-not $script:viaTelnet -and $r.Octets.Length -eq 0 -and $r.Err -match $sshFerme) { Journal '  SSH coupé par le switch : essai en Telnet'; $script:viaTelnet = $true; continue }
                 if ($r.Octets.Length -eq 0 -and $r.Err -match $cle -and -not $cleVue) { $cleVue = $true; Accepter-Cle $r.Err; continue }
                 if ($r.Octets.Length -eq 0 -and $r.Err -match $AuthRefusee) { Journal ("  identifiant « " + $liste[$k].User + " » refusé"); $k++; continue }
@@ -873,6 +907,13 @@ function Relever($ip, $mt) {
                 bloque   = 'switch bloqué après des échecs de login : réessayez dans quelques minutes'
             }
             if ($r.Probleme) { return (Resultat $ip 'ÉCHEC' $txtPb[$r.Probleme]) }
+            if ($activer) {
+                $nm = if ($Profils[$r.Marque]) { $Profils[$r.Marque].Nom } else { 'marque non reconnue' }
+                if (-not $ActiverLldp.Contains($r.Marque)) { return (Resultat $ip 'NON' "$nm : pas d'activation automatique, à faire dans l'interface web du switch") }
+                if ($r.Refus) { return (Resultat $ip 'ÉCHEC' "$nm : commande refusée par le switch (droits insuffisants ou syntaxe de cette gamme) : à faire à la main") }
+                Journal ("  LLDP activé" + $(if ($LldpMode -eq 'E') { ' et enregistré' } else { ' (non enregistré)' }))
+                return (Resultat $ip 'OK' $nm)
+            }
             if ($script:viaTelnet -and $r.Octets.Length -eq 0) { return (Resultat $ip 'ÉCHEC' "SSH et Telnet refusés par le switch (activer SSH dans son interface web)") }
             if (-not $r.Commandes -or $r.Envoyees -eq 0) { return (Echec $ip $r.Err) }
             $fini = $r.Fini; $brut = $r.Octets; $marque = $r.Marque; $sauvegarde = $r.Sauvegarde; $invite = $r.Invite
@@ -938,7 +979,9 @@ function Relever($ip, $mt) {
         $inval = if ($mt) { ([regex]::Matches($texte, $Refus)).Count } else { [int]$r.Refus }
         $detail = if ($inval) { "$inval commande(s) refusée(s) par le switch (normal pour les commandes d'une autre gamme)" } else { '' }
         if ($script:viaTelnet) { $detail = ('relevé en Telnet (SSH fermé sur le switch). ' + $detail).Trim() }
-        return [pscustomobject]@{ IP = $ip; Nom = $nom; Marque = $nomMarque; Identifiant = $login; Etat = $etat; Detail = $detail; Fichier = $fichier; Config = $config }
+        $lldp = (-not $mt) -and ($texte -match $LldpCoupe)
+        if ($lldp) { Journal '  LLDP coupé sur ce switch' }
+        return [pscustomobject]@{ IP = $ip; Nom = $nom; Marque = $nomMarque; Identifiant = $login; Etat = $etat; Detail = $detail; Fichier = $fichier; Config = $config; LldpCoupe = $lldp; MT = $mt }
     }
     finally { Start-Sleep -Milliseconds 200; Remove-Item -Path $tmp -Recurse -Force -ErrorAction SilentlyContinue }
 }
@@ -974,6 +1017,7 @@ while ($true) {
         if ($ajout.Count) { Add-Content -Path $fListe -Value $ajout -Encoding UTF8 }
     }
     $premier = $false
+    $aRefaire = @()
 
     foreach ($cible in $cibles) {
         $ip = $cible.IP
@@ -1001,9 +1045,35 @@ while ($true) {
                 }
             }
         }
+        if ($r.LldpCoupe) {
+            if ($LldpMode -eq 'N') { Write-Host '                   LLDP coupé sur ce switch : liens moins sûrs (relancez avec LLDP activé, ou activez-le à la main)' -ForegroundColor Yellow }
+            else {
+                Write-Host '                   LLDP coupé : activation...' -NoNewline
+                $a = Relever $r.IP $r.MT $true
+                if ($a.Etat -eq 'OK') { Write-Host $(if ($LldpMode -eq 'E') { ' activé et enregistré' } else { ' activé (non enregistré)' }) -ForegroundColor Green; $aRefaire += $cible }
+                else { Write-Host (' ' + $a.Detail) -ForegroundColor Yellow }
+                $r.Detail = ("LLDP coupé : " + $(if ($a.Etat -eq 'OK') { 'activé par le script' + $(if ($LldpMode -eq 'E') { ' et enregistré' } else { ' (non enregistré)' }) } else { $a.Detail }) + '. ' + $r.Detail).Trim()
+            }
+        }
         $bilan += $r
         $r | Select-Object @{n='Date';e={Get-Date -Format 'yyyy-MM-dd HH:mm'}}, @{n='Site';e={$NomSite}}, IP, Nom, Marque, Identifiant, Etat, Detail, Fichier, Config |
             Export-Csv -Path $fBilan -Delimiter ';' -NoTypeInformation -Encoding UTF8 -Append
+    }
+
+    # LLDP vient d'être activé : les voisins s'annoncent toutes les 30 s. On attend, puis on relève à nouveau ces switchs.
+    if ($aRefaire.Count) {
+        Write-Host ''
+        for ($s = 35; $s -gt 0; $s--) { Write-Host ("`r  LLDP activé sur $($aRefaire.Count) switch(s) : nouveau relevé dans $s s ") -NoNewline; Start-Sleep 1 }
+        Write-Host ''
+        foreach ($cible in $aRefaire) {
+            Write-Host ("  {0,-16} nouveau relevé (LLDP actif)..." -f $cible.IP) -NoNewline
+            $r = Relever $cible.IP $cible.MT
+            if ($r.Etat -like 'OK*') { Write-Host (" {0}  {1}" -f $r.Etat, $r.Nom) -ForegroundColor Green } else { Write-Host (" ÉCHEC : " + $r.Detail) -ForegroundColor Red }
+            $r.Detail = ('relevé refait après activation de LLDP. ' + $r.Detail).Trim()
+            $bilan = @($bilan | Where-Object { $_.IP -ne $cible.IP }) + $r
+            $r | Select-Object @{n='Date';e={Get-Date -Format 'yyyy-MM-dd HH:mm'}}, @{n='Site';e={$NomSite}}, IP, Nom, Marque, Identifiant, Etat, Detail, Fichier, Config |
+                Export-Csv -Path $fBilan -Delimiter ';' -NoTypeInformation -Encoding UTF8 -Append
+        }
     }
 }
 

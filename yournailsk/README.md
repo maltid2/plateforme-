@@ -39,7 +39,9 @@ Le créneau est enregistré **avant** le paiement : vérifier que l'acompte est 
 
 Le site n'enregistre aucune donnée : le formulaire est transmis à Calendly.
 
-## Film d'ouverture
+## Entrée du site
 
-`public/ouverture/ouverture.mp4` (6 s, sans son) et sa dernière image `fin.webp`. Pour changer de film, remplacer ces deux fichiers.
-Il passe en plein écran une fois par visite, puis tourne en boucle à côté du nom. L'ouverture est sautée si la visiteuse a réduit les animations ou si la lecture automatique est refusée.
+Une arche dans les nuages : au clic sur « Entrer dans le salon » (ou seule après 6,5 s), les portes s'ouvrent sur le film.
+Elle passe une fois par visite, et jamais si la visiteuse a réduit les animations.
+
+Fichiers dans `public/ouverture/` : le décor (`arche`, `porte-*`, `nuage*`), le film `ouverture.mp4` (6 s, sans son, en boucle) et son image d'attente `affiche.webp`. Pour changer de film, remplacer ces deux derniers.

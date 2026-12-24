@@ -7,66 +7,97 @@ import { euros, poses, site } from "@/lib/site";
 
 const PREMIER_PRIX = Math.min(...poses.flatMap((p) => p.prix ?? []));
 
+const DECOR = "/ouverture/";
+
 /**
- * Le film d'ouverture occupe d'abord tout l'écran. À la fin, il se range à côté du nom et tourne en boucle.
- * L'ouverture ne passe qu'une fois par visite, et cède la place si la lecture est refusée.
+ * L'entrée : une arche dans les nuages, l'enseigne allumée. Au clic, les portes s'ouvrent, on traverse,
+ * et le film se range à côté du nom. Sans clic, les portes s'ouvrent seules au bout de quelques secondes.
+ * L'entrée ne passe qu'une fois par visite, et jamais si la visiteuse a réduit les animations.
  */
 export function Accueil() {
   const film = useRef<HTMLVideoElement>(null);
-  const [ouvert, setOuvert] = useState(false);
+  const [etape, setEtape] = useState<"porte" | "entree" | "ouvert">("porte");
   const [lecture, setLecture] = useState(false);
+  const ouvert = etape === "ouvert";
 
-  const ouvrir = useCallback(() => {
-    try {
-      sessionStorage.setItem("film-vu", "1");
-    } catch {}
-    setOuvert(true);
-  }, []);
+  const entrer = useCallback(() => setEtape((e) => (e === "porte" ? "entree" : e)), []);
 
   useEffect(() => {
-    const video = film.current!;
     const calme = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let vu = calme;
     try {
-      vu ||= sessionStorage.getItem("film-vu") === "1";
+      vu ||= sessionStorage.getItem("entree-vue") === "1";
     } catch {}
-    const image = vu ? requestAnimationFrame(ouvrir) : 0;
-    if (calme) return () => cancelAnimationFrame(image);
-    // Lecture refusée (économie d'énergie) ou réseau trop lent : le site s'ouvre sans attendre.
-    let demonte = false;
-    video.play().catch(() => !demonte && ouvrir());
-    const secours = setTimeout(() => video.currentTime === 0 && ouvrir(), 4000);
+    if (vu) {
+      const image = requestAnimationFrame(() => {
+        setEtape("ouvert");
+        if (!calme) film.current?.play().catch(() => {});
+      });
+      return () => cancelAnimationFrame(image);
+    }
+    const seule = setTimeout(entrer, 6500);
+    return () => clearTimeout(seule);
+  }, [entrer]);
+
+  useEffect(() => {
+    if (etape !== "entree") return;
+    try {
+      sessionStorage.setItem("entree-vue", "1");
+    } catch {}
+    const lire = setTimeout(() => film.current?.play().catch(() => {}), 2000);
+    const fin = setTimeout(() => setEtape("ouvert"), 3300);
     return () => {
-      demonte = true;
-      cancelAnimationFrame(image);
-      clearTimeout(secours);
+      clearTimeout(lire);
+      clearTimeout(fin);
     };
-  }, [ouvrir]);
+  }, [etape]);
 
   return (
-    <section data-film={ouvert ? undefined : ""} className="accueil relative isolate h-svh min-h-[600px] overflow-hidden">
+    <section
+      data-etape={etape}
+      className="accueil relative isolate h-svh min-h-[600px] overflow-hidden"
+      onPointerMove={(e) => {
+        if (etape !== "porte" || e.pointerType !== "mouse") return;
+        e.currentTarget.style.setProperty("--px", String((e.clientX / window.innerWidth) * 2 - 1));
+        e.currentTarget.style.setProperty("--py", String((e.clientY / window.innerHeight) * 2 - 1));
+      }}
+    >
+      {!ouvert && <div aria-hidden className="ciel" />}
+
       <div className="film">
-        <video
-          ref={film}
-          src="/ouverture/ouverture.mp4"
-          poster="/ouverture/fin.webp"
-          muted
-          playsInline
-          preload="auto"
-          aria-hidden
-          tabIndex={-1}
-          className={ouvert || lecture ? "" : "opacity-0"}
-          onPlay={() => setLecture(true)}
-          onPause={() => setLecture(false)}
-          onError={ouvrir}
-          onEnded={(e) => {
-            ouvrir();
-            e.currentTarget.play().catch(() => {});
-          }}
-        />
+        <div>
+          <video
+            ref={film}
+            src={`${DECOR}ouverture.mp4`}
+            poster={`${DECOR}affiche.webp`}
+            muted
+            loop
+            playsInline
+            preload="auto"
+            aria-hidden
+            tabIndex={-1}
+            onPlay={() => setLecture(true)}
+            onPause={() => setLecture(false)}
+          />
+        </div>
       </div>
 
-      {ouvert ? (
+      {!ouvert && (
+        <div className="seuil">
+          <div aria-hidden className="arche">
+            <div className="portes">
+              <span style={{ backgroundImage: `url(${DECOR}porte-gauche.webp)` }} />
+              <span style={{ backgroundImage: `url(${DECOR}porte-droite.webp)` }} />
+            </div>
+          </div>
+          <div aria-hidden className="nuage nuage-gauche"><i /></div>
+          <div aria-hidden className="nuage nuage-droite"><i /></div>
+          <p aria-hidden className="neon script">{[...site.nom].map((l, i) => <span key={i} style={{ "--i": i } as React.CSSProperties}>{l}</span>)}</p>
+          <Button onClick={entrer} className="entrer h-14 px-9 text-lg!">Entrer dans le salon</Button>
+        </div>
+      )}
+
+      {ouvert && (
         <Button
           variant="ghost"
           aria-label={lecture ? "Mettre la vidéo en pause" : "Lire la vidéo"}
@@ -75,8 +106,6 @@ export function Accueil() {
         >
           {lecture ? <IconPlayerPause aria-hidden className="size-5" /> : <IconPlayerPlay aria-hidden className="size-5" />}
         </Button>
-      ) : (
-        <Button variant="ghost" onClick={ouvrir} className="absolute right-5 bottom-6 z-20 h-12 border border-primary bg-noir/70 px-6 text-base! lg:right-10 lg:bottom-10">Passer</Button>
       )}
 
       <header className="apparait absolute inset-x-0 top-0 z-10 flex items-center justify-end px-5 pt-4 lg:px-10 lg:pt-6">

@@ -41,7 +41,8 @@ Le site n'enregistre aucune donnée : le formulaire est transmis à Calendly.
 
 ## Entrée du site
 
-Une arche dans les nuages : au clic sur « Entrer dans le salon » (ou seule après 6,5 s), les portes s'ouvrent sur un rideau de velours et quatre mains arrivent autour du nom. Chaque main mène à la réservation de sa pose.
+L'entrée joue seule : une lumière allume l'enseigne lettre par lettre, la porte s'ouvre et on la traverse (4,3 s, bouton « Passer »).
+Ensuite, le défilement pilote la scène : le nom, puis les quatre mains, puis une pose cadrée avec son bouton de réservation.
 L'entrée passe une fois par visite, et jamais si la visiteuse a réduit les animations.
 
 Le décor est dans `public/ouverture/`, les mains dans `public/mains/`.

@@ -108,23 +108,47 @@
   text-shadow: 0 0 0.03em #ffe9c2, 0 0 0.09em #ffcf7a, 0 0 0.22em #e9a53b, 0 0 0.5em rgb(233 150 45 / 0.75), 0 0 1em rgb(233 140 40 / 0.4);
 }
 
-/* Salle : le rideau de velours et quatre mains, vus à travers l'arche puis plein écran */
+/* Accueil : un plateau fixe, que le défilement fait avancer. --d va de 0 à 1 ;
+   --a : le nom s'efface et les mains entrent ; --b : la phrase ; --c : une pose est cadrée. */
+@property --d { syntax: "<number>"; inherits: true; initial-value: 0; }
+.accueil {
+  position: relative; height: 340svh;
+  --a: clamp(0, var(--d) / 0.34, 1); --b: clamp(0, (var(--d) - 0.2) / 0.14, 1); --c: clamp(0, (var(--d) - 0.56) / 0.2, 1);
+}
+.plateau { position: sticky; top: 0; isolation: isolate; height: 100svh; min-height: 600px; overflow: hidden; }
 .salle { position: absolute; inset: 0; overflow: hidden; }
-.velours { position: absolute; inset: -22%; background: linear-gradient(transparent 62%, var(--noir) 84.5%), url(/ouverture/velours.webp) center / cover; }
-.main { position: absolute; height: var(--h); width: fit-content; outline-offset: -8px; transform: translate(calc(var(--px, 0) * var(--p, 10px)), calc(var(--py, 0) * var(--p, 10px))) rotate(var(--r)); }
-.main img { height: 100%; width: auto; max-width: none; filter: drop-shadow(0 18px 26px rgb(0 0 0 / 0.55)); transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.velours { position: absolute; inset: -22%; background: linear-gradient(transparent 62%, var(--noir) 84.5%), url(/ouverture/velours.webp) center / cover; scale: calc(1 + var(--d) * 0.5); }
+.main { position: absolute; height: var(--h); width: fit-content; outline-offset: -8px; opacity: calc(1 - var(--c) * 0.75);
+  transform: translate(calc(var(--px, 0) * var(--p, 10px) + var(--ax) * (var(--a) * 1.3 - 0.3)), calc(var(--py, 0) * var(--p, 10px) + var(--ay) * (var(--a) * 1.3 - 0.3))) rotate(var(--r)) scale(calc(1 + var(--a) * 0.16)); }
+.main img { height: 100%; width: auto; max-width: none; filter: drop-shadow(0 18px 26px rgb(0 0 0 / 0.6)); transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .main:is(:hover, :focus-visible) img { transform: scale(1.06); }
 .accueil:not([data-etape="ouvert"]) .main { visibility: hidden; }
-.main-full-deco { --h: 33svh; --r: -14deg; --dx: -70%; --dy: -60%; top: 5svh; left: -13vw; --p: -9px; }
-.main-duo { --h: 31svh; --r: 34deg; --dx: 70%; --dy: -60%; top: 5svh; right: -8vw; }
-.main-deco-1 { --h: 25svh; --r: 24deg; --dx: -70%; --dy: 60%; bottom: 0; left: -14vw; }
-.main-french { --h: 27svh; --r: 4deg; --dx: 70%; --dy: 60%; bottom: 0; right: -14vw; --p: -9px; }
+.main-full-deco { --h: 33svh; --r: -14deg; --dx: -70%; --dy: -60%; --ax: 9vw; --ay: 4svh; top: 5svh; left: -13vw; --p: -9px; }
+.main-duo { --h: 31svh; --r: 34deg; --dx: 70%; --dy: -60%; --ax: -7vw; --ay: 4svh; top: 5svh; right: -8vw; }
+.main-french { --h: 27svh; --r: 4deg; --dx: 70%; --dy: 60%; --ax: -9vw; --ay: -7svh; bottom: 0; right: -14vw; --p: -9px; }
+/* La pose vedette part de son coin et vient se placer dans le viseur */
+.main-deco-1 { --h: 25svh; --r: 24deg; --dx: -70%; --dy: 60%; --ax: 9vw; --ay: -8svh; --g: -14vw; --o: 0svh; --z: 1.5; bottom: var(--o); left: var(--g); opacity: 1;
+  transform: translate(calc((var(--px, 0) * 10px + var(--ax) * (var(--a) * 1.3 - 0.3)) * (1 - var(--c)) + (50vw - var(--g) - 0.474 * var(--h)) * var(--c)), calc((var(--py, 0) * 10px + var(--ay) * (var(--a) * 1.3 - 0.3)) * (1 - var(--c)) - (56svh - var(--o) - 0.5 * var(--h)) * var(--c))) rotate(calc(var(--r) * (1 - var(--c)))) scale(calc(1 + var(--a) * 0.16 + var(--c) * (var(--z) - 1.16))); }
 @media (min-width: 700px) {
-  .main-full-deco { --h: min(56svh, 46vw); left: -3vw; top: 1svh; }
-  .main-duo { --h: min(54svh, 44vw); right: 0; top: -3svh; }
-  .main-deco-1 { --h: min(46svh, 38vw); left: -2vw; bottom: -3svh; }
-  .main-french { --h: min(50svh, 42vw); right: -2vw; bottom: -2svh; }
+  .main-full-deco { --h: min(56svh, 46vw); --ax: 9vw; left: -3vw; top: 1svh; }
+  .main-duo { --h: min(54svh, 44vw); --ax: -9vw; right: 0; top: -3svh; }
+  .main-deco-1 { --h: min(46svh, 38vw); --ax: 4vw; --ay: -3svh; --g: -2vw; --o: -3svh; --z: 1.22; }
+  .main-french { --h: min(50svh, 42vw); --ax: -4vw; --ay: -3svh; right: -2vw; bottom: -2svh; }
 }
+.acte { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-inline: 1.25rem; text-align: center; pointer-events: none; }
+.acte[inert] * { pointer-events: none; }
+.acte-nom { opacity: calc(1 - var(--a) * 1.9); transform: translateY(calc(var(--a) * -14svh)) scale(calc(1 + var(--a) * 0.25)); }
+.acte-mains { opacity: calc(var(--b) - var(--c) * 3); transform: translateY(calc((1 - var(--b)) * 7svh - var(--c) * 7svh)); filter: drop-shadow(0 0 0.8rem var(--noir)) drop-shadow(0 0 1.6rem var(--noir)); }
+.acte-vedette { opacity: var(--c); }
+.viseur { position: absolute; left: 50%; top: 44%; width: min(84vw, 62svh); height: 47svh; translate: -50% -50%; scale: calc(1.5 - var(--c) * 0.5); }
+.viseur i { position: absolute; width: 2.6rem; height: 2.6rem; border: 2px solid var(--primary); }
+.viseur i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; }
+.viseur i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
+.viseur i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
+.viseur i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
+@media (min-width: 700px) { .viseur { width: min(80vw, 74svh); height: 60svh; } }
+.legende { position: absolute; bottom: 7svh; }
+.legende h2 { text-shadow: 0 0 1rem var(--noir); }
 .accueil:not([data-etape="ouvert"]) :is(.apparait, .enseigne) { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   .accueil[data-etape="ouvert"] .main { animation: arriver 1.3s cubic-bezier(0.16, 0.9, 0.25, 1) both; }
@@ -144,48 +168,49 @@
   70%, 100% { opacity: 1; }
 }
 
-/* Entrée. --u : une demi-largeur de porte ; --s : l'agrandissement quand on avance */
+/* Entrée. --u : l'unité du décor ; --cy : le milieu de la porte à l'écran ; --s : l'agrandissement quand on avance */
 @property --s { syntax: "<number>"; inherits: true; initial-value: 1; }
-.accueil { --u: min(19svh, 29vw); --cy: 46%; }
+.accueil { --u: min(18svh, 28vw); --cy: 57%; --ecart: -0.3; }
+@media (min-width: 700px) { .accueil { --ecart: 0.32; } }
 .ciel, .seuil { position: absolute; inset: 0; }
-.ciel { z-index: -1; background: #1e0412 url(/ouverture/nuages-fond.webp) center / cover; transform: translate(calc(var(--px, 0) * -8px), calc(var(--py, 0) * -5px)) scale(calc(1.04 + (var(--s) - 1) * 0.16)); }
+.ciel { z-index: -1; background: var(--noir) url(/ouverture/nuages-fond.webp) center / cover; transform: translate(calc(var(--px, 0) * -8px), calc(var(--py, 0) * -5px)) scale(calc(1.04 + (var(--s) - 1) * 0.12)); }
 .seuil { z-index: 20; overflow: hidden; }
-.arche { position: absolute; left: 50%; top: var(--cy); width: calc(4.8 * var(--u)); height: calc(5 * var(--u)); margin: calc(-2.2 * var(--u)) 0 0 calc(-2.4 * var(--u)); transform-origin: 50% 44%; transform: scale(var(--s)); }
-.arche::after { content: ""; position: absolute; inset: 0; background: url(/ouverture/arche.webp) center / 100% 100%; mask-image: linear-gradient(#000 85%, transparent 93%); }
-.portes { position: absolute; left: calc(1.4 * var(--u)); top: calc(0.5 * var(--u)); width: calc(2 * var(--u)); height: calc(3.4 * var(--u)); display: flex; perspective: calc(5 * var(--u)); }
-.portes span { width: 50%; background-size: 100% 100%; transform-origin: 0 50%; }
-.portes span { background-image: url(/ouverture/porte-gauche.webp); }
-.portes span + span { transform-origin: 100% 50%; background-image: url(/ouverture/porte-droite.webp); }
-.nuage { position: absolute; left: 50%; top: var(--cy); width: calc(9.7 * var(--u)); aspect-ratio: 3 / 2; --sens: -1; transform: translate(calc(-50% + var(--px, 0) * 16px + var(--sens) * (var(--s) - 1) * 24vw), calc(-43.4% + var(--py, 0) * 9px + (var(--s) - 1) * 5vh)) scale(calc(1 + (var(--s) - 1) * 0.55)); }
+.arche { position: absolute; left: 50%; top: var(--cy); width: calc(4.8 * var(--u)); height: calc(5 * var(--u)); margin: calc(-2.725 * var(--u)) 0 0 calc(-2.4 * var(--u)); transform-origin: 50% 54.5%; transform: scale(var(--s)); perspective: calc(5 * var(--u)); perspective-origin: 50% 54.5%; }
+.arche::before { content: ""; position: absolute; inset: 0; background: url(/ouverture/arche.webp) center / 100% 100%; mask-image: linear-gradient(#000 88%, transparent 97%); }
+.porte { position: absolute; left: calc(1.78 * var(--u)); top: calc(1.55 * var(--u)); width: calc(1.24 * var(--u)); height: calc(2.35 * var(--u)); transform-origin: 100% 50%; transform-style: preserve-3d; }
+.porte i { position: absolute; inset: 0; background: url(/ouverture/porte.webp) center / 100% 100%; }
+/* La tranche de la porte, visible quand elle pivote */
+.porte::after { content: ""; position: absolute; inset-block: 0; left: 0; width: calc(0.07 * var(--u)); background: linear-gradient(90deg, #8a5f28, #2a1d0e); transform-origin: 0 50%; transform: rotateY(90deg); }
+.nuage { position: absolute; left: 50%; top: var(--cy); width: calc(9.7 * var(--u)); aspect-ratio: 3 / 2; --sens: -1; transform: translate(calc(-50% + var(--px, 0) * 16px + var(--sens) * (var(--ecart) * var(--u) + (var(--s) - 1) * 16vw)), calc(-43.4% - 0.45 * var(--u) + var(--py, 0) * 9px + (var(--s) - 1) * 5vh)) scale(calc(1 + (var(--s) - 1) * 0.6)); }
 .nuage-droite { --sens: 1; }
 .nuage i { position: absolute; inset: 0; background: url(/ouverture/nuage-gauche.webp) center / 100% 100%; mask-image: linear-gradient(#000 78%, transparent 99%); }
 .nuage-droite i { background-image: url(/ouverture/nuage-droite.webp); }
-.neon { position: absolute; inset-inline: 0; top: calc(var(--cy) - 1.25 * var(--u)); text-align: center; white-space: nowrap; line-height: 1; font-size: min(21vw, 1.3 * var(--u)); }
+/* L'enseigne au-dessus de la porte : tubes éteints, qu'une lumière allume un à un */
+.neon { position: absolute; inset-inline: 0 3%; top: calc(0.8 * var(--u)); text-align: center; white-space: nowrap; line-height: 1; font-size: calc(0.51 * var(--u)); }
 .neon span { display: inline-block; white-space: pre; }
-.entrer { position: absolute; left: 50%; top: calc(var(--cy) + 2.05 * var(--u)); translate: -50%; box-shadow: 0 0 2.5rem rgb(233 165 59 / 0.45); }
-.accueil:not([data-etape="ouvert"]) .salle { clip-path: inset(calc(var(--cy) - 1.68 * var(--u) * var(--s)) calc(50% - 0.99 * var(--u) * var(--s)) calc(100% - var(--cy) - 1.7 * var(--u) * var(--s)) round calc(0.99 * var(--u) * var(--s)) calc(0.99 * var(--u) * var(--s)) 0 0); }
-@media (prefers-reduced-motion: reduce) { .seuil, .ciel { display: none; } }
+.accueil:not([data-etape="ouvert"]) .salle { clip-path: inset(max(0%, var(--cy) - 1.175 * var(--u) * var(--s)) max(0%, 50% - 0.62 * var(--u) * var(--s)) max(0%, 100% - var(--cy) - 1.175 * var(--u) * var(--s))); background: #050403; }
+@media (prefers-reduced-motion: reduce) { .seuil, .ciel, .acte-mains, .acte-vedette { display: none; } .accueil { height: auto; } }
 @media (prefers-reduced-motion: no-preference) {
-  .neon { animation: allumer 1.5s linear 0.5s both; }
-  .entrer { animation: apparaitre 0.8s ease-out 1.7s both; }
   .nuage i { animation: flotter 9s ease-in-out infinite alternate; }
   .nuage-droite i { animation-delay: -5s; }
-  .accueil[data-etape="entree"] { animation: avancer 2.1s cubic-bezier(0.6, 0, 0.35, 1) 0.8s both; }
-  .accueil[data-etape="entree"] .velours { animation: approcher 2.1s cubic-bezier(0.6, 0, 0.35, 1) 0.8s both; }
-  .accueil[data-etape="entree"] .portes span { animation: ouvrir-gauche 1.4s cubic-bezier(0.5, 0, 0.15, 1) 0.25s both; }
-  .accueil[data-etape="entree"] .portes span + span { animation-name: ouvrir-droite; }
-  .accueil[data-etape="entree"] .ciel { animation: eteindre 0.8s linear 1.9s both; }
-  .accueil[data-etape="entree"] .neon { animation: none; }
-  .accueil[data-etape="entree"] .neon span { animation: souffler 0.7s ease-in calc(var(--i) * 0.045s) both; }
-  .accueil[data-etape="entree"] .entrer { animation: disparaitre 0.3s ease-out both; }
+  .accueil[data-etape="porte"] .neon, .accueil[data-etape="entree"] .neon span { color: #a87f45; -webkit-text-stroke-color: #a87f45; text-shadow: none; }
+  .accueil:not([data-etape="ouvert"]) .velours { opacity: 0; }
+  :is(.ciel, .arche, .nuage) { transition: opacity 0.5s; }
+  .accueil[data-etape="porte"] :is(.ciel, .arche, .nuage) { opacity: 0; }
+  .accueil[data-etape="entree"] { animation: avancer 1.55s cubic-bezier(0.62, 0, 0.6, 1) 2.75s both; }
+  .accueil[data-etape="entree"] .neon span { animation: balayer 0.75s ease-out calc(0.4s + var(--i) * 0.1s) both; }
+  .accueil[data-etape="entree"] .porte { animation: pivoter 1.5s cubic-bezier(0.45, 0, 0.2, 1) 1.15s both; }
+  .accueil[data-etape="entree"] .porte i { animation: ombrer 1.5s linear 1.15s both; }
+  .accueil[data-etape="entree"] .velours { animation: approcher 1.1s ease-out 3.55s both; }
 }
-@keyframes avancer { to { --s: 8; } }
-@keyframes approcher { from { transform: scale(0.72); } }
-@keyframes ouvrir-gauche { to { transform: rotateY(98deg); } }
-@keyframes ouvrir-droite { to { transform: rotateY(-98deg); } }
-@keyframes souffler { to { opacity: 0; transform: translateY(-0.18em) scale(1.35); filter: blur(10px); } }
-@keyframes eteindre { to { opacity: 0; } }
-@keyframes disparaitre { to { opacity: 0; visibility: hidden; } }
+@keyframes avancer { to { --s: 13; } }
+@keyframes approcher { from { transform: scale(0.72); opacity: 0; } 70% { opacity: 1; } to { opacity: 1; } }
+@keyframes pivoter { to { transform: rotateY(122deg); } }
+@keyframes ombrer { 35%, 55% { filter: brightness(0.35); } 100% { filter: brightness(1.15); } }
+@keyframes balayer {
+  35% { color: #fff; -webkit-text-stroke-color: #fff; text-shadow: 0 0 0.05em #fff, 0 0 0.16em #ffd873, 0 0 0.4em #ffab2e, 0 0 0.8em #ff9a1f, 0 0 1.3em #ff8a10; }
+  100% { color: #fffaf0; -webkit-text-stroke-color: #fffaf0; text-shadow: 0 0 0.03em #ffe9c2, 0 0 0.09em #ffcf7a, 0 0 0.22em #e9a53b, 0 0 0.5em rgb(233 150 45 / 0.75), 0 0 1em rgb(233 140 40 / 0.4); }
+}
 @keyframes flotter { from { transform: translate(-0.7%, 0.5%); } to { transform: translate(0.7%, -0.8%); } }
 @keyframes arriver { from { translate: var(--dx) var(--dy); } }
 @keyframes apparaitre { from { opacity: 0; } }

@@ -8,13 +8,6 @@ Règles : chaque entrée donne ce qui a été **lu à la source** avec URL et da
 
 ---
 
-## 2026-12-14 (lundi)
-**Catalogue CISA (KEV) :** version **2026.12.11**, **1826** entrées, **aucune entrée nouvelle** depuis le 12-11.
-### 1. Palo Alto PAN-OS — CVE-2026-0342 : mise à jour de l'avis (tête de veille)
-- **Avis relu le 2026-12-14** (« Updated 2026-12-14 » ; publié 2026-12-09) : les mentions **« ETA : 12/16 » ont disparu** du tableau des versions. **Toutes les versions corrigées listées sont donc affichées comme disponibles** : 12.2.4-h5 ; 12.1.4-h16, 12.1.7-h16, 12.1.10-h7, 12.1.11-h1 ; 11.2.4-h26, 11.2.7-h26, 11.2.10-h20, 11.2.13-h7, 11.2.16-h4 ; 11.1.4-h41, 11.1.6-h43, 11.1.7-h15, 11.1.10-h39, 11.1.13-h19, 11.1.16-h8 ; 10.2.7-h42, 10.2.10-h46, 10.2.13-h30, 10.2.16-h15, 10.2.18-h16. Exploitation toujours déclarée par l'éditeur (tentatives sur équipements non corrigés, sans mitigation).
-- **Ce que tu vérifies chez toi :** si tu as un PAN-OS avec un profil **SAML** actif (GlobalProtect, administration, portail captif, règles d'authentification) : passe sur la version corrigée de ta branche ; en attendant, contournement officiel (profil non-SAML) ; administration non exposée à Internet.
-- Fortinet FG-IR-26-290 (FortiManager/FortiAnalyzer) : page toujours en erreur 500, correctif officiel non lu. **Échéance KEV Vite : aujourd'hui.** **Issue ATLAS :** aucune. **Fiche :** réseau, ce que fait un routeur d'un paquet.
-
 ## 2026-12-15 (mardi)
 **Catalogue CISA (KEV) :** version **2026.12.11**, **1826** entrées, **aucune entrée nouvelle** depuis le 12-11 (flux relu le 12-15). Rien de neuf côté éditeurs de ta liste. **Rappels :** Palo Alto PAN-OS CVE-2026-0342 (correctifs affichés disponibles depuis la mise à jour du 12-14 ; contournement : retirer SAML) ; Fortinet FortiManager/FortiAnalyzer CVE-2026-147577 (avis FortiGuard FG-IR-26-290 toujours illisible depuis cette session). **Issue ATLAS :** aucune. **Fiche :** AD, canal sécurisé et mot de passe du compte machine.
 
@@ -98,3 +91,9 @@ Sur confirmation écrite d'Aymerick (« Oui, fenêtre 10 jours », 2026-12-15) :
 **Fenêtre glissante :** 1 section purgée (2026-12-13).
 **Catalogue CISA (KEV) :** version **2026.12.22**, **1863** entrées (+2 le 12-22). **Aucun ajout d'un éditeur de ta liste.** Ajouts du 12-22 (informatif, avis non lus, échéance 12-25) : **ServiceNow AI Platform** CVE-2026-138442 (réflexion non sûre) ; **Apple iOS et iPadOS** CVE-2026-145459 (injection SQL). Hors liste et hors pile du projet.
 **Rappels :** Cisco ASA/FTD, vCenter, Veeam VSPC, FortiWeb, Zyxel, Mitel MiCollab : échéances KEV passées, à traiter si ce n'est pas fait ; PAN-OS CVE-2026-0342 : correctifs disponibles. **Issue ATLAS :** aucune. **Fiche :** SQL, journal des requêtes lentes.
+
+## 2026-12-24 (jeudi)
+**Fenêtre glissante :** 1 section purgée (2026-12-14).
+**Catalogue CISA (KEV) :** version **2026.12.23**, **1867** entrées (+4 le 12-23). **Aucun ajout d'un éditeur de ta liste.** Ajouts du 12-23 (informatif, avis non lus, échéance 12-26) : **Quantum CatDV Server** CVE-2026-156441 (authentification manquante) et CVE-2026-156442 (injection SQL) ; **Six Apart Movable Type** CVE-2026-125615 (injection de commandes OS) et CVE-2026-144980. Hors liste et hors pile du projet.
+**Veeam VSPC (éditeur de ta liste), consigné le 12-17 :** **KB4893 relue en entier** : publiée le 2026-08-04 ; quatre failles (CVE-2026-58073 CVSS v4 9,5 ; CVE-2026-58072 9,0 ; CVE-2026-58067 8,7 ; CVE-2026-58071 8,2) ; builds jusqu'à 9.2.1.33875 concernés ; **corrigées à partir de la build 9.3.0.35057**. Deux (58072, 58073) au KEV depuis le 12-16 (échéance 12-19 passée). Détail : fiche du jour.
+**Rappels :** Cisco ASA/FTD, vCenter, FortiWeb, Zyxel, Mitel MiCollab : échéances KEV passées ; PAN-OS CVE-2026-0342 : correctifs disponibles. **Issue ATLAS :** aucune. **Fiche :** sécurité infra, Veeam VSPC.

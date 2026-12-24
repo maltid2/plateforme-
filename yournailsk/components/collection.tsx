@@ -2,7 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Visuel } from "@/components/visuel";
+import { useMedias } from "@/lib/medias";
 import { duree, euros, poses } from "@/lib/site";
 
 /** Toutes les poses sur un ruban : le défilement de la page le fait avancer de côté. */
@@ -10,6 +13,9 @@ export function Collection() {
   const section = useRef<HTMLElement>(null);
   const ruban = useRef<HTMLUListElement>(null);
   const jauge = useRef<HTMLDivElement>(null);
+  const medias = useMedias();
+  const [pause, setPause] = useState(false);
+  const animees = medias.some((m) => m.type === "video" && m.place !== "galerie");
 
   useEffect(() => {
     const s = section.current!;
@@ -54,14 +60,20 @@ export function Collection() {
       <div className="collection-cadre">
         <div className="flex flex-col gap-3 px-5 lg:flex-row lg:items-end lg:justify-between lg:px-10">
           <h2 id="titre-poses" className="titre">Chaque pose, <em className="dore">unique.</em></h2>
-          <p className="max-w-sm leading-relaxed">Touchez une pose pour choisir la longueur et les décors, puis réserver.</p>
+          <div>
+            <p className="max-w-sm leading-relaxed">Touchez une pose pour choisir la longueur et les décors, puis réserver.</p>
+            {animees && <Button variant="outline" className="mt-2 h-11 px-4 text-base!" onClick={() => setPause(!pause)}>{pause ? "Lire les vidéos" : "Mettre les vidéos en pause"}</Button>}
+          </div>
         </div>
         <ul ref={ruban} className="ruban">
-          {poses.map((p) => (
+          {poses.map((p) => {
+            const media = medias.find((m) => m.place === p.slug);
+            return (
             <li key={p.slug}>
               <Link href={`/reserver/${p.slug}/`} className="group block">
                 <span className="relative block h-[44svh] min-h-64 overflow-hidden lg:h-[50svh]">
-                  <Image src={p.photo} alt={p.alt} fill sizes="(min-width: 1024px) 24vw, 68vw" className="object-cover transition-transform duration-700 group-hover:scale-106" style={{ objectPosition: p.cadrage }} />
+                  {media ? <Visuel media={media} alt={p.nom} pause={pause} className="size-full object-cover transition-transform duration-700 group-hover:scale-106" /> :
+                  <Image src={p.photo} alt={p.alt} fill sizes="(min-width: 1024px) 24vw, 68vw" className="object-cover transition-transform duration-700 group-hover:scale-106" style={{ objectPosition: p.cadrage }} />}
                 </span>
                 <span className="mt-4 flex items-baseline justify-between gap-3 font-heading text-2xl">
                   <span>{p.nom}</span>
@@ -73,7 +85,8 @@ export function Collection() {
                 </span>
               </Link>
             </li>
-          ))}
+            );
+          })}
         </ul>
         <div aria-hidden className="mx-5 h-px bg-foreground/25 lg:mx-10"><div ref={jauge} className="h-0.75 origin-left bg-primary" style={{ transform: "scaleX(0)" }} /></div>
       </div>

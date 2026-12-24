@@ -1,5 +1,6 @@
 import { Accueil } from "@/components/accueil";
 import { Collection } from "@/components/collection";
+import { Galerie } from "@/components/galerie";
 import { Machine } from "@/components/machine";
 import { Mains } from "@/components/mains";
 import { Pied } from "@/components/pied";
@@ -44,6 +45,7 @@ export default function Page() {
       <main>
         <Accueil />
         <Collection />
+        <Galerie />
         <Machine />
         <Mains />
 

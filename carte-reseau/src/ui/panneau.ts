@@ -1,7 +1,29 @@
-/** La barre à glisser entre la saisie et la carte : largeur mémorisée sur le poste. */
+/**
+ * Le panneau de saisie : ouvert ou replié (la carte prend alors toute la
+ * largeur), et sa largeur réglable. Les deux sont retenus sur le poste.
+ */
 import { $ } from "./outils.ts";
 
-export function installerLargeurSaisie() {
+export type Panneau = { ouvrir: () => void; fermer: () => void };
+
+export function installerPanneau(): Panneau {
+  installerLargeur();
+  const CLE = "carte-reseau:saisie-ouverte";
+  const bouton = $("b-saisie");
+  const regler = (ouvert: boolean) => {
+    document.body.classList.toggle("saisie-fermee", !ouvert);
+    bouton.setAttribute("aria-expanded", String(ouvert));
+    try { localStorage.setItem(CLE, ouvert ? "1" : "0"); } catch { /* sans importance */ }
+  };
+  let ouvert = false;
+  try { ouvert = localStorage.getItem(CLE) === "1"; } catch { /* fermé par défaut */ }
+  regler(ouvert);
+  bouton.addEventListener("click", () => regler(document.body.classList.contains("saisie-fermee")));
+  return { ouvrir: () => regler(true), fermer: () => regler(false) };
+}
+
+/** La barre à glisser entre la saisie et la carte. */
+function installerLargeur() {
   const atelier = document.querySelector<HTMLElement>(".atelier")!;
   const sep = $("separateur");
   const CLE_L = "carte-reseau:largeur-saisie";

@@ -13,7 +13,7 @@ import { APPARENCE, COULEUR_MEDIA } from "./apparence.ts";
 import { NOM_OUTIL } from "./version.ts";
 import { CARTE_H, CARTE_W, NOM_H, type Disposition, type Point } from "./disposition.ts";
 import { cheminPasserelle, FH, PH, PW, type Facade, type Port } from "./facade.ts";
-import { PICTOS } from "./pictos.ts";
+import { dessinMachine } from "./machines.ts";
 import { icone } from "./ui/icones.ts";
 import type { Equipement, Inventaire, Liaison } from "./saisie.ts";
 import { cleLien } from "./trafic.ts";
@@ -152,10 +152,8 @@ function dessinerCarte(g: SVGGElement, e: Equipement) {
   const x0 = -CARTE_W / 2, y0 = -CARTE_H / 2;
   el("rect", { class: "corps", x: x0, y: y0, width: CARTE_W, height: CARTE_H, rx: 0.28, fill: "url(#g-carte)",
     stroke: a.couleur, "stroke-width": 0.06, filter: "url(#g-ombre)" }, g);
-  el("rect", { x: x0 + 0.18, y: y0 + 0.2, width: 1.2, height: 1.2, rx: 0.22, fill: a.couleur, opacity: 0.14 }, g);
-  const ic = el("g", { transform: `translate(${x0 + 0.33} ${y0 + 0.35}) scale(0.9)`, fill: "none", stroke: a.couleur,
-    "stroke-width": 0.075, "stroke-linecap": "round", "stroke-linejoin": "round" }, g);
-  ic.innerHTML = PICTOS[e.genre];
+  el("rect", { x: x0 + 0.14, y: y0 + 0.18, width: 1.3, height: 1.3, rx: 0.24, fill: a.couleur, opacity: 0.14 }, g);
+  el("g", { class: "machine", transform: `translate(${x0 + 0.21} ${y0 + 0.25}) scale(${1.16 / 64})` }, g).innerHTML = dessinMachine(e.genre);
   texte(g, a.sigle, { x: x0 + 1.55, y: y0 + 0.62, "font-size": 0.34, "font-weight": 800, fill: a.couleur });
   texte(g, e.ip ?? "", { x: x0 + 1.55, y: y0 + 1.05, "font-size": 0.22, fill: "#B9C3CF", "font-family": "ui-monospace, monospace" });
   const vlan = e.kv.find(([k]) => /^vlan$/i.test(k))?.[1];
@@ -571,7 +569,9 @@ export function creerPlan2D(hote: HTMLElement, cb: Rappels): Plan2D {
       const fs = Math.min(c.w / 8.5, (c.h - 1) / 5.4, 4.5);
       const w = c.w * 0.86, h = fs * 5.2, x = c.x + (c.w - w) / 2, y = c.y + (c.h - h) / 2 + (c.type === "point" ? 0.4 : 0.6);
       el("rect", { x, y, width: w, height: h, rx: fs * 0.5, fill: "#121821", stroke: c.type === "point" ? "#3DDC97" : "#8D7CFF", "stroke-width": fs * 0.06 }, g);
-      texte(g, c.type === "point" ? `⌖ ${c.nom}` : c.nom, { x: x + w / 2, y: y + fs * 1.45, "text-anchor": "middle", "font-size": fs * 1.05, "font-weight": 800, fill: "#F5F7FA" });
+      // Un nom long rapetisse pour tenir dans sa carte.
+      const fsNom = Math.min(fs * 1.05, (w * 0.92) / (c.nom.length * 0.6));
+      texte(g, c.nom, { x: x + w / 2, y: y + fs * 1.45, "text-anchor": "middle", "font-size": fsNom, "font-weight": 800, fill: "#F5F7FA" });
       resumer(eqs).forEach((ligne, k) => texte(g, ligne, { x: x + w / 2, y: y + fs * (2.75 + k * 1.05), "text-anchor": "middle",
         "font-size": fs * 0.72, fill: k === 2 ? "#C2B9FF" : "#B9C3CF", "font-family": k === 2 ? "ui-monospace, monospace" : "inherit" }));
     });

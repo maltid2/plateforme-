@@ -1,4 +1,4 @@
-/** La fenêtre « Logo et nom de l'entreprise » (menu Fichiers › Outils, ou clic sur le logo). */
+/** La fenêtre « Logo et nom de l'entreprise » (menu Exporter, ou clic sur le logo). */
 import { ecrireEntreprise, lireEntreprise, LOGO_MAX_OCTETS, marqueEntreprise } from "../entreprise.ts";
 import { notifier } from "./toast.ts";
 

@@ -100,7 +100,7 @@ export async function telechargerScript() {
   void informer("Script de relevé des switchs", "1. Créez un dossier (ex. « Carto Réseau ») et mettez-y « Relever les switchs.bat » et plink.exe (outil de PuTTY).\n"
     + "2. Double-cliquez le script sur un PC du réseau des switchs : il demande le site, les IP des switchs et les identifiants, puis relève chaque switch.\n"
     + "3. Ici : Importer › Relevés des switchs, et choisissez le dossier « Sites › votre site » (ou « Log Switch »).\n"
-    + "4. Positions des caméras (facultatif) : mettez dans ce même dossier un Excel ou CSV avec Nom ou IP et une colonne « Latitude, Longitude » (48.8566, 2.3522) (Fichiers › Modèle des positions GPS). Il est lu avec les relevés et alimente l'onglet « Carte GPS ».\n\n"
+    + "4. Positions des caméras (facultatif) : mettez dans ce même dossier un Excel ou CSV avec Nom ou IP et une colonne « Latitude, Longitude » (48.8566, 2.3522) (Importer › Modèle des positions GPS). Il est lu avec les relevés et alimente l'onglet « Carte GPS ».\n\n"
     + "Le script ne fait que lire (show …). Les sauvegardes de configuration qu'il range dans « Config Switch » ne sont jamais lues par cette page.");
 }
 

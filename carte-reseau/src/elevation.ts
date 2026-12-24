@@ -8,7 +8,7 @@ import { APPARENCE } from "./apparence.ts";
 import { CAM_PAR_PLATEAU, composerBaies, HAUTEUR_U, svgSimple, U_PLATEAU, type Baie } from "./baies.ts";
 import type { Disposition } from "./disposition.ts";
 import { FH } from "./facade.ts";
-import { PICTOS } from "./pictos.ts";
+import { dessinMachine } from "./machines.ts";
 import { svgFacade } from "./plan2d.ts";
 import type { Inventaire } from "./saisie.ts";
 
@@ -65,7 +65,7 @@ function dessinerBaie(b: Baie, inv: Inventaire, d: Disposition, clair: boolean, 
       const col = APPARENCE.camera.couleur;
       o.push(`<g class="b-eq" data-nom="${echap(c.nom)}"><title>${echap(`${c.nom}${c.ip ? ` · ${c.ip}` : ""}`)}</title>
         <rect x="${cx - 1.3}" y="${y + 0.1}" width="2.6" height="${h - 0.5}" rx="0.25" fill="${clair ? "#ffffff" : "#121821"}" stroke="${col}" stroke-width="0.08"/>
-        <g transform="translate(${cx - 0.5} ${y + 0.25}) scale(1)" fill="none" stroke="${col}" stroke-width="0.08" stroke-linecap="round" stroke-linejoin="round">${PICTOS.camera}</g>
+        <g transform="translate(${cx - 0.6} ${y + 0.15}) scale(${1.2 / 64})">${dessinMachine("camera")}</g>
         <text x="${cx}" y="${y + h - 0.65}" text-anchor="middle" font-size="0.36" font-weight="700" fill="${texte}">${echap(court(c.nom, 13))}</text>
         <rect class="b-sel" x="${cx - 1.4}" y="${y}" width="2.8" height="${h - 0.3}" rx="0.3" fill="none" stroke="none"/></g>`);
     });
@@ -91,7 +91,7 @@ export function elevations(inv: Inventaire, d: Disposition, opts: { site?: strin
     const duSite = baies.filter((b) => b.site === s.nom);
     const lieux = [...new Set(duSite.map((b) => b.point))];
     return `<section class="b-site"><h3>${echap(s.nom)}</h3>${lieux.map((p) => `
-      ${lieux.length > 1 || p ? `<h4>⌖ ${echap(p || "Central")}</h4>` : ""}
+      ${lieux.length > 1 || p ? `<h4>${echap(p || "Central")}</h4>` : ""}
       <div class="b-rangee">${duSite.filter((b) => b.point === p).map((b) => dessinerBaie(b, inv, d, !!opts.clair, `${graine}${k++}`, echelle)).join("")}</div>`).join("")}
     </section>`;
   }).join("");

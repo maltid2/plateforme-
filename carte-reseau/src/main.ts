@@ -28,7 +28,8 @@ import { creerRattachement } from "./ui/rattacher.ts";
 import { supprimerFond } from "./ui/fondsCarte.ts";
 import { creerTempsReel, serviParRelais } from "./ui/tempsReel.ts";
 import { installerExports } from "./ui/exports.ts";
-import { installerLargeurSaisie } from "./ui/largeur.ts";
+import { machine } from "./machines.ts";
+import { installerPanneau } from "./ui/panneau.ts";
 import { notifier } from "./ui/toast.ts";
 import { icone, poserIcones } from "./ui/icones.ts";
 
@@ -114,7 +115,7 @@ const formulaire = creerFormulaire($("formulaire"), {
   texte: () => editeur.valeur,
   ecrire: ecrireTexte,
   choisir: (nom) => choisir(nom, true),
-  versTexte: (ligne) => { mode("texte"); editeur.allerLigne(ligne); },
+  versTexte: (ligne) => { saisir("texte"); editeur.allerLigne(ligne); },
 });
 
 /* ---------------- la ligne du curseur, expliquée en français ---------------- */
@@ -133,6 +134,9 @@ function expliquerLigne(n = editeur.ligneCurseur()) {
 editeur.surCurseur((n) => expliquerLigne(n));
 
 /* ---------------- formulaire / texte ---------------- */
+const panneau = installerPanneau();
+/** Montre la saisie, sur l'onglet demandé. */
+function saisir(m: "form" | "texte") { panneau.ouvrir(); mode(m); }
 function mode(m: "form" | "texte") {
   $("m-form").setAttribute("aria-selected", String(m === "form"));
   $("m-texte").setAttribute("aria-selected", String(m === "texte"));
@@ -163,7 +167,6 @@ $("m-form").addEventListener("click", () => mode("form"));
   barre.append(ex);
 }
 
-installerLargeurSaisie();
 $("m-texte").addEventListener("click", () => mode("texte"));
 
 function enregistrer() {
@@ -222,11 +225,12 @@ $("t-supprimer").addEventListener("click", async () => {
 
 /* ---------------- rendu ---------------- */
 
-/** Préférences d'affichage retenues sur ce poste (remarques dépliées, légende repliée). */
+/** Préférences d'affichage retenues sur ce poste (légende repliée). */
 const CLE_PREFS = "carte-reseau:affichage";
-const prefs: { remarques: boolean; legendeRepliee: boolean } = (() => {
-  try { return { remarques: false, legendeRepliee: false, ...JSON.parse(localStorage.getItem(CLE_PREFS) ?? "{}") }; } catch { return { remarques: false, legendeRepliee: false }; }
+const prefs: { legendeRepliee: boolean } = (() => {
+  try { return { legendeRepliee: false, ...JSON.parse(localStorage.getItem(CLE_PREFS) ?? "{}") }; } catch { return { legendeRepliee: false }; }
 })();
+let remarquesOuvertes = false;
 const garderPrefs = () => { try { localStorage.setItem(CLE_PREFS, JSON.stringify(prefs)); } catch { /* sans importance */ } };
 const dernieresCles = { sites: "", noms: "", alertes: "\u0000" };
 let formulairePerime = false;
@@ -263,18 +267,16 @@ function recalculer() {
     compte(inv.equipements.length, "équipement"),
     inv.liaisons.length ? `${compte(inv.liaisons.length, "câble")}${nTrunk ? ` dont ${compte(nTrunk, "trunk")}` : ""}` : "aucun câble",
   ].filter(Boolean).join(" · ")
-    + (err ? ` · <span class="e">${err} erreur${err > 1 ? "s" : ""}</span>` : "")
-    + (att ? ` · <span class="a">${att} remarque${att > 1 ? "s" : ""}</span>` : "")
     + (!err && !att && inv.equipements.length ? ` · <span class="ok">tout est relié ✓</span>` : "")}</span>`;
-  // Beaucoup de remarques : repliées sur trois lignes, « Tout voir » pour la suite.
-  const nb = inv.alertes.length;
-  listeAlertes.classList.toggle("repliees", nb > 3 && !prefs.remarques);
-  if (nb > 3) {
+  // Erreurs et remarques : leur nombre dans la barre d'état, la liste d'un clic.
+  listeAlertes.hidden = !inv.alertes.length || !remarquesOuvertes;
+  if (inv.alertes.length) {
     const b = document.createElement("button");
-    b.type = "button"; b.className = "voir";
-    b.textContent = prefs.remarques ? "Réduire" : `Tout voir (${nb})`;
-    b.setAttribute("aria-expanded", String(prefs.remarques));
-    b.onclick = () => { prefs.remarques = !prefs.remarques; garderPrefs(); recalculer(); };
+    b.type = "button"; b.className = `voir ${err ? "e" : "a"}`;
+    b.innerHTML = `${icone("attention")}${[err ? pl(err, "erreur") : "", att ? pl(att, "remarque") : ""].filter(Boolean).join(" · ")}`;
+    b.setAttribute("aria-controls", "alertes");
+    b.setAttribute("aria-expanded", String(remarquesOuvertes));
+    b.onclick = () => { remarquesOuvertes = !remarquesOuvertes; listeAlertes.hidden = !remarquesOuvertes; b.setAttribute("aria-expanded", String(remarquesOuvertes)); };
     etat.append(b);
   }
   const cleAlertes = inv.alertes.map((a) => `${a.ligne}|${a.niveau}|${a.msg}`).join("\n");
@@ -289,7 +291,7 @@ function recalculer() {
       if (!$("formulaire").hidden) {
         const nom = inv.equipements.find((x) => x.ligne === a.ligne)?.nom ?? inv.liaisons.find((x) => x.ligne === a.ligne)?.a;
         if (nom) { choisir(nom, true); return; }
-        mode("texte");
+        saisir("texte");
       }
       editeur.allerLigne(a.ligne);
     });
@@ -311,7 +313,7 @@ function recalculer() {
   legende.classList.toggle("repliee", prefs.legendeRepliee);
   legende.replaceChildren(titre, ...(Object.keys(APPARENCE) as Genre[]).filter((g) => presents.has(g)).map((g) => {
     const s = document.createElement("span");
-    s.innerHTML = `<i style="background:${APPARENCE[g].couleur}"></i>`;
+    s.innerHTML = machine(g);
     s.append(GENRES[g].libelle);
     return s;
   }));
@@ -429,11 +431,11 @@ function choisir(nom: string | null, centrer = false) {
 function remplirFiche() {
   dessinerFiche(fiche, {
     eq: choisi ? inv.equipements.find((x) => x.nom === choisi) ?? null : null, inv, disp, lectureSeule: !!EMBARQUE, choisir,
-    modifier: (nom) => { mode("form"); formulaire.modifier(nom); },
+    modifier: (nom) => { saisir("form"); formulaire.modifier(nom); },
     supprimer: (nom) => formulaire.supprimer(nom),
     editerLien: (l) => formulaire.editerLien(l),
     supprimerLien: (l) => formulaire.supprimerLien(l),
-    versLigne: (n) => { mode("texte"); editeur.allerLigne(n); },
+    versLigne: (n) => { saisir("texte"); editeur.allerLigne(n); },
   });
 }
 
@@ -558,19 +560,18 @@ document.addEventListener("keydown", (e) => {
 
 /* ---------------- actions principales (au-dessus de la carte) ---------------- */
 const versAjout = () => {
-  mode("form");
+  saisir("form");
   const f = document.querySelector<HTMLElement>(".f-ajout");
   f?.scrollIntoView({ behavior: "smooth", block: "start" });
   setTimeout(() => f?.querySelector<HTMLInputElement>('[data-f="nom"]')?.focus(), 350);
 };
-// Le menu ⋯ (renommer, dupliquer, supprimer) se referme dès qu'on a choisi.
+// Ces menus se referment dès qu'on a choisi.
 document.querySelectorAll(".menu-topo .menu-corps, .menu-importer .menu-corps").forEach((m) => m.addEventListener("click", () => setTimeout(fermerMenu, 0)));
 $("a-equipement").addEventListener("click", versAjout);
 $("a-cable").addEventListener("click", () => formulaire.editerLien({ a: choisi ?? "", b: "" } as unknown as Liaison));
 $("a-excel").addEventListener("click", () => { fermerMenu(); $("f-tableur").click(); });
 $("a-releves").addEventListener("click", () => { fermerMenu(); $("f-dossier").click(); });
 $("a-genetec").addEventListener("click", () => { fermerMenu(); $("f-genetec").click(); });
-$("a-pdf").addEventListener("click", () => $("b-pdf").click());
 $("accueil").addEventListener("click", (e) => {
   const k = (e.target as HTMLElement).closest<HTMLElement>("[data-accueil]")?.dataset.accueil;
   if (k === "excel") $("f-tableur").click();
@@ -646,6 +647,7 @@ $<HTMLInputElement>("f-tableur").addEventListener("change", async (e) => {
     const r = carto ? cartoVersTexte(feuilles) : tableurVersTexte(feuilles, corrections!);
     if (!r.equipements) { void informer("Aucun équipement trouvé", "Vérifiez que la colonne « Nom » est remplie, puis réessayez."); return; }
     creer(f.name.replace(/\.(xlsx|xls|csv|txt)$/i, ""), r.texte);
+    panneau.fermer();
     // Ses caméras sont gardées : un relevé importé ensuite les retrouvera (MAC, IP) sans les perdre.
     if (!carto) rattachement.lireTableau(feuilles.map((x) => x.lignes), f.name);
     const nb = inv.alertes.filter((a) => a.niveau === "erreur").length;
@@ -653,14 +655,16 @@ $<HTMLInputElement>("f-tableur").addEventListener("change", async (e) => {
       + (r.onglets.length > 1 ? `\n\nOnglets :\n${r.onglets.map((o) => `  • ${o.nom} : ${o.lu}`).join("\n")}` : "")
       + (r.ignorees ? `\n\n${pl(r.ignorees, "ligne")} sans nom ou en double ignorée${r.ignorees > 1 ? "s" : ""}.` : "")
       + (r.manquantes.length ? `\nColonnes absentes (facultatives) : ${r.manquantes.map((c) => LIBELLE_COLONNE[c] ?? c).join(", ")}.` : "")
-      + (nb ? `\n${pl(nb, "point")} à corriger : voir la liste sous la saisie.` : ""));
+      + (nb ? `\n${pl(nb, "point")} à corriger : voir la liste en bas de l'écran.` : ""));
   } catch (err) { void informer("Fichier illisible", (err as Error).message || "Ce fichier ne peut pas être lu. Enregistrez-le en .xlsx ou .csv, puis réessayez."); }
 });
 /* ---------- relevés des switchs (« Relever les switchs.bat ») ---------- */
 $("b-releves").addEventListener("click", () => { fermerMenu(); $("f-releves").click(); });
 const contexteReleves = { ...rattachement, ajouterGenetec: preconisations.ajouterGenetec, ajouterPositions: gps.ajouter, ajouterFond: gps.ajouterFond, enregistrer };
-surFichiers("f-dossier", (l) => importerReleves(l, contexteReleves));
-surFichiers("f-releves", (l) => importerReleves(l, contexteReleves));
+// Après un import, la saisie se replie : la carte prend toute la largeur.
+const importer = async (l: File[]) => { await importerReleves(l, contexteReleves); panneau.fermer(); };
+surFichiers("f-dossier", importer);
+surFichiers("f-releves", importer);
 $("b-script").addEventListener("click", () => { fermerMenu(); void telechargerScript(); });
 // Temps réel (SNMP) : prêt, mais pas encore proposé. Passer à true pour l'afficher dans le menu et l'aide.
 const PROPOSER_RELAIS = false;
@@ -681,7 +685,7 @@ installerExports({
   auteur: () => auteur(), couleurs: () => couleurs, modele: MODELE,
 });
 document.addEventListener("click", (e) => { if (!(e.target as Element).closest("details.menu")) fermerMenu(); });
-// Un seul menu ouvert à la fois (Fichiers ou ⋯).
+// Un seul menu ouvert à la fois.
 document.querySelectorAll<HTMLDetailsElement>("details.menu").forEach((m) => m.addEventListener("toggle", () => {
   if (m.open) document.querySelectorAll<HTMLDetailsElement>("details.menu").forEach((x) => { if (x !== m) x.open = false; });
 }));
@@ -708,7 +712,7 @@ if (EMBARQUE) {
 // Page servie par « Relais temps reel.bat » sur le PC du site : trafic des switchs en direct.
 if (enDirect) {
   void creerTempsReel({
-    inv: () => inv, plan, barre: document.querySelector<HTMLElement>(".outils")!,
+    inv: () => inv, plan, barre: document.querySelector<HTMLElement>(".commandes")!,
     ouvrirSite: (nom) => {
       const t = classeur.topologies.find((x) => x.nom.localeCompare(nom, "fr", { sensitivity: "base" }) === 0);
       if (t && t.id !== classeur.active) ouvrirTopologie(t.id);

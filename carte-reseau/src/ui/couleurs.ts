@@ -1,5 +1,5 @@
 /**
- * La fenêtre « Couleurs » : apparence (standard, claire, noir studio), accent
+ * La fenêtre « Apparence » : apparence (standard, claire, noir studio), accent
  * de l'interface, fonds, couleurs des câbles et des équipements. Les choix
  * s'appliquent tout de suite et sont retenus sur ce poste.
  */
@@ -24,7 +24,7 @@ export function ouvrirCouleurs(ctx: { lire: () => Couleurs; ecrire: (c: Couleurs
     `<label class="coul"><input type="color" data-cle="${cle}" value="${valeur}" /><i class="${pastille}"></i><span>${libelle}</span></label>`;
   const rendre = () => {
     d.innerHTML = `<form method="dialog">
-      <h2>Couleurs</h2>
+      <h2>Apparence</h2>
       <p class="aide-col">Cliquez une pastille pour changer sa couleur : le plan 2D, la 3D, le PDF, le SVG et la visionneuse suivent. Vos couleurs sont retenues sur ce poste.</p>
       <div class="blocs-col">
         <h3>Apparence</h3><div class="grille-coul themes">

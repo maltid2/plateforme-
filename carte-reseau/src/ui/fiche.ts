@@ -8,6 +8,7 @@ import { APPARENCE, COULEUR_TRUNK } from "../apparence.ts";
 import type { Disposition } from "../disposition.ts";
 import { cheminPasserelle, lirePort } from "../facade.ts";
 import { GENRES, LIBELLE_CLE, MEDIAS, type Equipement, type Inventaire, type Liaison } from "../saisie.ts";
+import { machine } from "../machines.ts";
 import { icone } from "./icones.ts";
 
 export type ContexteFiche = {
@@ -42,6 +43,7 @@ export function dessinerFiche(fiche: HTMLElement, ctx: ContexteFiche) {
   fermer.onclick = () => choisir(null);
   const tete = h("div", "tete");
   tete.style.setProperty("--c", APPARENCE[e.genre].couleur);
+  tete.innerHTML = machine(e.genre);
   tete.append(h("div", "genre", GENRES[e.genre].libelle), h("h2", "", e.nom), h("div", "modele", e.infos[0] ?? ""));
   fiche.append(fermer, tete);
 

@@ -16,7 +16,6 @@
   <header class="barre">
     <div class="marque">
       <button id="entreprise" type="button" class="bouton-entreprise" title="Logo et nom de l'entreprise (documents)"></button>
-      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2" y="8" width="20" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 12h1.5M9 12h1.5M12 12h1.5" stroke="#3DDC97" stroke-width="1.8" stroke-linecap="round"/><circle cx="18" cy="12" r="1.2" fill="#FFD166"/></svg>
       <strong>Topologie réseau <span class="version">%VERSION%</span></strong>
     </div>
 
@@ -24,7 +23,7 @@
       <label for="topologie" class="sr">Topologie</label>
       <select id="topologie" aria-label="Topologie affichée"></select>
       <details class="menu menu-topo">
-        <summary title="Nouvelle topologie, renommer, dupliquer, supprimer" aria-label="Actions sur la topologie"><i data-ic="plus3"></i></summary>
+        <summary title="Nouvelle topologie, renommer, dupliquer, supprimer"><i data-ic="reglages"></i>Gérer</summary>
         <div class="menu-corps">
           <button id="t-nouvelle" type="button"><i data-ic="plus"></i>Nouvelle topologie</button>
           <button id="t-renommer" type="button"><i data-ic="crayon"></i>Renommer cette topologie</button>
@@ -34,34 +33,20 @@
       </details>
     </div>
 
+    <label class="chercher"><i data-ic="loupe"></i><span class="sr">Chercher un équipement</span>
+      <input id="recherche" type="search" placeholder="Chercher un nom ou une IP…" list="noms" /></label>
+    <datalist id="noms"></datalist>
+
     <div class="actions">
-      <details class="menu">
-        <summary><i data-ic="dossier"></i>Fichiers</summary>
-        <div class="menu-corps menu-fichiers">
-          <div class="menu-titre">Documents à partager</div>
-          <button id="b-pdf" type="button"><i data-ic="imprimer"></i><span><b>Dossier imprimable · PDF</b><small>Plan 2D, baies, tableau des équipements</small></span></button>
-          <button id="b-visionneuse" type="button"><i data-ic="oeil"></i><span><b>Visionneuse 2D + 3D (.html)</b><small>Lecture seule, s'ouvre partout sans installation</small></span></button>
-          <button id="b-svg" type="button"><i data-ic="plan"></i><span><b>Plan 2D (.svg)</b><small>Vectoriel : Visio, Word, Inkscape</small></span></button>
-          <button id="b-png" type="button"><i data-ic="image"></i><span><b>Image de la vue affichée (.png)</b></span></button>
-          <button id="b-glb" type="button"><i data-ic="cube"></i><span><b>Maquette 3D (.glb)</b><small>Visionneuse 3D de Windows, Blender…</small></span></button>
-          <hr />
-          <div class="menu-titre edition">Topologies</div>
-          <button id="b-sauvegarde" type="button"><i data-ic="sauver"></i><span><b>Sauvegarder toutes les topologies (.json)</b></span></button>
-          <button id="b-restaurer" type="button"><i data-ic="restaurer"></i><span><b>Restaurer une sauvegarde (.json)</b></span></button>
-          <button id="b-enregistrer" type="button"><i data-ic="fichier"></i><span><b>Exporter cette topologie (.txt)</b></span></button>
-          <button id="b-ouvrir" type="button"><i data-ic="ouvrir"></i><span><b>Ouvrir une topologie (.txt)</b></span></button>
-          <hr />
-          <div class="menu-titre edition">Outils</div>
-          <button id="b-script" type="button"><i data-ic="terminal"></i><span><b>Script de relevé des switchs (.bat)</b><small>À lancer sur un PC du réseau des switchs</small></span></button>
-          <button id="b-relais" type="button" hidden><i data-ic="activite"></i><span><b>Relais temps réel (.bat)</b><small>Trafic des switchs en direct sur la carte (SNMP, lecture seule)</small></span></button>
-          <button id="b-modele-tableur" type="button"><i data-ic="tableau"></i><span><b>Modèle de tableau à remplir (.csv)</b></span></button>
-          <button id="b-modele-gps" type="button"><i data-ic="repere"></i><span><b>Modèle des positions GPS (.csv)</b><small>Les caméras de la carte, colonne « Latitude, Longitude » à remplir</small></span></button>
+      <details class="menu menu-scripts">
+        <summary title="Les scripts à lancer sur un PC Windows"><i data-ic="terminal"></i>Scripts</summary>
+        <div class="menu-corps menu-large">
+          <button id="b-script" type="button"><i data-ic="switch"></i><span><b>Relever les switchs (.bat)</b><small>À lancer sur un PC du réseau des switchs</small></span></button>
           <button id="b-carte-script" type="button"><i data-ic="carte"></i><span><b>Préparer la carte (.bat)</b><small>Île-de-France entière ou un site, une fois, sur un PC avec Internet</small></span></button>
-          <button id="b-entreprise" type="button" class="edition"><i data-ic="entreprise"></i><span><b>Logo et nom de l'entreprise</b><small>Sur l'outil et les documents produits</small></span></button>
-          <button id="b-signature" type="button" title="Signature apposée sur les documents produits (PDF, plan, visionneuse)."></button>
+          <button id="b-relais" type="button" hidden><i data-ic="activite"></i><span><b>Relais temps réel (.bat)</b><small>Trafic des switchs en direct sur la carte (SNMP, lecture seule)</small></span></button>
         </div>
       </details>
-      <button id="b-couleurs" type="button" title="Apparence, accent, couleurs des câbles et des équipements"><i data-ic="palette"></i>Couleurs</button>
+      <button id="b-couleurs" type="button" title="Apparence sombre ou claire, accent, couleurs des câbles et des équipements"><i data-ic="palette"></i>Apparence</button>
       <button id="b-aide" type="button" aria-haspopup="dialog"><i data-ic="aide"></i>Aide</button>
       <input id="f-txt" type="file" accept=".txt,text/plain" hidden />
       <input id="f-json" type="file" accept=".json,application/json" hidden />
@@ -74,8 +59,63 @@
     </div>
   </header>
 
+  <div class="commandes" role="toolbar" aria-label="Actions principales">
+    <button id="b-saisie" type="button" aria-controls="saisie" aria-expanded="false" title="Afficher ou masquer la saisie (formulaire, texte)"><i data-ic="panneau"></i>Saisie</button>
+    <details class="menu menu-importer">
+      <summary class="primaire"><i data-ic="importer"></i>Importer</summary>
+      <div class="menu-corps menu-large">
+        <button id="a-releves" type="button"><i data-ic="switch"></i><span><b>Relevés des switchs</b><small>Le dossier créé par « Relever les switchs.bat »</small></span></button>
+        <button id="a-positions" type="button"><i data-ic="repere"></i><span><b>Excel des caméras</b><small>Nom, IP ou MAC, « 48.8566, 2.3522 » : avant ou après le relevé</small></span></button>
+        <button id="a-excel" type="button"><i data-ic="tableau"></i><span><b>Tableau Excel ou CSV</b><small>Votre inventaire, une ligne par équipement</small></span></button>
+        <button id="a-genetec" type="button"><i data-ic="video"></i><span><b>Export Genetec</b><small>Comparer les caméras au réseau (préconisations)</small></span></button>
+        <button id="a-fond" type="button"><i data-ic="carte"></i><span><b>Fond de carte (IGN)</b><small>« Carte Ile-de-France » ou le dossier « Carte » d'un site</small></span></button>
+        <button id="b-releves" type="button"><i data-ic="fichier"></i><span><b>Relevés : fichiers .txt un par un</b><small>Quelques switchs, ou le .json du collecteur</small></span></button>
+        <hr />
+        <div class="menu-titre">Reprendre un travail</div>
+        <button id="b-restaurer" type="button"><i data-ic="restaurer"></i><span><b>Restaurer une sauvegarde (.json)</b></span></button>
+        <button id="b-ouvrir" type="button"><i data-ic="ouvrir"></i><span><b>Ouvrir une topologie (.txt)</b></span></button>
+        <hr />
+        <div class="menu-titre">Modèles à remplir</div>
+        <button id="b-modele-tableur" type="button"><i data-ic="tableau"></i><span><b>Modèle de tableau (.csv)</b></span></button>
+        <button id="b-modele-gps" type="button"><i data-ic="repere"></i><span><b>Modèle des positions GPS (.csv)</b><small>Les caméras de la carte, colonne « Latitude, Longitude » à remplir</small></span></button>
+      </div>
+    </details>
+    <button id="a-equipement" type="button"><i data-ic="plus"></i>Équipement</button>
+    <button id="a-cable" type="button"><i data-ic="cable"></i>Câble</button>
+    <div class="onglets" role="tablist" aria-label="Vue">
+      <button role="tab" id="v-2d" aria-selected="true"><i data-ic="plan"></i>Plan 2D</button>
+      <button role="tab" id="v-baies" aria-selected="false"><i data-ic="baie"></i>Baies</button>
+      <button role="tab" id="v-3d" aria-selected="false"><i data-ic="cube"></i>Vue 3D</button>
+      <button role="tab" id="v-gps" aria-selected="false"><i data-ic="carte"></i>Carte GPS</button>
+    </div>
+    <select id="filtre-site" aria-label="Site affiché"></select>
+    <label class="bascule" id="l-cams" hidden>Caméras <select id="o-cams" aria-label="Où représenter les caméras"><option value="baie">dans la baie</option><option value="murs">sur les murs</option></select></label>
+    <button id="b-cadrer" type="button" class="icone-seule" title="Recentrer : tout afficher" aria-label="Recentrer"><i data-ic="recentrer"></i></button>
+    <span class="ressort"></span>
+    <button id="a-precos" type="button" title="Sécurité, flux et comparaison avec Genetec, à partir de tout ce que contient la carte"><i data-ic="bouclier"></i>Préconisations</button>
+    <details class="menu menu-exporter">
+      <summary><i data-ic="exporter"></i>Exporter</summary>
+      <div class="menu-corps menu-large">
+        <div class="menu-titre">Documents à partager</div>
+        <button id="b-pdf" type="button"><i data-ic="imprimer"></i><span><b>Dossier imprimable · PDF</b><small>Plan 2D, baies, tableau des équipements</small></span></button>
+        <button id="b-visionneuse" type="button"><i data-ic="oeil"></i><span><b>Visionneuse 2D + 3D (.html)</b><small>Lecture seule, s'ouvre partout sans installation</small></span></button>
+        <button id="b-svg" type="button"><i data-ic="plan"></i><span><b>Plan 2D (.svg)</b><small>Vectoriel : Visio, Word, Inkscape</small></span></button>
+        <button id="b-png" type="button"><i data-ic="image"></i><span><b>Image de la vue affichée (.png)</b></span></button>
+        <button id="b-glb" type="button"><i data-ic="cube"></i><span><b>Maquette 3D (.glb)</b><small>Visionneuse 3D de Windows, Blender…</small></span></button>
+        <hr />
+        <div class="menu-titre edition">Sauvegarde</div>
+        <button id="b-sauvegarde" type="button"><i data-ic="disquette"></i><span><b>Sauvegarder toutes les topologies (.json)</b></span></button>
+        <button id="b-enregistrer" type="button"><i data-ic="fichier"></i><span><b>Exporter cette topologie (.txt)</b></span></button>
+        <hr />
+        <div class="menu-titre edition">Sur les documents</div>
+        <button id="b-entreprise" type="button" class="edition"><i data-ic="entreprise"></i><span><b>Logo et nom de l'entreprise</b></span></button>
+        <button id="b-signature" type="button" title="Signature apposée sur les documents produits (PDF, plan, visionneuse)."></button>
+      </div>
+    </details>
+  </div>
+
   <main class="atelier">
-    <section class="saisie" aria-label="Saisie">
+    <section class="saisie" id="saisie" aria-label="Saisie">
       <div class="modes" role="tablist" aria-label="Mode de saisie">
         <button role="tab" id="m-form" aria-selected="true"><i data-ic="formulaire"></i>Formulaire</button>
         <button role="tab" id="m-texte" aria-selected="false"><i data-ic="code"></i>Texte <small>(rapide)</small></button>
@@ -87,44 +127,12 @@
       </div>
       <div class="editeur" id="editeur" hidden></div>
       <div class="explication" id="explication" hidden aria-live="polite"></div>
-      <div class="etat" id="etat" aria-live="polite"></div>
-      <ul class="alertes" id="alertes"></ul>
     </section>
 
     <div class="separateur" id="separateur" role="separator" aria-orientation="vertical" aria-label="Largeur de la saisie" tabindex="0"
       title="Glisser pour élargir la saisie · double-clic : grand / normal · flèches ← →"></div>
 
     <section class="carte" aria-label="Carte">
-      <div class="actions-carte" role="toolbar" aria-label="Actions principales">
-        <button id="a-equipement" type="button" class="primaire"><i data-ic="plus"></i>Équipement</button>
-        <button id="a-cable" type="button"><i data-ic="cable"></i>Câble</button>
-        <details class="menu menu-importer">
-          <summary><i data-ic="importer"></i>Importer</summary>
-          <div class="menu-corps">
-            <button id="a-releves" type="button"><i data-ic="switch"></i><span><b>Relevés des switchs</b><small>Le dossier créé par « Relever les switchs.bat »</small></span></button>
-            <button id="b-releves" type="button"><i data-ic="fichier"></i><span><b>Relevés : fichiers .txt un par un</b><small>Quelques switchs, ou le .json du collecteur</small></span></button>
-            <button id="a-excel" type="button"><i data-ic="tableau"></i><span><b>Tableau Excel ou CSV</b><small>Votre inventaire, une ligne par équipement</small></span></button>
-            <button id="a-positions" type="button"><i data-ic="repere"></i><span><b>Excel des caméras</b><small>Nom, IP ou MAC, « 48.8566, 2.3522 » : avant ou après le relevé</small></span></button>
-            <button id="a-fond" type="button"><i data-ic="carte"></i><span><b>Fond de carte (IGN)</b><small>« Carte Ile-de-France » ou le dossier « Carte » d'un site</small></span></button>
-            <button id="a-genetec" type="button"><i data-ic="video"></i><span><b>Export Genetec</b><small>Comparer les caméras au réseau (préconisations)</small></span></button>
-          </div>
-        </details>
-        <button id="a-pdf" type="button"><i data-ic="imprimer"></i>PDF</button>
-        <button id="a-precos" type="button" class="a-precos" title="Sécurité, flux et comparaison avec Genetec, à partir de tout ce que contient la carte"><i data-ic="bouclier"></i>Générer les préconisations</button>
-      </div>
-      <div class="outils">
-        <div class="onglets" role="tablist">
-          <button role="tab" id="v-2d" aria-selected="true"><i data-ic="plan"></i>Plan 2D</button>
-          <button role="tab" id="v-baies" aria-selected="false"><i data-ic="baie"></i>Baies</button>
-          <button role="tab" id="v-3d" aria-selected="false"><i data-ic="cube"></i>Vue 3D</button>
-          <button role="tab" id="v-gps" aria-selected="false"><i data-ic="carte"></i>Carte GPS</button>
-        </div>
-        <select id="filtre-site" aria-label="Site affiché"></select>
-        <input id="recherche" type="search" placeholder="Chercher un nom ou une IP…" list="noms" />
-        <datalist id="noms"></datalist>
-        <label class="bascule" id="l-cams" hidden>Caméras <select id="o-cams" aria-label="Où représenter les caméras"><option value="baie">dans la baie</option><option value="murs">sur les murs</option></select></label>
-        <button id="b-cadrer" type="button" title="Tout afficher"><i data-ic="recentrer"></i>Recentrer</button>
-      </div>
       <div class="vue" id="vue">
         <div id="hote-2d" class="hote"></div>
         <div id="hote-3d" class="hote" hidden></div>
@@ -136,16 +144,21 @@
           <h2>Votre carte est vide</h2>
           <p>Quatre façons de commencer :</p>
           <div class="accueil-choix">
-            <button type="button" data-accueil="releves"><i data-ic="switch"></i><b>Relevés des switchs</b><span>Le dossier créé par « Relever les switchs.bat » : switchs, câbles, ports, VLAN et caméras, tout seuls.</span></button>
-            <button type="button" data-accueil="excel"><i data-ic="tableau"></i><b>Importer un Excel</b><span>Votre inventaire en tableau : l'outil le lit et dessine tout.</span></button>
-            <button type="button" data-accueil="equipement"><i data-ic="plus"></i><b>Ajouter un équipement</b><span>Un switch, une caméra… avec le formulaire, pas à pas.</span></button>
-            <button type="button" data-accueil="exemple"><i data-ic="exemple"></i><b>Voir un exemple</b><span>Une carte complète à explorer, dans une topologie à part.</span></button>
+            <button type="button" data-accueil="releves"><i data-machine="switch"></i><b>Relevés des switchs</b><span>Le dossier créé par « Relever les switchs.bat » : switchs, câbles, ports, VLAN et caméras, tout seuls.</span></button>
+            <button type="button" data-accueil="excel"><i data-machine="tableur"></i><b>Importer un Excel</b><span>Votre inventaire en tableau : l'outil le lit et dessine tout.</span></button>
+            <button type="button" data-accueil="equipement"><i data-machine="camera"></i><b>Ajouter un équipement</b><span>Un switch, une caméra… avec le formulaire, pas à pas.</span></button>
+            <button type="button" data-accueil="exemple"><i data-machine="poste"></i><b>Voir un exemple</b><span>Une carte complète à explorer, dans une topologie à part.</span></button>
           </div>
         </div>
         <div class="legende" id="legende"></div>
       </div>
     </section>
   </main>
+
+  <footer class="pied">
+    <ul class="alertes" id="alertes" aria-label="Remarques" hidden></ul>
+    <div class="etat" id="etat" aria-live="polite"></div>
+  </footer>
 
   <dialog class="colonnes aide-fenetre" id="aide" aria-labelledby="aide-titre">
     <form method="dialog">
@@ -167,8 +180,8 @@
           <p><b>Relier deux switchs</b>, deux bâtiments ou deux sites : bouton <b>Câble</b>, puis les deux bouts et leurs ports.</p>
           <p><b>Corriger</b> : cliquez l'équipement ou le câble sur la carte, puis <b>Modifier</b> ou <b>Supprimer</b>. Une erreur ? Le bouton <b>Annuler</b> du message en bas, ou <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</p>
           <p><b>Un Excel déjà rempli ?</b> <b>Importer › Tableau Excel ou CSV</b> : l'outil reconnaît les colonnes (vous pouvez les corriger) et dessine la carte.</p>
-          <p><b>Relever les switchs automatiquement</b> : <b>Fichiers › Script de relevé des switchs</b> donne « Relever les switchs.bat ». Lancez-le sur un PC du réseau (avec plink.exe de PuTTY à côté) : il interroge chaque switch et range les relevés dans <code>Sites › votre site › Log Switch</code>. Puis <b>Importer › Relevés des switchs</b> et choisissez ce dossier : switchs, câbles LLDP/CDP, ports, VLAN, caméras et anomalies sont repris tout seuls.</p>
-          <p id="aide-relais" hidden><b>Trafic en temps réel</b> : <b>Fichiers › Relais temps réel</b> donne « Relais temps reel.bat ». Lancé sur un PC du site (SNMP activé en lecture seule sur les switchs), il ouvre la carte dans le navigateur : les câbles se colorent selon leur charge (vert, orange au-delà de 50 %, rouge au-delà de 70 %), des tirets défilent dans le sens du trafic et le débit s'écrit sur les liens entre switchs. Le voyant « Temps réel » en haut à droite donne le détail. Le relais n'écoute que ce PC et n'enregistre aucun mot de passe ; ce fichier ouvert en double-clic reste, lui, sans connexion.</p>
+          <p><b>Relever les switchs automatiquement</b> : <b>Scripts › Relever les switchs</b> donne « Relever les switchs.bat ». Lancez-le sur un PC du réseau (avec plink.exe de PuTTY à côté) : il interroge chaque switch et range les relevés dans <code>Sites › votre site › Log Switch</code>. Puis <b>Importer › Relevés des switchs</b> et choisissez ce dossier : switchs, câbles LLDP/CDP, ports, VLAN, caméras et anomalies sont repris tout seuls.</p>
+          <p id="aide-relais" hidden><b>Trafic en temps réel</b> : <b>Scripts › Relais temps réel</b> donne « Relais temps reel.bat ». Lancé sur un PC du site (SNMP activé en lecture seule sur les switchs), il ouvre la carte dans le navigateur : les câbles se colorent selon leur charge (vert, orange au-delà de 50 %, rouge au-delà de 70 %), des tirets défilent dans le sens du trafic et le débit s'écrit sur les liens entre switchs. Le voyant « Temps réel » en haut à droite donne le détail. Le relais n'écoute que ce PC et n'enregistre aucun mot de passe ; ce fichier ouvert en double-clic reste, lui, sans connexion.</p>
         </section>
         <section data-partie="texte" hidden>
           <h3>Écrire sa carte en texte, simplement</h3>
@@ -189,11 +202,11 @@
           <p><b>Chercher</b> : un nom ou une IP, puis <kbd>Entrée</kbd>. La carte va jusqu'à l'équipement.</p>
           <p><b>Plan 2D</b> : molette pour zoomer, glisser pour se déplacer, double-clic pour zoomer, <b>Recentrer</b> pour tout revoir.</p>
           <p><b>Baies</b> : la façade de chaque baie, U par U, avec les ports branchés.</p>
-          <p><b>Carte GPS</b> : tous vos sites sur la carte de France (détail des communes en Île-de-France), à partir d'un Excel de positions : nom ou IP, et latitude et longitude dans la même colonne séparées par une virgule (« 48.8566, 2.3522 ») (<b>Importer › Excel des caméras</b>, ou rangé dans le dossier des relevés ; modèle dans <b>Fichiers</b>), ou à la main (<b>Placer…</b> : clic sur la carte ou coordonnées copiées de Google Maps). <b>Les switchs se placent par bâtiment</b> : une ligne « Bâtiment 1 » dans l'Excel, ou un clic, et tous ses switchs le suivent. De loin, un repère par site avec ses caméras hors ligne ; de près, chaque caméra (rond), chaque bâtiment (maison) et les câbles entre eux : un clic donne le switch et le port. <b>Rues, routes et bâtiments</b> : la carte de toute l'Île-de-France, préparée une seule fois sur un PC relié à Internet (<b>Fichiers › Préparer la carte</b>, choix « Toute l'Île-de-France »), puis importée (<b>Importer › Fond de carte</b>) ; ensuite elle s'affiche sans Internet pour tous les sites. Plus de détail et la photo aérienne autour d'un site : choix « Un site ». <b>Les positions sont sensibles</b> : elles restent sur ce poste et ne vont pas dans la visionneuse.</p>
+          <p><b>Carte GPS</b> : tous vos sites sur la carte de France (détail des communes en Île-de-France), à partir d'un Excel de positions : nom ou IP, et latitude et longitude dans la même colonne séparées par une virgule (« 48.8566, 2.3522 ») (<b>Importer › Excel des caméras</b>, ou rangé dans le dossier des relevés ; modèle dans <b>Importer</b>), ou à la main (<b>Placer…</b> : clic sur la carte ou coordonnées copiées de Google Maps). <b>Les switchs se placent par bâtiment</b> : une ligne « Bâtiment 1 » dans l'Excel, ou un clic, et tous ses switchs le suivent. De loin, un repère par site avec ses caméras hors ligne ; de près, chaque caméra (rond), chaque bâtiment (maison) et les câbles entre eux : un clic donne le switch et le port. <b>Rues, routes et bâtiments</b> : la carte de toute l'Île-de-France, préparée une seule fois sur un PC relié à Internet (<b>Scripts › Préparer la carte</b>, choix « Toute l'Île-de-France »), puis importée (<b>Importer › Fond de carte</b>) ; ensuite elle s'affiche sans Internet pour tous les sites. Plus de détail et la photo aérienne autour d'un site : choix « Un site ». <b>Les positions sont sensibles</b> : elles restent sur ce poste et ne vont pas dans la visionneuse.</p>
           <p><b>Vue 3D</b> : glisser pour tourner, clic droit (ou <kbd>Maj</kbd> + glisser) pour se déplacer, molette pour zoomer. Cliquez le sol d'un site pour y entrer ; de près, les numéros de port s'affichent sur les câbles.</p>
-          <p><b>Générer les préconisations</b> (une fois la carte faite) : pour un réseau vidéo isolé, sans Internet ni ACL. D'abord <b>ce qu'il faut corriger en premier</b>, puis les mesures en trois classes — <b>indispensable</b>, <b>recommandé</b>, <b>renforcé (à décider)</b> — chacune avec son <b>pourquoi</b> et son effet sur le dépannage, son état (à faire, à vérifier, OK), les équipements concernés et les commandes à copier. Puis les <b>flux vidéo</b> (charge de chaque lien et de chaque archiveur, d'après les débits Genetec ou 4 Mb/s par caméra), les pannes relevées et la <b>comparaison avec un export Genetec</b> (caméras hors ligne avec le switch et le port, caméras non enregistrées). Commandes pour Cisco, Aruba, HP, MikroTik, Planet et Zyxel. Un clic sur un équipement cité le montre sur le plan ; <b>Imprimer / PDF</b> pour le rapport.</p>
-          <p><b>Couleurs</b> : apparence sombre, claire ou noir studio, couleur d'accent, couleurs des câbles et des équipements.</p>
-          <p><b>Fichiers</b> : PDF imprimable, visionneuse à envoyer (lecture seule), images, plan SVG, maquette 3D, sauvegarde. Tout reste sur ce poste : l'outil ne se connecte à rien.</p>
+          <p><b>Préconisations</b> (une fois la carte faite) : pour un réseau vidéo isolé, sans Internet ni ACL. D'abord <b>ce qu'il faut corriger en premier</b>, puis les mesures en trois classes — <b>indispensable</b>, <b>recommandé</b>, <b>renforcé (à décider)</b> — chacune avec son <b>pourquoi</b> et son effet sur le dépannage, son état (à faire, à vérifier, OK), les équipements concernés et les commandes à copier. Puis les <b>flux vidéo</b> (charge de chaque lien et de chaque archiveur, d'après les débits Genetec ou 4 Mb/s par caméra), les pannes relevées et la <b>comparaison avec un export Genetec</b> (caméras hors ligne avec le switch et le port, caméras non enregistrées). Commandes pour Cisco, Aruba, HP, MikroTik, Planet et Zyxel. Un clic sur un équipement cité le montre sur le plan ; <b>Imprimer / PDF</b> pour le rapport.</p>
+          <p><b>Apparence</b> : apparence sombre, claire ou noir studio, couleur d'accent, couleurs des câbles et des équipements.</p>
+          <p><b>Exporter</b> : PDF imprimable, visionneuse à envoyer (lecture seule), images, plan SVG, maquette 3D, sauvegarde. Tout reste sur ce poste : l'outil ne se connecte à rien.</p>
         </section>
         <section data-partie="clavier" hidden>
           <table class="aide-touches">

@@ -14,7 +14,7 @@ import { demander, informer } from "./boites.ts";
 import { icone } from "./ui/icones.ts";
 import { lirePort } from "./facade.ts";
 import type { Disposition } from "./disposition.ts";
-import { PICTOS } from "./pictos.ts";
+import { machine } from "./machines.ts";
 import { GENRES, lireMedia as lireMediaTexte, MEDIAS, ipPlus, type Equipement, type Genre, type Inventaire, type Liaison, type Media } from "./saisie.ts";
 
 type Acces = {
@@ -204,7 +204,7 @@ export function creerFormulaire(racine: HTMLElement, acces: Acces) {
   function remplirTypes() {
     $(".f-types").innerHTML = ORDRE.map((g) => `
       <button type="button" role="radio" aria-checked="${g === genre}" data-g="${g}" style="--c:${APPARENCE[g].couleur}" title="${GENRES[g].libelle}">
-        <svg viewBox="0 0 1 1" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="0.08" stroke-linecap="round" stroke-linejoin="round">${PICTOS[g]}</g></svg>
+        ${machine(g)}
         <span>${GENRES[g].libelle.replace(/ \(.*\)| \/.*/, "")}</span>
       </button>`).join("");
   }
@@ -673,11 +673,11 @@ export function creerFormulaire(racine: HTMLElement, acces: Acces) {
       html.push(`<h4>${echap(s.nom)} <small>${eqs.length}</small></h4>`);
       const points = [...new Set(eqs.map((e) => e.point ?? ""))];
       points.forEach((p) => {
-        if (points.length > 1 || p) html.push(`<h5>⌖ ${echap(p || "Central")}</h5>`);
+        if (points.length > 1 || p) html.push(`<h5>${echap(p || "Central")}</h5>`);
         eqs.filter((e) => (e.point ?? "") === p).forEach((e) => {
           const b = brancheDe(e);
           html.push(`<div class="f-eq" data-nom="${echap(e.nom)}" style="--c:${APPARENCE[e.genre].couleur}">
-            <button type="button" class="f-voir" data-a="voir" title="Voir sur la carte"><i></i><b>${echap(e.nom)}</b><span>${echap(e.ip ?? "")}</span>${b ? `<em>→ ${echap(b)}</em>` : ""}</button>
+            <button type="button" class="f-voir" data-a="voir" title="Voir sur la carte">${machine(e.genre)}<b>${echap(e.nom)}</b><span>${echap(e.ip ?? "")}</span>${b ? `<em>→ ${echap(b)}</em>` : ""}</button>
             <button type="button" class="f-mini" data-a="modifier" title="Modifier" aria-label="Modifier ${echap(e.nom)}">${icone("crayon")}</button>
             <button type="button" class="f-mini danger" data-a="supprimer" title="Supprimer" aria-label="Supprimer ${echap(e.nom)}">${icone("corbeille")}</button>
           </div>`);

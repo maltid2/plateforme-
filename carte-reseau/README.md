@@ -26,7 +26,7 @@ switch, sans pare-feu ni onduleur.
 
 ## Installer : un seul fichier, rien d'autre
 
-**`topologie-reseau-v2.4.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
+**`topologie-reseau-v2.5.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
 l'ouvre en double-cliquant (Edge, Chrome ou Firefox). Pas d'installation, pas
 de compte, pas de serveur.
 
@@ -36,10 +36,10 @@ de compte, pas de serveur.
   sécurité (`connect-src 'none'`, aucune ressource externe) ; le navigateur
   bloque toute tentative d'envoi. Vérifié : zéro requête réseau en usage.
 - **Les données restent sur le poste**, dans le navigateur qui ouvre le fichier.
-- **Intégrité** : `topologie-reseau-v2.4.html.sha256` donne l'empreinte du fichier
+- **Intégrité** : `topologie-reseau-v2.5.html.sha256` donne l'empreinte du fichier
   livré. Avant de le déployer, vérifiez-la :
   ```powershell
-  Get-FileHash .\topologie-reseau-v2.4.html -Algorithm SHA256
+  Get-FileHash .\topologie-reseau-v2.5.html -Algorithm SHA256
   ```
 - **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
   une courte fenêtre rappelle que le fichier est réservé à la cellule
@@ -51,7 +51,7 @@ de compte, pas de serveur.
   .json, signalée comme sensible) ; jamais dans la visionneuse exportée.
 - **Marquage** : le dossier imprimé porte « Document interne — diffusion
   restreinte » sur chaque page.
-- **Sauvegarde** : *Fichiers › Sauvegarder toutes les topologies (.json)*. C'est
+- **Sauvegarde** : *Exporter › Sauvegarder toutes les topologies (.json)*. C'est
   ce fichier qu'on classe dans vos logiciels / votre GED ; il se recharge avec
   *Restaurer une sauvegarde*. Un nettoyage du navigateur efface le stockage
   local : sauvegardez régulièrement.
@@ -85,7 +85,7 @@ d'écriture (double-clic : grand / normal) ; la largeur est mémorisée.
 
 ## Importer un tableau Excel ou CSV
 
-*Importer › Tableau Excel ou CSV* (au-dessus de la carte) : une ligne par équipement, et
+*Importer › Tableau Excel ou CSV* : une ligne par équipement, et
 la topologie se dessine dans une **nouvelle topologie** (la vôtre n'est pas
 touchée). Le fichier est lu dans le navigateur ; rien n'est envoyé.
 
@@ -139,7 +139,7 @@ feuille (titre, ligne de titres, lignes) sont reconnues de la même façon.
 (`VLAN 1`, `VLAN 2`, `VLAN vidéo`…). Sur un switch relié à un autre, ils
 passent sur le lien (trunk).
 
-*Fichiers › Modèle de tableau à remplir* donne un CSV prêt à ouvrir dans
+*Importer › Modèle de tableau* donne un CSV prêt à ouvrir dans
 Excel. Formats lus : `.xlsx` (tous les onglets) et `.csv` ; un ancien `.xls`
 s'enregistre d'abord en `.xlsx` depuis Excel.
 
@@ -147,7 +147,7 @@ s'enregistre d'abord en `.xlsx` depuis Excel.
 
 Le relevé automatique de **Cartographie Réseau** est intégré à l'outil.
 
-1. **Fichiers › Script de relevé des switchs** donne `Relever les switchs.bat`
+1. **Scripts › Relever les switchs** donne `Relever les switchs.bat`
    (aussi dans `releve-switchs/`). Mettez-le dans un dossier avec `plink.exe`
    (outil de PuTTY) et lancez-le **sur un PC du réseau des switchs** : il
    demande le site, les IP et les identifiants, reconnaît la marque (Cisco,
@@ -172,7 +172,7 @@ Le relevé automatique de **Cartographie Réseau** est intégré à l'outil.
      nouveau ces switchs. Activation automatique pour Cisco, Aruba CX, HP et
      Zyxel ; pour les autres marques, il le signale (à faire dans
      l'interface web). Tout est noté dans le journal et le bilan.
-2. Ici : **Importer › Relevés des switchs** (au-dessus de la carte) et choisissez le
+2. Ici : **Importer › Relevés des switchs** et choisissez le
    dossier du site, `Log Switch`, ou même `Sites` entier (une topologie par
    site). On peut aussi choisir des `.txt` un par un (*Importer › Relevés : fichiers .txt un par un*), ou le `.json` du collecteur, et un export Genetec
    (`.csv`) pour les vrais noms des caméras.
@@ -284,19 +284,26 @@ Elle est aussi dans la visionneuse (onglets utiles à la lecture seulement).
 - Les questions de l'outil (nom d'un nouveau site, confirmation avant de
   supprimer une topologie, résultat d'un import) s'affichent dans ses
   propres fenêtres : `Entrée` valide, `Échap` annule.
-- Liste des remarques sous la saisie : en mode *Formulaire*, un clic montre
+- Liste des remarques (barre d'état) : en mode *Formulaire*, un clic montre
   l'équipement concerné sur la carte ; en mode *Texte*, il va à la ligne
   (« L.12 »). Un conflit de port nomme les deux équipements : « Port 3 de
   SW-1 déjà utilisé par CAM-1 : AP-1 doit aller sur un autre port ».
-- Au-dessus de la carte, sur une ligne : **Équipement**, **Câble**, **Importer**
-  (relevés des switchs, tableau Excel ou CSV, export Genetec), **PDF**, et à
-  droite **Générer les préconisations**. Carte vide : un accueil propose les
-  relevés, un Excel, le formulaire ou un exemple. Renommer / dupliquer /
-  supprimer une topologie : menu **⋯** à côté de son nom. Le menu **Fichiers**
-  est rangé en trois parties : documents à partager, topologies, outils.
-- Les remarques sous la saisie se replient sur trois lignes quand elles sont
-  nombreuses (**Tout voir**), et la légende de la carte se replie d'un clic :
-  le formulaire et le plan gardent leur place. Ces choix sont retenus.
+- **La barre bleue**, en haut : la topologie affichée (**Gérer** : nouvelle,
+  renommer, dupliquer, supprimer), la recherche, les **Scripts** à lancer sur
+  un PC, l'**Apparence** et l'**Aide**.
+- **La barre des commandes**, dans l'ordre du travail : **Importer**,
+  **Équipement** et **Câble**, les vues, puis **Préconisations** et
+  **Exporter** (documents, sauvegarde, logo et signature).
+- **Saisie** ouvre ou replie le formulaire. Il se replie tout seul après un
+  import (la carte prend toute la largeur) et s'ouvre quand on ajoute ou
+  modifie un équipement. Ce choix est retenu, comme la légende repliée.
+- **La barre d'état**, en bas, compte ce que contient la carte ; un clic sur
+  les remarques en ouvre la liste.
+- Carte vide : un accueil propose les relevés, un Excel, le formulaire ou un
+  exemple.
+- **Les machines** (switch, caméra, serveur…) sont des dessins en couleur,
+  les mêmes dans le formulaire, sur le plan, la fiche, la légende et les
+  exports (`src/machines.ts`).
 
 ## Dépannage
 
@@ -338,7 +345,7 @@ Chaque import va dans la topologie du site, quel que soit l'ordre :
 ## Préconisations : sécurité et Genetec
 
 Elles ne s'affichent pas sur la carte : une fois la carte faite, le bouton
-**⚑ Générer les préconisations** (au bout de la barre d'actions) ouvre le
+**Préconisations** (barre des commandes) ouvre le
 rapport, calculé sur le poste à partir de tout ce que la carte contient
 (saisie, Excel, relevés des switchs, export Genetec). Il est recalculé à chaque
 ouverture : rien à mettre à jour.
@@ -471,7 +478,7 @@ site et sa fiche, et donne **le switch et le port** où elle est branchée.
   réseau), les **câbles entre bâtiments** (orange pour la fibre) et le câble
   de chaque caméra vers son switch. Un clic sur un bâtiment donne ses
   équipements et ses caméras placées (dont hors ligne) et surligne ses câbles.
-- **Le modèle** : *Fichiers › Modèle des positions GPS (.csv)* liste les
+- **Le modèle** : *Importer › Modèle des positions GPS (.csv)* liste les
   caméras de la carte, il ne reste qu'à remplir la colonne « Latitude,
   Longitude ».
 - **Contours dans le fichier** (`src/fonds-carte.json`, ~300 Ko : IGN Admin
@@ -481,7 +488,7 @@ site et sa fiche, et donne **le switch et le port** où elle est branchée.
 - **Rues, routes, bâtiments, cours d'eau : la carte Île-de-France, sans
   Internet.** Trop lourde pour tenir dans le fichier HTML, elle se prépare
   **une seule fois pour tous les sites** :
-  1. Sur un PC relié à Internet : *Fichiers › Préparer la carte d'un site
+  1. Sur un PC relié à Internet : *Scripts › Préparer la carte
      (.bat)*, choix **1 · Toute l'Île-de-France**. Il télécharge le **Plan
      IGN** de toute la région (zooms 8 à 14 : toutes les rues, les bâtiments,
      les noms ; environ 10 500 tuiles, 0,5 Go, téléchargées 8 à la fois) dans le dossier
@@ -513,7 +520,7 @@ site et sa fiche, et donne **le switch et le port** où elle est branchée.
 > `releve-switchs/Relais temps reel.bat`.
 
 Une fois le site en service, on peut voir le trafic des switchs **en direct**
-sur la carte : *Fichiers › Relais temps réel (.bat)*.
+sur la carte : *Scripts › Relais temps réel (.bat)*.
 
 1. Sur un PC du réseau du site, mettez « Relais temps reel.bat » dans le
    dossier « Carto Réseau », à côté de « Relever les switchs.bat », du fichier
@@ -549,7 +556,7 @@ Sécurité :
 ## Logo de l'entreprise
 
 En haut à gauche, le logo **INEO** (par défaut, inclus dans le fichier). Un
-clic dessus (ou *Fichiers › Logo et nom de l'entreprise*) permet de changer le
+clic dessus (ou *Exporter › Logo et nom de l'entreprise*) permet de changer le
 nom et de choisir un autre logo (PNG, JPG ou SVG, 300 Ko au plus) depuis le
 poste ; « Logo par défaut » remet celui d'INEO. Le logo est
 gardé dans ce navigateur — rien n'est téléchargé ni envoyé — et figure sur le
@@ -559,17 +566,19 @@ visionneuses exportées.
 
 Les apparences **Standard (sombre)** et **Claire** sont aux couleurs INEO :
 bleu marine `#00243A` pour les fonds et le texte, vert `#70BC95` pour
-l'accent (*Couleurs › Accent* : « INEO » par défaut).
+l'accent (*Apparence › Accent* : « INEO » par défaut).
 
 ## Versions
 
 Une seule source : `version` dans `package.json`. Elle s'affiche dans l'outil
-(« Topologie réseau v2.4 ») et donne son nom au fichier livré :
+(« Topologie réseau v2.5 ») et donne son nom au fichier livré :
 `npm run fichier` produit `topologie-reseau-v<majeur.mineur>.html` et son
 empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
+- **v2.5** — nouvelle interface : machines illustrées, saisie repliable, barre
+  des commandes unique, barre d'état, bleu marine INEO
 - **v2.4** — carte Île-de-France entière préparée une fois (rues, bâtiments)
   puis sans Internet pour tous les sites ; la Carte GPS s'ouvre sur
   l'Île-de-France. Tout ce qu'on importe se rattache au même site, dans n'importe
@@ -597,11 +606,11 @@ puis `npm run fichier`.
 
 ## Couleurs
 
-Dans **Couleurs › Apparence** : *Standard* (sombre), *Clair* (fond blanc, 2D et 3D), ou *Noir studio* (inspiré des
+Dans **Apparence** : *Standard* (sombre), *Clair* (fond blanc, 2D et 3D), ou *Noir studio* (inspiré des
 sites d'agences de design : noir pur, texte gris clair en majuscules
 espacées, sans arrondis ni ombres, filets fins, beaucoup de vide).
 
-Bouton **Couleurs** (en haut) : l'**accent de l'interface** — Bleu (par défaut), Vert, Cyan technique, Graphite neutre, Violet ou une couleur libre, choisis pour rester lisibles sur fond sombre et ne pas se confondre avec les couleurs d'état (vert = OK, ambre = attention, rouge = erreur) — ; le **fond de la carte** (2D et 3D) et le **fond de l'interface**, puis une pastille par type de câble (RJ45, fibre,
+Bouton **Apparence** (en haut) : l'**accent de l'interface** — Bleu (par défaut), Vert, Cyan technique, Graphite neutre, Violet ou une couleur libre, choisis pour rester lisibles sur fond sombre et ne pas se confondre avec les couleurs d'état (vert = OK, ambre = attention, rouge = erreur) — ; le **fond de la carte** (2D et 3D) et le **fond de l'interface**, puis une pastille par type de câble (RJ45, fibre,
 DAC, coaxial, série, USB, radio, VPN, trunk) et par type d'équipement. Le plan
 2D, la 3D, le PDF, le SVG et la visionneuse exportée suivent ; les couleurs
 sont retenues sur le poste, et **Couleurs d'origine** revient aux réglages de
@@ -624,7 +633,7 @@ bâtiments d'un site sont regroupés côte à côte.
 Le PDF et le SVG sont produits en version claire (fond blanc) pour
 l'impression ; les façades de switch restent réalistes.
 
-**Signature des documents** (*Fichiers › Signature des documents*) : le nom
+**Signature des documents** (*Exporter › Signature des documents*) : le nom
 écrit sur le PDF, le SVG et la visionneuse (« établi par … »). Laissez-la
 vide pour ne rien signer.
 
@@ -685,7 +694,8 @@ npm run fichier    # reconstruit topologie-reseau-v<version>.html et son emprein
 | `src/ui/releves.ts` | import des relevés des switchs, téléchargement du script |
 | `src/ui/exports.ts` | exports SVG, PNG, PDF, GLB et visionneuse |
 | `src/ui/couleurs.ts`, `src/ui/colonnes.ts` | fenêtres « Couleurs » et « Ce que l'outil a compris de votre tableau » |
-| `src/ui/outils.ts`, `src/ui/toast.ts`, `src/ui/largeur.ts` | outils communs, message en bas de l'écran, largeur de la saisie |
+| `src/ui/outils.ts`, `src/ui/toast.ts`, `src/ui/panneau.ts` | outils communs, message en bas de l'écran, panneau de saisie (replié, largeur) |
+| `src/machines.ts`, `src/ui/icones.ts` | machines illustrées en couleur, icônes au trait des boutons |
 | `src/explication.ts` | la ligne du curseur expliquée en français (mode Texte) |
 | `src/boites.ts` | petites fenêtres de l'outil (à la place de alert / prompt / confirm) |
 | `src/baies.ts`, `src/elevation.ts` | contenu des baies et vue de face (onglet Baies, PDF) |

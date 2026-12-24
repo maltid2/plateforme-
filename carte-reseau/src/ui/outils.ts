@@ -16,7 +16,7 @@ export function telecharger(nom: string, contenu: BlobPart, type: string) {
 export const nomFichier = (n: string) => n.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w-]+/g, "_").slice(0, 60) || "carte";
 export const dateDuJour = () => new Date().toISOString().slice(0, 10);
 
-/** Referme les menus déroulants (Fichiers, ⋯). */
+/** Referme les menus déroulants (Importer, Exporter, Scripts, Gérer). */
 export const fermerMenu = () => document.querySelectorAll("details.menu").forEach((m) => m.removeAttribute("open"));
 
 /** Texte d'un fichier : UTF-8, ou l'ancien codage Windows si les accents sont cassés. */

@@ -17,7 +17,7 @@ import type { Cadre, Disposition } from "./disposition.ts";
 import { cheminPasserelle, FH, type Facade } from "./facade.ts";
 import { svgFacade } from "./plan2d.ts";
 import { CAM_PAR_PLATEAU, EN_BAIE, HAUTEUR_U, svgSimple, U_PLATEAU } from "./baies.ts";
-import { PICTOS } from "./pictos.ts";
+import { dessinMachine } from "./machines.ts";
 import type { Equipement, Inventaire, Liaison } from "./saisie.ts";
 
 type Rappels = { choisir: (nom: string | null) => void };
@@ -150,8 +150,8 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
   /** Au-delà : plusieurs sites à l'écran, un résumé par site. Calculé d'après le plus grand site. */
   let seuilTresLoin = SEUIL_LOIN * 2.4;
   const PASTILLE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" width="128" height="128">
-    <circle cx="0.5" cy="0.5" r="0.46" fill="${APPARENCE.camera.couleur}" stroke="#07090D" stroke-width="0.05"/>
-    <g transform="translate(0.2 0.2) scale(0.6)" fill="none" stroke="#07090D" stroke-width="0.11" stroke-linecap="round" stroke-linejoin="round">${PICTOS.camera}</g></svg>`;
+    <circle cx="0.5" cy="0.5" r="0.46" fill="#ffffff" stroke="${APPARENCE.camera.couleur}" stroke-width="0.07"/>
+    <g transform="translate(0.18 0.19) scale(0.01)">${dessinMachine("camera")}</g></svg>`;
   let emprise = new THREE.Box3(new THREE.Vector3(-5, 0, -5), new THREE.Vector3(5, 1, 5));
 
   // Les textures de façade coûtent un rendu SVG : on les garde d'une frappe à l'autre.
@@ -571,7 +571,7 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
       sol.userData.salle = { x: c.x, y: c.y, w: c.w, h: c.h };
       sols.push(sol);
       racine.add(sol);
-      const t = etiquette(c.type === "point" ? `⌖ ${c.nom}` : c.nom, c.type === "point" ? "etiquette3d site point" : "etiquette3d site");
+      const t = etiquette(c.nom, c.type === "point" ? "etiquette3d site point" : "etiquette3d site");
       t.position.set(c.x + 1.2, 0.3, c.y + 0.9);
       t.center.set(0, 0.5);
       racine.add(t);

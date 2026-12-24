@@ -1,5 +1,5 @@
 /**
- * Le rapport de préconisations (bouton « Générer les préconisations »).
+ * Le rapport de préconisations (bouton « Préconisations »).
  * Court et lisible par tous : d'abord ce qu'il faut corriger en premier, puis
  * les mesures par classe (indispensable, recommandé, renforcé), chacune avec
  * son POURQUOI et son effet sur le dépannage. Le détail (équipements,

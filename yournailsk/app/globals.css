@@ -95,12 +95,12 @@
 @media (min-width: 1024px) { .titre { font-size: clamp(4rem, 5.6vw, 6.5rem); } }
 .script { font-family: "Sacramento", cursive; font-weight: 400; letter-spacing: 0; }
 
-/* Accueil : le nom en néon, à côté du film */
+/* Accueil : le nom en néon */
 .enseigne { width: fit-content; }
 .enseigne .script {
   display: block; font-size: clamp(4.5rem, 21.5vw, 7.6rem); line-height: 1; white-space: nowrap; padding: 0.12em 0.08em 0.02em 0;
 }
-@media (min-width: 1024px) { .enseigne .script { font-size: clamp(7rem, 11.2vw, 14rem); } }
+@media (min-width: 1024px) { .enseigne .script { font-size: clamp(7rem, 12.5vw, 15rem); } }
 
 /* Le tube blanc et son halo doré */
 .enseigne .script, .neon { color: #fffaf0;
@@ -108,16 +108,29 @@
   text-shadow: 0 0 0.03em #ffe9c2, 0 0 0.09em #ffcf7a, 0 0 0.22em #e9a53b, 0 0 0.5em rgb(233 150 45 / 0.75), 0 0 1em rgb(233 140 40 / 0.4);
 }
 
-/* Film : vu à travers l'arche, puis plein écran, puis rangé à droite (au-dessus du nom sur téléphone) */
-.film { position: absolute; inset: 0; overflow: hidden; }
-.film video { position: absolute; inset: 9svh 0 auto; width: 100%; height: 66svh; object-fit: cover; object-position: 66% 50%; mask-image: linear-gradient(transparent, #000 12%, #000 66%, transparent 86%); }
-@media (min-width: 1024px) {
-  .film video { inset: 0 0 auto auto; width: auto; max-width: none; height: 106svh; transform-origin: 100% 45%; transform: scale(0.84); transition: transform 1.2s cubic-bezier(0.65, 0, 0.15, 1); mask-image: linear-gradient(#000 80%, transparent 94%), linear-gradient(90deg, transparent, #000 16%, #000 88%, transparent); mask-composite: intersect; }
-  .accueil:not([data-etape="ouvert"]) .film video { transform: translateX(calc(50% - 50vw)); }
-  .accueil[data-etape="ouvert"] .film video { mask-image: linear-gradient(transparent, #000 18%, #000 80%, transparent 94%), linear-gradient(90deg, transparent, #000 16%, #000 88%, transparent); }
+/* Salle : le rideau de velours et quatre mains, vus à travers l'arche puis plein écran */
+.salle { position: absolute; inset: 0; overflow: hidden; }
+.velours { position: absolute; inset: -22%; background: linear-gradient(transparent 62%, var(--noir) 84.5%), url(/ouverture/velours.webp) center / cover; }
+.main { position: absolute; height: var(--h); width: fit-content; outline-offset: -8px; transform: translate(calc(var(--px, 0) * var(--p, 10px)), calc(var(--py, 0) * var(--p, 10px))) rotate(var(--r)); }
+.main img { height: 100%; width: auto; max-width: none; filter: drop-shadow(0 18px 26px rgb(0 0 0 / 0.55)); transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.main:is(:hover, :focus-visible) img { transform: scale(1.06); }
+.accueil:not([data-etape="ouvert"]) .main { visibility: hidden; }
+.main-full-deco { --h: 33svh; --r: -14deg; --dx: -70%; --dy: -60%; top: 5svh; left: -13vw; --p: -9px; }
+.main-duo { --h: 31svh; --r: 34deg; --dx: 70%; --dy: -60%; top: 5svh; right: -8vw; }
+.main-deco-1 { --h: 25svh; --r: 24deg; --dx: -70%; --dy: 60%; bottom: 0; left: -14vw; }
+.main-french { --h: 27svh; --r: 4deg; --dx: 70%; --dy: 60%; bottom: 0; right: -14vw; --p: -9px; }
+@media (min-width: 700px) {
+  .main-full-deco { --h: min(56svh, 46vw); left: -3vw; top: 1svh; }
+  .main-duo { --h: min(54svh, 44vw); right: 0; top: -3svh; }
+  .main-deco-1 { --h: min(46svh, 38vw); left: -2vw; bottom: -3svh; }
+  .main-french { --h: min(50svh, 42vw); right: -2vw; bottom: -2svh; }
 }
 .accueil:not([data-etape="ouvert"]) :is(.apparait, .enseigne) { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
+  .accueil[data-etape="ouvert"] .main { animation: arriver 1.3s cubic-bezier(0.16, 0.9, 0.25, 1) both; }
+  .main-duo { animation-delay: 0.1s !important; }
+  .main-deco-1 { animation-delay: 0.2s !important; }
+  .main-french { animation-delay: 0.3s !important; }
   .accueil[data-etape="ouvert"] .enseigne { animation: allumer 1.5s linear 0.3s both; }
   .accueil[data-etape="ouvert"] .apparait { animation: apparaitre 0.8s ease-out 0.7s both; }
 }
@@ -133,16 +146,16 @@
 
 /* Entrée. --u : une demi-largeur de porte ; --s : l'agrandissement quand on avance */
 @property --s { syntax: "<number>"; inherits: true; initial-value: 1; }
-.accueil { --u: min(19svh, 29vw); --cy: 46%; --loin: translateY(9svh) scale(0.95); }
-@media (min-width: 1024px) { .accueil { --loin: scale(0.72); } }
+.accueil { --u: min(19svh, 29vw); --cy: 46%; }
 .ciel, .seuil { position: absolute; inset: 0; }
-.ciel { z-index: -1; background: var(--noir) url(/ouverture/nuages-fond.webp) center / cover; transform: translate(calc(var(--px, 0) * -8px), calc(var(--py, 0) * -5px)) scale(calc(1.04 + (var(--s) - 1) * 0.16)); }
+.ciel { z-index: -1; background: #1e0412 url(/ouverture/nuages-fond.webp) center / cover; transform: translate(calc(var(--px, 0) * -8px), calc(var(--py, 0) * -5px)) scale(calc(1.04 + (var(--s) - 1) * 0.16)); }
 .seuil { z-index: 20; overflow: hidden; }
 .arche { position: absolute; left: 50%; top: var(--cy); width: calc(4.8 * var(--u)); height: calc(5 * var(--u)); margin: calc(-2.2 * var(--u)) 0 0 calc(-2.4 * var(--u)); transform-origin: 50% 44%; transform: scale(var(--s)); }
 .arche::after { content: ""; position: absolute; inset: 0; background: url(/ouverture/arche.webp) center / 100% 100%; mask-image: linear-gradient(#000 85%, transparent 93%); }
 .portes { position: absolute; left: calc(1.4 * var(--u)); top: calc(0.5 * var(--u)); width: calc(2 * var(--u)); height: calc(3.4 * var(--u)); display: flex; perspective: calc(5 * var(--u)); }
 .portes span { width: 50%; background-size: 100% 100%; transform-origin: 0 50%; }
-.portes span + span { transform-origin: 100% 50%; }
+.portes span { background-image: url(/ouverture/porte-gauche.webp); }
+.portes span + span { transform-origin: 100% 50%; background-image: url(/ouverture/porte-droite.webp); }
 .nuage { position: absolute; left: 50%; top: var(--cy); width: calc(9.7 * var(--u)); aspect-ratio: 3 / 2; --sens: -1; transform: translate(calc(-50% + var(--px, 0) * 16px + var(--sens) * (var(--s) - 1) * 24vw), calc(-43.4% + var(--py, 0) * 9px + (var(--s) - 1) * 5vh)) scale(calc(1 + (var(--s) - 1) * 0.55)); }
 .nuage-droite { --sens: 1; }
 .nuage i { position: absolute; inset: 0; background: url(/ouverture/nuage-gauche.webp) center / 100% 100%; mask-image: linear-gradient(#000 78%, transparent 99%); }
@@ -150,32 +163,31 @@
 .neon { position: absolute; inset-inline: 0; top: calc(var(--cy) - 1.25 * var(--u)); text-align: center; white-space: nowrap; line-height: 1; font-size: min(21vw, 1.3 * var(--u)); }
 .neon span { display: inline-block; white-space: pre; }
 .entrer { position: absolute; left: 50%; top: calc(var(--cy) + 2.05 * var(--u)); translate: -50%; box-shadow: 0 0 2.5rem rgb(233 165 59 / 0.45); }
-.accueil:not([data-etape="ouvert"]) .film { clip-path: inset(calc(var(--cy) - 1.68 * var(--u) * var(--s)) calc(50% - 0.99 * var(--u) * var(--s)) calc(100% - var(--cy) - 1.7 * var(--u) * var(--s)) round calc(0.99 * var(--u) * var(--s)) calc(0.99 * var(--u) * var(--s)) 0 0); }
-.film > div { position: absolute; inset: 0; transform-origin: 50% var(--cy); }
+.accueil:not([data-etape="ouvert"]) .salle { clip-path: inset(calc(var(--cy) - 1.68 * var(--u) * var(--s)) calc(50% - 0.99 * var(--u) * var(--s)) calc(100% - var(--cy) - 1.7 * var(--u) * var(--s)) round calc(0.99 * var(--u) * var(--s)) calc(0.99 * var(--u) * var(--s)) 0 0); }
 @media (prefers-reduced-motion: reduce) { .seuil, .ciel { display: none; } }
 @media (prefers-reduced-motion: no-preference) {
   .neon { animation: allumer 1.5s linear 0.5s both; }
   .entrer { animation: apparaitre 0.8s ease-out 1.7s both; }
   .nuage i { animation: flotter 9s ease-in-out infinite alternate; }
   .nuage-droite i { animation-delay: -5s; }
-  .accueil[data-etape="porte"] .film > div { transform: var(--loin); }
-  .accueil[data-etape="entree"] { animation: avancer 2.1s cubic-bezier(0.6, 0, 0.35, 1) 1.2s both; }
-  .accueil[data-etape="entree"] .film > div { animation: approcher 2.1s cubic-bezier(0.6, 0, 0.35, 1) 1.2s both; }
-  .accueil[data-etape="entree"] .portes span { animation: ouvrir-gauche 1.5s cubic-bezier(0.5, 0, 0.15, 1) 0.45s both; }
+  .accueil[data-etape="entree"] { animation: avancer 2.1s cubic-bezier(0.6, 0, 0.35, 1) 0.8s both; }
+  .accueil[data-etape="entree"] .velours { animation: approcher 2.1s cubic-bezier(0.6, 0, 0.35, 1) 0.8s both; }
+  .accueil[data-etape="entree"] .portes span { animation: ouvrir-gauche 1.4s cubic-bezier(0.5, 0, 0.15, 1) 0.25s both; }
   .accueil[data-etape="entree"] .portes span + span { animation-name: ouvrir-droite; }
-  .accueil[data-etape="entree"] .ciel { animation: eteindre 0.9s linear 2.2s both; }
+  .accueil[data-etape="entree"] .ciel { animation: eteindre 0.8s linear 1.9s both; }
   .accueil[data-etape="entree"] .neon { animation: none; }
   .accueil[data-etape="entree"] .neon span { animation: souffler 0.7s ease-in calc(var(--i) * 0.045s) both; }
   .accueil[data-etape="entree"] .entrer { animation: disparaitre 0.3s ease-out both; }
 }
 @keyframes avancer { to { --s: 8; } }
-@keyframes approcher { from { transform: var(--loin); } }
+@keyframes approcher { from { transform: scale(0.72); } }
 @keyframes ouvrir-gauche { to { transform: rotateY(98deg); } }
 @keyframes ouvrir-droite { to { transform: rotateY(-98deg); } }
 @keyframes souffler { to { opacity: 0; transform: translateY(-0.18em) scale(1.35); filter: blur(10px); } }
 @keyframes eteindre { to { opacity: 0; } }
 @keyframes disparaitre { to { opacity: 0; visibility: hidden; } }
 @keyframes flotter { from { transform: translate(-0.7%, 0.5%); } to { transform: translate(0.7%, -0.8%); } }
+@keyframes arriver { from { translate: var(--dx) var(--dy); } }
 @keyframes apparaitre { from { opacity: 0; } }
 
 /* Ruban des poses */

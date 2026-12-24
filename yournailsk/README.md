@@ -24,7 +24,7 @@ Tant que le lien Calendly d'une pose ou l'identifiant PayPal manque, le bouton d
 
 ## Composants
 
-- `components/accueil.tsx` : le film d'ouverture, puis le nom en néon avec le film à côté et les boutons de réservation.
+- `components/accueil.tsx` : l'entrée par l'arche, puis le nom en néon entouré de quatre mains.
 - `components/collection.tsx` : toutes les poses sur un ruban qui avance de côté avec le défilement.
 - `components/machine.tsx`, `scene.ts` et `faux-ongles.ts` : la machine à sous en 3D, un rouleau par doigt. Les ongles de chaque pose sont dessinés dans `faux-ongles.ts`.
 - `components/mains.tsx` : les mains détourées qui flottent (`public/mains/`).
@@ -41,7 +41,7 @@ Le site n'enregistre aucune donnée : le formulaire est transmis à Calendly.
 
 ## Entrée du site
 
-Une arche dans les nuages : au clic sur « Entrer dans le salon » (ou seule après 6,5 s), les portes s'ouvrent sur le film.
-Elle passe une fois par visite, et jamais si la visiteuse a réduit les animations.
+Une arche dans les nuages : au clic sur « Entrer dans le salon » (ou seule après 6,5 s), les portes s'ouvrent sur un rideau de velours et quatre mains arrivent autour du nom. Chaque main mène à la réservation de sa pose.
+L'entrée passe une fois par visite, et jamais si la visiteuse a réduit les animations.
 
-Fichiers dans `public/ouverture/` : le décor (`arche`, `porte-*`, `nuage*`), le film `ouverture.mp4` (6 s, sans son, en boucle) et son image d'attente `affiche.webp`. Pour changer de film, remplacer ces deux derniers.
+Le décor est dans `public/ouverture/`, les mains dans `public/mains/`.

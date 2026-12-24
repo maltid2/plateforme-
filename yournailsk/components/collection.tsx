@@ -14,13 +14,14 @@ export function Collection() {
   useEffect(() => {
     const s = section.current!;
     const r = ruban.current!;
+    const j = jauge.current!;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     s.dataset.defile = "";
     let course = 0;
     const suivre = () => {
       const p = course ? Math.min(1, Math.max(0, -s.getBoundingClientRect().top / course)) : 0;
       r.style.transform = `translate3d(${-p * course}px,0,0)`;
-      jauge.current!.style.transform = `scaleX(${p})`;
+      j.style.transform = `scaleX(${p})`;
     };
     const mesurer = () => {
       course = Math.max(0, r.scrollWidth - window.innerWidth);

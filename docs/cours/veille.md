@@ -8,12 +8,6 @@ Règles : chaque entrée donne ce qui a été **lu à la source** avec URL et da
 
 ---
 
-## 2026-12-15 (mardi)
-**Catalogue CISA (KEV) :** version **2026.12.11**, **1826** entrées, **aucune entrée nouvelle** depuis le 12-11 (flux relu le 12-15). Rien de neuf côté éditeurs de ta liste. **Rappels :** Palo Alto PAN-OS CVE-2026-0342 (correctifs affichés disponibles depuis la mise à jour du 12-14 ; contournement : retirer SAML) ; Fortinet FortiManager/FortiAnalyzer CVE-2026-147577 (avis FortiGuard FG-IR-26-290 toujours illisible depuis cette session). **Issue ATLAS :** aucune. **Fiche :** AD, canal sécurisé et mot de passe du compte machine.
-
-## 2026-12-15 — Fenêtre glissante appliquée
-Sur confirmation écrite d'Aymerick (« Oui, fenêtre 10 jours », 2026-12-15) : **53 sections d'entrées de veille purgées** (44 dates, du 2026-10-23 au 2026-12-05). Entrées conservées : du 2026-12-06 au 2026-12-15. Les entrées retirées restent consultables dans l'historique Git. Aucune fiche ni ligne du `README.md` supprimée.
-
 ## 2026-12-16 (mercredi)
 **Fenêtre glissante :** 1 section purgée (2026-12-06).
 **Catalogue CISA (KEV) :** version **2026.12.15**, **1828** entrées (+2 le 12-15). Un ajout concerne un éditeur de ta liste.
@@ -97,3 +91,8 @@ Sur confirmation écrite d'Aymerick (« Oui, fenêtre 10 jours », 2026-12-15) :
 **Catalogue CISA (KEV) :** version **2026.12.23**, **1867** entrées (+4 le 12-23). **Aucun ajout d'un éditeur de ta liste.** Ajouts du 12-23 (informatif, avis non lus, échéance 12-26) : **Quantum CatDV Server** CVE-2026-156441 (authentification manquante) et CVE-2026-156442 (injection SQL) ; **Six Apart Movable Type** CVE-2026-125615 (injection de commandes OS) et CVE-2026-144980. Hors liste et hors pile du projet.
 **Veeam VSPC (éditeur de ta liste), consigné le 12-17 :** **KB4893 relue en entier** : publiée le 2026-08-04 ; quatre failles (CVE-2026-58073 CVSS v4 9,5 ; CVE-2026-58072 9,0 ; CVE-2026-58067 8,7 ; CVE-2026-58071 8,2) ; builds jusqu'à 9.2.1.33875 concernés ; **corrigées à partir de la build 9.3.0.35057**. Deux (58072, 58073) au KEV depuis le 12-16 (échéance 12-19 passée). Détail : fiche du jour.
 **Rappels :** Cisco ASA/FTD, vCenter, FortiWeb, Zyxel, Mitel MiCollab : échéances KEV passées ; PAN-OS CVE-2026-0342 : correctifs disponibles. **Issue ATLAS :** aucune. **Fiche :** sécurité infra, Veeam VSPC.
+
+## 2026-12-25 (vendredi)
+**Fenêtre glissante :** 1 section purgée (2026-12-15).
+**Catalogue CISA (KEV) :** version **2026.12.23**, **1867** entrées, **aucune entrée nouvelle** depuis le 12-23 (flux relu le 12-25). Rien de neuf côté éditeurs de ta liste. **Rappels :** Veeam VSPC (build corrigé 9.3.0.35057), Cisco ASA/FTD, vCenter, FortiWeb, Zyxel, Mitel MiCollab : échéances KEV passées ; PAN-OS CVE-2026-0342 : correctifs disponibles.
+**Projet :** `main` ne reçoit que le robot des signatures (7 commits depuis le 12-18) ; issues ouvertes #48 (garde SSRF), #49 (Next.js, suivi : `next 16.4.x` hors avis npm), #51 (Node.js : version de production non lisible : ni `engines`, ni `.nvmrc`, workflow du robot en Node 20) sans réponse du propriétaire. **Issue ATLAS :** aucune nouvelle. **Fiche :** projet, quand la version n'est pas lisible.

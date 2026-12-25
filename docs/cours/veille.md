@@ -93,6 +93,6 @@ Règles : chaque entrée donne ce qui a été **lu à la source** avec URL et da
 **Rappels :** Cisco ASA/FTD, vCenter, FortiWeb, Zyxel, Mitel MiCollab : échéances KEV passées ; PAN-OS CVE-2026-0342 : correctifs disponibles. **Issue ATLAS :** aucune. **Fiche :** sécurité infra, Veeam VSPC.
 
 ## 2026-12-25 (vendredi)
-**Fenêtre glissante :** 1 section purgée (2026-12-15).
+**Fenêtre glissante :** 2 sections purgées (les deux entrées datées du 2026-12-15).
 **Catalogue CISA (KEV) :** version **2026.12.23**, **1867** entrées, **aucune entrée nouvelle** depuis le 12-23 (flux relu le 12-25). Rien de neuf côté éditeurs de ta liste. **Rappels :** Veeam VSPC (build corrigé 9.3.0.35057), Cisco ASA/FTD, vCenter, FortiWeb, Zyxel, Mitel MiCollab : échéances KEV passées ; PAN-OS CVE-2026-0342 : correctifs disponibles.
 **Projet :** `main` ne reçoit que le robot des signatures (7 commits depuis le 12-18) ; issues ouvertes #48 (garde SSRF), #49 (Next.js, suivi : `next 16.4.x` hors avis npm), #51 (Node.js : version de production non lisible : ni `engines`, ni `.nvmrc`, workflow du robot en Node 20) sans réponse du propriétaire. **Issue ATLAS :** aucune nouvelle. **Fiche :** projet, quand la version n'est pas lisible.

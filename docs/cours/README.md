@@ -145,6 +145,7 @@ Statuts : `vu` · `à revoir` · `acquis`. Mis à jour à chaque fiche.
 | SQL : le journal des requêtes lentes (seuil, `Rows_examined`, options, sécurité) | 3 | 2026-12-23 | vu (fiche rédigée, en attente de lecture) ; calibrage SQL toujours sans réponse |
 | Sécurité infra : Veeam VSPC KB4893, quatre failles dans un avis, patch d'août et KEV de décembre | 4 | 2026-12-24 | vu (fiche rédigée, en attente de lecture) |
 | Projet : quand la version n'est pas lisible (engines, lockfile, issue #51 Node.js) | 1/5 | 2026-12-25 | vu (fiche rédigée, en attente de lecture) |
+| Poste de travail : lire les journaux Windows (`Get-WinEvent`, `wevtutil`, filtres, journaux circulaires) | 2/6 | 2026-12-26 | vu (fiche rédigée, en attente de lecture) |
 
 ## Calibrage
 

@@ -26,7 +26,7 @@ switch, sans pare-feu ni onduleur.
 
 ## Installer : un seul fichier, rien d'autre
 
-**`topologie-reseau-v3.3.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
+**`topologie-reseau-v3.4.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
 l'ouvre en double-cliquant (Edge, Chrome ou Firefox). Pas d'installation, pas
 de compte, pas de serveur.
 
@@ -36,10 +36,10 @@ de compte, pas de serveur.
   sécurité (`connect-src 'none'`, aucune ressource externe) ; le navigateur
   bloque toute tentative d'envoi. Vérifié : zéro requête réseau en usage.
 - **Les données restent sur le poste**, dans le navigateur qui ouvre le fichier.
-- **Intégrité** : `topologie-reseau-v3.3.html.sha256` donne l'empreinte du fichier
+- **Intégrité** : `topologie-reseau-v3.4.html.sha256` donne l'empreinte du fichier
   livré. Avant de le déployer, vérifiez-la :
   ```powershell
-  Get-FileHash .\topologie-reseau-v3.3.html -Algorithm SHA256
+  Get-FileHash .\topologie-reseau-v3.4.html -Algorithm SHA256
   ```
 - **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
   une courte fenêtre rappelle que le fichier est réservé à la cellule
@@ -659,12 +659,14 @@ son hôte. Les machines Linux et les hôtes ESXi ne sont pas lus.
 ## Versions
 
 Une seule source : `version` dans `package.json`. Elle s'affiche dans l'outil
-(« Topologie réseau v3.3 ») et donne son nom au fichier livré :
+(« Topologie réseau v3.4 ») et donne son nom au fichier livré :
 `npm run fichier` produit `topologie-reseau-v<majeur.mineur>.html` et son
 empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
+- **v3.4** — nettoyage du code, essais automatiques des scripts Windows, fins de ligne du
+  relais corrigées
 - **v3.3** — inventaire depuis un partage réseau : plusieurs postes peuvent écrire en même
   temps dans le même tableau
 - **v3.2** — machines physiques : barrettes, disques (usure, heures), carte RAID, carte
@@ -760,7 +762,7 @@ modification coûte environ 0,07 s en 2D et 0,4 s avec la 3D ouverte.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # analyseur, façades, placement, lieux, supports
+npm test           # calculs, imports, et les scripts Windows sur un Windows simulé (demande PowerShell 7)
 npm run fichier    # reconstruit topologie-reseau-v<version>.html et son empreinte SHA-256
 ```
 
@@ -797,6 +799,7 @@ npm run fichier    # reconstruit topologie-reseau-v<version>.html et son emprein
 | `src/trafic.ts` | temps réel : rapproche les ports relevés par SNMP des câbles de la carte, débit et charge |
 | `src/ui/tempsReel.ts` | temps réel : page servie par le relais, relevés périodiques, voyant |
 | `releve-switchs/` | `Relever les switchs.bat` et `commandes.txt` (le script qui interroge les switchs), `Relais temps reel.bat` (SNMP et petit serveur local pour le temps réel) |
+| `test/scripts.test.ts`, `test/scripts/` | essais des .bat : fins de ligne, syntaxe, et « Inventaire du PC.bat » lancé sur un Windows simulé |
 | `src/main.ts` | l'état de l'application et l'orchestration : rendu, vues, recherche, topologies, annulation |
 | `src/ui/fiche.ts` | la fiche d'un équipement (chemin de dépannage, ports, câbles, actions) |
 | `src/ui/preconisations.ts` | la fenêtre des préconisations, l'import et la comparaison Genetec |

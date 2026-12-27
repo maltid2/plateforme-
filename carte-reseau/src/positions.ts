@@ -214,7 +214,7 @@ export function placer(inv: Inventaire, pos?: Positions | null, g?: Genetec | nu
  * Où est chaque équipement sur la carte : son propre point, sinon celui de son bâtiment.
  * Les caméras n'héritent pas du bâtiment : elles sont dehors, chacune à son endroit.
  */
-export function ouSont(inv: Inventaire, places: PointPlace[]): Map<string, { lat: number; lon: number; lieu?: string }> {
+export function ouSont(places: PointPlace[]): Map<string, { lat: number; lon: number; lieu?: string }> {
   const ou = new Map<string, { lat: number; lon: number; lieu?: string }>();
   for (const p of places) if (p.lieu) for (const n of p.membres ?? []) ou.set(n, { lat: p.lat, lon: p.lon, lieu: p.lieu });
   for (const p of places) if (p.eq) ou.set(p.eq.nom, { lat: p.lat, lon: p.lon });

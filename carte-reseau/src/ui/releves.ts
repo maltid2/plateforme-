@@ -112,10 +112,13 @@ export async function importerReleves(liste: File[], ctx: ContexteReleves) {
   } catch (err) { void informer("Relevés illisibles", (err as Error).message); }
 }
 
+/** Un .bat ne démarre qu'avec des fins de ligne Windows. */
+const enregistrerBat = (nom: string, script: string) => telecharger(nom, script.replace(/\r?\n/g, "\r\n"), "application/octet-stream");
+
 /** Le script de relevé, identique à l'original (fins de ligne Windows), et le mode d'emploi. */
 export async function telechargerScript() {
   const { default: script } = await import("../../releve-switchs/Relever les switchs.bat?raw");
-  telecharger("Relever les switchs.bat", script.replace(/\r?\n/g, "\r\n"), "application/octet-stream");
+  enregistrerBat("Relever les switchs.bat", script);
   void informer("Script de relevé des switchs", "1. Créez un dossier (ex. « Carto Réseau ») et mettez-y « Relever les switchs.bat » et plink.exe (outil de PuTTY).\n"
     + "2. Double-cliquez le script sur un PC du réseau des switchs : il demande le site, les IP des switchs et les identifiants, puis relève chaque switch.\n"
     + "3. Ici : Importer › Relevés des switchs, et choisissez le dossier « Sites › votre site » (ou « Log Switch »).\n"
@@ -126,7 +129,7 @@ export async function telechargerScript() {
 /** Le script d'inventaire des serveurs et PC, et le mode d'emploi. */
 export async function telechargerInventaire() {
   const { default: script } = await import("../../releve-switchs/Inventaire du PC.bat?raw");
-  telecharger("Inventaire du PC.bat", script.replace(/\r?\n/g, "\r\n"), "application/octet-stream");
+  enregistrerBat("Inventaire du PC.bat", script);
   void informer("Inventaire des serveurs et PC", "1. Mettez « Inventaire du PC.bat » dans le dossier « Carto Réseau », à côté du dossier « Sites ». Ce dossier peut être sur le PC, sur un partage réseau ou sur une clé USB.\n"
     + "2. Double-cliquez dessus et choisissez le site, puis « Plusieurs machines » : tous les postes, serveurs et VM Windows d'un coup, depuis un seul PC, avec un compte administrateur du domaine. Sans domaine : « Ce PC », à lancer sur chaque machine.\n"
     + "Le tableau « Inventaire materiel - SITE.csv » s'ouvre dans Excel : pour un simple inventaire, vous pouvez vous arrêter là.\n"
@@ -138,7 +141,7 @@ export async function telechargerInventaire() {
 /** Le script qui prépare le fond IGN d'un site, et le mode d'emploi. */
 export async function telechargerCarte() {
   const { default: script } = await import("../../releve-switchs/Preparer la carte du site.bat?raw");
-  telecharger("Preparer la carte du site.bat", script.replace(/\r?\n/g, "\r\n"), "application/octet-stream");
+  enregistrerBat("Preparer la carte du site.bat", script);
   void informer("Préparer la carte (Île-de-France)", "Une seule fois, sur un PC qui a Internet :\n\n"
     + "1. Mettez « Preparer la carte du site.bat » dans le dossier « Carto Réseau » (à côté du dossier « Sites »), puis double-cliquez.\n"
     + "2. Choix 1 « Toute l'Île-de-France » : le Plan IGN de toute la région (rues, ruelles, routes, cours d'eau, bâtiments, noms), environ 0,5 Go, téléchargé 8 tuiles à la fois. Il reprend où il s'était arrêté si on le relance.\n"
@@ -149,7 +152,7 @@ export async function telechargerCarte() {
 
 export async function telechargerRelais() {
   const { default: script } = await import("../../releve-switchs/Relais temps reel.bat?raw");
-  telecharger("Relais temps reel.bat", script.replace(/\r?\n/g, "\r\n"), "application/octet-stream");
+  enregistrerBat("Relais temps reel.bat", script);
   void informer("Relais temps réel", "Pour voir le trafic des switchs en direct sur la carte, sur un PC du réseau du site :\n\n"
     + "1. Mettez « Relais temps reel.bat » dans le dossier « Carto Réseau », à côté de « Relever les switchs.bat », de ce fichier HTML et du dossier « Sites ».\n"
     + "2. Sur les switchs, activez SNMP en lecture seule, de préférence en v3 (utilisateur + mots de passe), limité à l'IP de ce PC.\n"

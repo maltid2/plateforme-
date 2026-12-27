@@ -50,7 +50,7 @@ export function creerCarteGps(hote: HTMLElement, ctx: ContexteCarteGps) {
     const inv = invDe(t), points = placer(inv, t.positions, t.genetec);
     const genre = new Map(inv.equipements.map((e) => [e.nom, e.genre]));
     return {
-      id: t.id, nom: t.nom, dateEtat: dateGenetec(t.genetec), direct: t.id === ctx.topologie().id ? ctx.direct() : null, points, lieux: lieux(inv), ou: ouSont(inv, points),
+      id: t.id, nom: t.nom, dateEtat: dateGenetec(t.genetec), direct: t.id === ctx.topologie().id ? ctx.direct() : null, points, lieux: lieux(inv), ou: ouSont(points),
       cables: inv.liaisons.filter((l) => genre.get(l.a) !== "camera" && genre.get(l.b) !== "camera" && genre.has(l.a) && genre.has(l.b))
         .map((l) => ({ a: l.a, b: l.b, fibre: l.media === "fibre" })),
       cameras: inv.liaisons.reduce((m, l) => {

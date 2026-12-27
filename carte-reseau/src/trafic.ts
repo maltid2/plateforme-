@@ -68,7 +68,6 @@ export type BilanTrafic = {
 const RESEAU = ["switch", "passerelle", "parefeu", "borne"];
 
 export function mesurer(inv: Inventaire, etat: EtatRelais, maintenant = Date.now()): BilanTrafic {
-  const parNom = new Map(inv.equipements.map((e) => [e.nom, e]));
   // Le relevé de chaque switch de la carte : par IP, sinon par nom (sysName).
   const releve = new Map<string, SwitchRelais>();
   for (const e of inv.equipements) {

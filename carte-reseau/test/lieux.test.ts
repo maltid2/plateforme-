@@ -28,7 +28,7 @@ test("un bâtiment de l'Excel place ses switchs ; les caméras gardent leur poin
   assert.equal(places[0].lieu, "Site B · Bâtiment 2");
   assert.deepEqual(places[0].membres, ["SW-B2", "NVR-B2"]);
   assert.equal(places[1].eq?.nom, "CAM-B1");
-  const ou = ouSont(inv, places);
+  const ou = ouSont(places);
   assert.deepEqual(ou.get("SW-B2"), { lat: 48.85, lon: 2.35, lieu: "Site B · Bâtiment 2" });
   assert.equal(ou.get("SW-B1"), undefined);
   assert.equal(ou.has("CAM-B1"), true);
@@ -37,7 +37,7 @@ test("un bâtiment de l'Excel place ses switchs ; les caméras gardent leur poin
 test("un switch avec son propre point garde le sien", () => {
   let pos = poserPoint(inv, null, "Site B · Bâtiment 2", 48.85, 2.35);
   pos = poserPoint(inv, pos, "SW-B2", 48.851, 2.351);
-  const ou = ouSont(inv, placer(inv, pos));
+  const ou = ouSont(placer(inv, pos));
   assert.deepEqual(ou.get("SW-B2"), { lat: 48.851, lon: 2.351 });
   assert.equal(ou.get("NVR-B2")?.lieu, "Site B · Bâtiment 2");
 });

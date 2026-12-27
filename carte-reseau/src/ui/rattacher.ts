@@ -5,16 +5,18 @@
  * - l'Excel des caméras et l'export Genetec ou Milestone restent attachés à la topologie et
  *   sont réappliqués à chaque nouveau relevé : vrais noms, IP, modèles, et les
  *   caméras que le réseau ne montre pas sont ajoutées sans câble ;
- * - les positions GPS et le fond de carte restent attachés eux aussi.
+ * - les positions GPS, le fond de carte et l'inventaire des serveurs et PC
+ *   restent attachés eux aussi.
  */
 import { analyser } from "../saisie.ts";
 import { ALERTE_MOTS_DE_PASSE, contientMotsDePasse } from "../milestone.ts";
 import { estTableauPositions } from "../positions.ts";
 import { tableauxDe } from "./gps.ts";
 import { informer } from "../boites.ts";
-import { pl } from "./outils.ts";
+import { lireTexte, pl } from "./outils.ts";
 import type { Classeur, Topologie } from "../projets.ts";
 import { PLACE_A_LA_MAIN } from "../positions.ts";
+import { ajouterSysteme, controlerSysteme, lireInventaire, rapprocherSystemes } from "../systeme.ts";
 import { ajouterCameras, estExportGenetec, fichesGenetec, lireCameras, rapprocher, resume } from "../rapprochement.ts";
 
 export type ContexteRattacher = {
@@ -41,19 +43,37 @@ export function creerRattachement(ctx: ContexteRattacher) {
     return fiches.length;
   }
 
+  /** Les points GPS posés à la main suivent le nouveau nom de leur équipement. */
+  function suivreNoms(t: Topologie, renommees: [string, string][]) {
+    if (!t.positions || !renommees.length) return;
+    const nouveau = new Map(renommees);
+    const suivre = (nom: string): string => (nouveau.has(nom) ? suivre(nouveau.get(nom)!) : nom);
+    t.positions = { ...t.positions, points: t.positions.points.map((p) => (p.source === PLACE_A_LA_MAIN && nouveau.has(p.nom) ? { ...p, nom: suivre(p.nom) } : p)) };
+  }
+
+  /** Les serveurs et PC inventoriés : vrais noms, et ceux que le réseau ne montre pas ajoutés sans câble. */
+  function relierSystemes(): string {
+    const t = ctx.active(), r = rapprocherSystemes(t.texte, t.systemes, t.nom);
+    if (r.texte === t.texte) return "";
+    suivreNoms(t, r.renommees);
+    ctx.ecrire(r.texte, undefined, false);
+    return [r.trouvees && `${pl(r.trouvees, "machine")} ${r.trouvees > 1 ? "retrouvées" : "retrouvée"} sur le réseau`,
+      r.renommees.length && `renommage : ${r.renommees.map(([a, b]) => `${a} → ${b}`).join(", ")}`,
+      r.ajoutees.length && `sans câble (pas vues sur le réseau) : ${r.ajoutees.join(", ")}`].filter(Boolean).join(" ; ");
+  }
+
   function relier(): string {
+    return [relierCameras(), relierSystemes()].filter(Boolean).join(" ; ");
+  }
+
+  function relierCameras(): string {
     const t = ctx.active();
     if (!t.cameras?.fiches.length && !t.genetec?.unites.length) return "";
     const g = rapprocher(t.texte, fichesGenetec(t.genetec), t.nom, false);
     const c = rapprocher(g.texte, t.cameras?.fiches ?? [], t.nom, true);
     if (c.texte === t.texte) return "";
     const renommees = [...g.renommees, ...c.renommees];
-    // Les points posés à la main suivent le nouveau nom.
-    if (t.positions) {
-      const nouveau = new Map(renommees);
-      const suivre = (nom: string): string => (nouveau.has(nom) ? suivre(nouveau.get(nom)!) : nom);
-      t.positions = { ...t.positions, points: t.positions.points.map((p) => (p.source === PLACE_A_LA_MAIN && nouveau.has(p.nom) ? { ...p, nom: suivre(p.nom) } : p)) };
-    }
+    suivreNoms(t, renommees);
     ctx.ecrire(c.texte, undefined, false);
     return resume({ ...c, renommees, completees: g.completees + c.completees });
   }
@@ -66,7 +86,51 @@ export function creerRattachement(ctx: ContexteRattacher) {
       ?? ctx.classeur().topologies.find((t) => analyser(t.texte).sites.some((x) => plier(x.nom) === s));
   }
 
+  /** Les fichiers de « Inventaire du PC.bat », gardés avec la topologie affichée. */
+  async function lireSystemes(fichiers: File[]): Promise<string[]> {
+    const t = ctx.active(), lus: string[] = [];
+    for (const f of fichiers) {
+      try {
+        const s = lireInventaire(await lireTexte(f)), alertes = controlerSysteme(s);
+        t.systemes = ajouterSysteme(t.systemes, s);
+        lus.push(`${s.nom} (${s.genre === "serveur" ? "serveur" : "poste"}, ${s.windows})${alertes.length ? ` : ${pl(alertes.length, "point")} à contrôler, d'abord « ${alertes[0].titre} »` : " : rien à signaler"}`);
+      } catch (err) { lus.push(`${f.name} : ${(err as Error).message}`); }
+    }
+    return lus;
+  }
+
+  /** Affiche la topologie de ce site : la sienne, sinon celle affichée (un seul site), sinon une nouvelle. Son texte ne change pas. */
+  function ouvrirSite(site: string, plusieursSites: boolean) {
+    const t = duSite(site);
+    if (t) { if (t.id !== ctx.active().id) ctx.ouvrir(t.id); }
+    else if (plusieursSites && site) ctx.creer(site, "");
+    else if (site && !ctx.active().texte.trim() && /^(nouvelle topologie|ma carte)$/i.test(ctx.active().nom.trim())) ctx.active().nom = site;
+  }
+
+  /** Des inventaires seuls (sans relevé) : chaque fichier va au site qu'il indique. Une phrase de bilan par site. */
+  async function rangerSystemes(fichiers: File[], plusieursSites = false): Promise<string[]> {
+    const parSite = new Map<string, File[]>();
+    for (const f of fichiers) {
+      let site = "";
+      try { site = lireInventaire(await lireTexte(f)).site; } catch { /* dit plus bas, à la lecture */ }
+      parSite.set(site, [...(parSite.get(site) ?? []), f]);
+    }
+    const bilans: string[] = [];
+    for (const [site, liste] of parSite) {
+      ouvrirSite(site, plusieursSites || [...parSite.keys()].filter(Boolean).length > 1);
+      const lus = await lireSystemes(liste), liens = relier();
+      bilans.push(`Site « ${ctx.active().nom} »\n${lus.join("\n")}${liens ? `\nRattachement : ${liens}.` : ""}`);
+    }
+    ctx.enregistrer();
+    return bilans;
+  }
+
   return {
+    lireSystemes, rangerSystemes,
+    /** Inventaire des PC et serveurs choisi dans le menu. */
+    async importerSystemes(fichiers: File[]) {
+      void informer("Serveurs et PC importés", `${(await rangerSystemes(fichiers)).join("\n\n")}\n\nLe détail est sur la fiche de chaque machine, et dans « Préconisations ».`);
+    },
     /**
      * Le texte tiré d'un relevé : dans la topologie qui a déjà ce site, sinon dans celle affichée
      * si elle n'a pas encore de switch (faite depuis l'Excel des caméras, ou vide), sinon dans une nouvelle.

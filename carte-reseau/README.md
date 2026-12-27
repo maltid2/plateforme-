@@ -26,7 +26,7 @@ switch, sans pare-feu ni onduleur.
 
 ## Installer : un seul fichier, rien d'autre
 
-**`topologie-reseau-v2.9.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
+**`topologie-reseau-v3.0.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
 l'ouvre en double-cliquant (Edge, Chrome ou Firefox). Pas d'installation, pas
 de compte, pas de serveur.
 
@@ -36,10 +36,10 @@ de compte, pas de serveur.
   sécurité (`connect-src 'none'`, aucune ressource externe) ; le navigateur
   bloque toute tentative d'envoi. Vérifié : zéro requête réseau en usage.
 - **Les données restent sur le poste**, dans le navigateur qui ouvre le fichier.
-- **Intégrité** : `topologie-reseau-v2.9.html.sha256` donne l'empreinte du fichier
+- **Intégrité** : `topologie-reseau-v3.0.html.sha256` donne l'empreinte du fichier
   livré. Avant de le déployer, vérifiez-la :
   ```powershell
-  Get-FileHash .\topologie-reseau-v2.9.html -Algorithm SHA256
+  Get-FileHash .\topologie-reseau-v3.0.html -Algorithm SHA256
   ```
 - **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
   une courte fenêtre rappelle que le fichier est réservé à la cellule
@@ -615,15 +615,37 @@ Les apparences **Standard (sombre)** et **Claire** sont aux couleurs INEO :
 bleu marine `#00243A` pour les fonds et le texte, vert `#70BC95` pour
 l'accent (*Apparence › Accent* : « INEO » par défaut).
 
+## Inventaire des serveurs et PC
+
+`releve-switchs/Inventaire du PC.bat` (menu Scripts) se lance sur chaque serveur,
+archiveur ou poste. Il lit Windows (WMI) et écrit un seul fichier,
+`Sites/<site>/Inventaire PC/Inventaire PC - <NOM>.json`. Il ne change rien, ne se
+connecte à rien et ne lit ni comptes, ni mots de passe, ni clés de licence. Sans
+droits administrateur, il marche aussi (la santé des disques peut manquer).
+
+- **Import** : *Importer › Inventaire des PC et serveurs*, ou avec le dossier du
+  site. L'inventaire reste attaché à la topologie (champ `systemes`, donc aussi
+  dans la sauvegarde .json) ; il ne va ni dans le texte de la carte (sauf nom, IP,
+  MAC, modèle), ni dans la visionneuse.
+- **Rattachement** : par MAC, sinon IP, sinon nom. Un nom inventé par le relevé
+  (« SRV-5-1 ») devient le nom Windows ; un nom choisi à la main est gardé.
+- **Contrôles** : disque en panne ou plein, service vidéo arrêté, carte à 100 Mb/s,
+  heure non synchronisée, Windows plus suivi. Les dates de fin de suivi sont dans
+  `src/systeme.ts` (`FIN_…`) : à compléter quand Microsoft sort une version.
+- **Jours d'enregistrement** : place hors disque Windows ÷ débit des caméras de
+  l'archiveur. C'est une estimation, en enregistrement continu.
+
 ## Versions
 
 Une seule source : `version` dans `package.json`. Elle s'affiche dans l'outil
-(« Topologie réseau v2.9 ») et donne son nom au fichier livré :
+(« Topologie réseau v3.0 ») et donne son nom au fichier livré :
 `npm run fichier` produit `topologie-reseau-v<majeur.mineur>.html` et son
 empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
+- **v3.0** — inventaire des serveurs et PC (« Inventaire du PC.bat ») : fiche, switch et
+  port, disques, Windows, heure, jours d'enregistrement estimés
 - **v2.9** — caméras en ligne mais à contrôler : enregistrement, licence, disque,
   durée gardée, cadence, résolution
 - **v2.8** — export Milestone (rapport des caméras) en plus de Genetec ; chaque
@@ -736,6 +758,7 @@ npm run fichier    # reconstruit topologie-reseau-v<version>.html et son emprein
 | `src/entreprise.ts`, `src/ui/entreprise.ts`, `src/logoIneo.ts` | logo et nom de l'entreprise (logo INEO par défaut, `src/assets/logo-ineo.png`) sur l'outil et les documents |
 | `src/version.ts`, `scripts/fichier.mjs` | la version (package.json) dans l'interface et dans le nom du fichier livré |
 | `src/genetec.ts`, `src/genetecLecture.ts` | export vidéo : lecture (Genetec), comparaison avec le réseau, flux et débits |
+| `src/systeme.ts` | inventaire des serveurs et PC : lecture, rattachement (MAC, IP, nom), contrôles, dates de fin de suivi de Windows |
 | `src/controles.ts` | caméras en ligne mais à contrôler : règles, gravité, conseils |
 | `src/milestone.ts` | lecture d'un export Milestone, alerte sur les mots de passe |
 | `src/positions.ts` | positions GPS : lecture de l'Excel / CSV, rapprochement avec la carte (switch, port, état Genetec), modèle |

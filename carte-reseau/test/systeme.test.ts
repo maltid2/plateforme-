@@ -1,0 +1,104 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { analyser } from "../src/saisie.ts";
+import { aIgnorer } from "../src/releve.ts";
+import { analyserSecurite } from "../src/securite.ts";
+import { rapportSecurite } from "../src/vueSecurite.ts";
+import { ajouterSysteme, controlerSysteme, ficheSysteme, finDeSuivi, joursEnregistrement, lireInventaire, rapprocherSystemes, systemesParEquipement, type Systeme } from "../src/systeme.ts";
+
+// Écrits par le vrai script, lancé sur un Windows simulé.
+const fichier = (nom: string) => readFileSync(new URL(`./fixtures/inventaire/Inventaire PC - ${nom}.json`, import.meta.url), "utf8");
+const srv = lireInventaire(fichier("SRV-VIDEO")), pc = lireInventaire(fichier("PC-GARDE"));
+const LE = new Date("2026-12-27T12:00:00Z");
+const titres = (s: Systeme) => controlerSysteme(s, LE).map((c) => c.titre);
+const sain: Systeme = { ...pc, windows: "Windows 11 Entreprise", build: "26200", edition: "Enterprise", volumes: [{ lettre: "C:", nom: "", total: 500, libre: 300, systeme: true }] };
+
+test("Inventaire PC : lecture du fichier du script, et refus des autres", () => {
+  assert.deepEqual([srv.nom, srv.genre, srv.windows, srv.memoire, srv.cartes[0].mac, srv.cartes[0].ips[0]], ["SRV-VIDEO", "serveur", "Windows Server 2016 Standard", 32, "d4ae52010100", "10.20.5.1"]);
+  assert.equal(srv.modele, 'PowerEdge "R740" \\x');
+  assert.equal(srv.serie, "", "« To be filled by O.E.M. » n'est pas un numéro");
+  assert.equal(pc.genre, "poste");
+  assert.throws(() => lireInventaire("{\"nom\":\"X\"}"), /Inventaire du PC/);
+  assert.throws(() => lireInventaire("{\"format\":"), /abîmé/);
+  assert.match(aIgnorer({ nom: "Inventaire PC - SRV-VIDEO.json" }) ?? "", /importé à part/);
+});
+
+test("Inventaire PC : un poste avec un service d'enregistrement est un serveur", () => {
+  const b = JSON.parse(fichier("PC-GARDE"));
+  assert.equal(lireInventaire(JSON.stringify({ ...b, video: [{ nom: "Milestone XProtect Recording Server", marche: true, auto: true }] })).genre, "serveur");
+  assert.equal(lireInventaire(JSON.stringify({ ...b, video: [{ nom: "Genetec Update Service", marche: true, auto: true }] })).genre, "poste");
+});
+
+test("Inventaire PC : le plus récent remplace l'ancien", () => {
+  const vieux = { ...srv, date: "2025-01-01T00:00:00Z", memoire: 8 };
+  assert.deepEqual(ajouterSysteme([vieux], srv).map((s) => s.memoire), [32]);
+  assert.deepEqual(ajouterSysteme([srv], vieux).map((s) => s.memoire), [32]);
+});
+
+const CARTE = `site Site
+switch SW-1 | ip 10.0.0.1 | 24 ports
+serveur SRV-5-1 | ip 10.20.5.1 | mac=d4:ae:52:01:01:00 | sur SW-1:3 | vlan=20
+camera CAM-1 | ip 10.20.6.40 | sur SW-1:4
+SW-1:9 -> SRV-5-1:Eth1
+`;
+test("Inventaire PC : le nom du relevé devient le nom Windows, le câble suit, une machine absente est ajoutée", () => {
+  const r = rapprocherSystemes(CARTE, [srv, pc], "Site"), inv = analyser(r.texte);
+  assert.deepEqual(r.renommees, [["SRV-5-1", "SRV-VIDEO"]]);
+  assert.deepEqual(r.ajoutees, ["PC-GARDE"], "l'IP d'une caméra ne suffit pas à en faire un PC");
+  assert.ok(!/SRV-5-1/.test(r.texte));
+  assert.ok(inv.liaisons.filter((l) => [l.a, l.b].includes("SRV-VIDEO")).length === 2);
+  assert.equal(inv.equipements.find((e) => e.nom === "PC-GARDE")?.genre, "poste");
+  assert.equal(systemesParEquipement(inv, [srv, pc]).get("SRV-VIDEO"), srv);
+  assert.equal(rapprocherSystemes(r.texte, [srv, pc], "Site").texte, r.texte, "le refaire ne change rien");
+  assert.ok(!/Windows|Go\b|14393/.test(r.texte), "le détail ne va pas dans le texte de la carte");
+});
+
+test("Inventaire PC : un nom choisi à la main est gardé, un type faux corrigé, deux cartes réseau reconnues", () => {
+  const main = rapprocherSystemes(CARTE.replaceAll("SRV-5-1", "Archiveur-Nord"), [srv], "Site");
+  assert.ok(main.texte.includes("serveur Archiveur-Nord |") && !main.renommees.length);
+  const marque = rapprocherSystemes(CARTE.replace("| mac=", "| modèle Dell | mac="), [srv], "Site").texte;
+  assert.match(marque, /\| modèle Dell Inc\. PowerEdge "R740" \\x \| mac=/, "la marque devinée laisse place au vrai modèle");
+  assert.equal(rapprocherSystemes(marque, [srv], "Site").texte, marque);
+  assert.ok(rapprocherSystemes(CARTE.replace("| mac=", "| modèle Baie R740 | mac="), [srv], "Site").texte.includes("modèle Baie R740 |"));
+  assert.ok(rapprocherSystemes("site S\nposte PC-5-1 | ip 10.20.5.1", [srv], "S").texte.includes("serveur SRV-VIDEO |"));
+  const deux = rapprocherSystemes(`${CARTE}serveur SRV-7-1 | ip 10.20.7.1 | mac=d4:ae:52:01:01:01\n`, [srv], "Site");
+  assert.deepEqual(deux.renommees.map((x) => x[1]), ["SRV-VIDEO", "SRV-VIDEO-carte-2"]);
+  assert.ok(rapprocherSystemes("", [pc], "Ma carte").texte.includes("site Ma carte\nposte PC-GARDE | ip 10.20.6.40"));
+});
+
+test("Inventaire PC : points à contrôler", () => {
+  assert.deepEqual(titres(srv), ["Disque fatigué : DELL PERC H730", "Service arrêté : Genetec Server", "Disque Windows C: presque plein : 9 Go libres sur 240 Go",
+    "Carte réseau « LAN Video » à 100 Mb/s", "Heure non synchronisée", "Windows Server 2016 Standard : fin des correctifs le 12/01/2027"]);
+  assert.match(controlerSysteme(srv, LE).find((c) => /Heure/.test(c.titre))!.conseil, /time\.windows\.com, injoignable/);
+  assert.deepEqual(titres(sain), []);
+  assert.ok(titres(pc).includes("Windows 10 Professionnel n'est plus suivi depuis le 14/10/2025"));
+  const plein = { lettre: "D:", nom: "", total: 1000, libre: 10, systeme: false };
+  assert.deepEqual(titres({ ...sain, volumes: [plein] }), ["Disque D: presque plein : 10 Go libres sur 1 To"]);
+  assert.deepEqual(titres({ ...sain, volumes: [plein], video: srv.video.map((v) => ({ ...v, marche: true })) }), [], "disque d'enregistrement : normal");
+  assert.deepEqual(titres({ ...sain, cartes: [{ ...srv.cartes[0], nom: "Wi-Fi" }] }), []);
+});
+
+test("Inventaire PC : fin de suivi selon l'édition", () => {
+  const de = (windows: string, build: string, edition: string) => finDeSuivi({ ...pc, windows, build, edition });
+  assert.equal(de("Windows 10 IoT Entreprise LTSC", "19044", "IoTEnterpriseS"), "2032-01-13");
+  assert.equal(de("Windows 10 Entreprise LTSC", "19044", "EnterpriseS"), "2027-01-12");
+  assert.equal(de("Windows Server 2025 Standard", "26100", "ServerStandard"), "2034-11-14");
+  assert.equal(de("Windows 11 Professionnel", "26100", "Professional"), "2026-10-13");
+  assert.equal(de("Windows 12", "99999", "Professional"), null);
+});
+
+test("Inventaire PC : jours d'enregistrement, fiche et rapport", () => {
+  // 16 To à 40 Mb/s : 16e12 × 8 / 40e6 = 3,2 millions de secondes = 37 jours.
+  assert.equal(Math.floor(joursEnregistrement(srv, { nom: "A", cameras: 10, kbps: 40000 })!), 37);
+  assert.equal(joursEnregistrement(pc, { nom: "A", cameras: 1, kbps: 4000 }), null);
+  assert.ok(ficheSysteme(srv).some(([k, v]) => k === "Disque D:" && v === "300 Go libres sur 16 To (Video)"));
+  const inv = analyser(rapprocherSystemes(CARTE, [srv], "Site").texte), b = analyserSecurite(inv, null, [srv]);
+  assert.equal(b.systemes[0].switch, "SW-1 port 3");
+  assert.ok(b.systemes[0].jours! > 300);
+  assert.ok(b.pannes.some((p) => p.critique && p.cible === "SRV-VIDEO" && /Disque fatigué/.test(p.titre)));
+  const rapport = rapportSecurite(b, { titre: "Site" });
+  assert.match(rapport, /Serveurs et PC[\s\S]*300 Go \/ 16 To/);
+  assert.ok(!rapport.includes("${"), "pas de code affiché tel quel");
+  assert.ok(!/Serveurs et PC/.test(rapportSecurite(analyserSecurite(inv), { titre: "Site" })));
+});

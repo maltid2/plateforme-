@@ -36,6 +36,7 @@ const TRACES: Record<string, string> = {
   cube: "M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",
   carte: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14",
   // Matériel et outils de relevé
+  serveur: "M4 3h16v7H4zM4 14h16v7H4zM8 6.5h.01M8 17.5h.01M12 6.5h4M12 17.5h4",
   switch: "M2 6h20v12H2zM6 10h2v2H6zM10 10h2v2h-2zM14 10h2v2h-2zM6 15h12",
   terminal: "M4 17l6-5-6-5M12 19h8",
   activite: "M22 12h-4l-3 9L9 3l-3 9H2",

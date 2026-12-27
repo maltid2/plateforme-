@@ -24,6 +24,10 @@ export type ContexteReleves = {
   ajouterPositions: (f: File) => Promise<string>;
   /** Ajoute le fond IGN (dossier « Carte ») à la topologie affichée. */
   ajouterFond: (fichiers: File[]) => Promise<string>;
+  /** Garde les fichiers de « Inventaire du PC.bat » avec la topologie affichée. */
+  lireSystemes: (fichiers: File[]) => Promise<string[]>;
+  /** Des inventaires sans relevé : chacun va à son site, dont le texte est gardé. */
+  rangerSystemes: (fichiers: File[], plusieursSites: boolean) => Promise<string[]>;
   enregistrer: () => void;
 };
 
@@ -32,10 +36,13 @@ export async function importerReleves(liste: File[], ctx: ContexteReleves) {
     const { relevesVersTexte, aIgnorer, siteDuReleve } = await import("../releve.ts");
     const { estTableauPositions } = await import("../positions.ts");
     const { estFichierCarte } = await import("../tuiles.ts");
+    const { estFichierInventaire } = await import("../systeme.ts");
     const cheminDe = (f: File) => (f as File & { webkitRelativePath?: string }).webkitRelativePath ?? "";
     // Le dossier « Carte » (fond IGN) : des centaines d'images, mises de côté avant la lecture des relevés.
     const carte = liste.filter((f) => estFichierCarte(cheminDe(f)));
     liste = liste.filter((f) => !estFichierCarte(cheminDe(f)));
+    const siteDuChemin = (f: File) => cheminDe(f).match(/(?:^|\/)Sites\/([^/]+)/i)?.[1] ?? "";
+    const pcs = liste.filter((f) => estFichierInventaire(f.name));
     // Les tableaux du lot (pas ceux du script, comme _bilan.csv) : positions GPS ou export Genetec.
     const tableurs = await Promise.all(liste.filter((x) => /\.(csv|xlsx)$/i.test(x.name) && !/script|configuration/.test(aIgnorer({ nom: x.name }) ?? ""))
       .map(async (f) => ({
@@ -56,7 +63,14 @@ export async function importerReleves(liste: File[], ctx: ContexteReleves) {
     const bilans: string[] = [];
     let crees = 0;
     for (const g of groupes) {
+      const machines = pcs.filter((f) => groupes.length === 1 || siteDuChemin(f) === g.site);
       try {
+        // Un dossier qui n'a que l'inventaire des PC : le relevé viendra plus tard.
+        if (machines.length && !g.fichiers.some((f) => f.texte)) {
+          bilans.push(...await ctx.rangerSystemes(machines, groupes.length > 1), "Pas de relevé des switchs dans ce dossier : seul l'inventaire des PC a été lu.");
+          crees++;
+          continue;
+        }
         const r = relevesVersTexte(g.fichiers);
         const ou = ctx.deposer(r.site, r.texte, groupes.length > 1);
         crees++;
@@ -71,6 +85,7 @@ export async function importerReleves(liste: File[], ctx: ContexteReleves) {
           if (sorte === "genetec") { try { await ctx.ajouterGenetec(f); cams.push(`${f.name} (export vidéo)`); } catch { /* illisible */ } }
           else if (sorte) cams.push(`${f.name} (${pl(sorte, "caméra")})`);
         }
+        const systemes = machines.length ? await ctx.lireSystemes(machines) : [];
         const liens = ctx.relier();
         // Fond IGN : celui du dossier de ce site (ou le seul du lot).
         const fond = carte.filter((f) => groupes.length === 1 || cheminDe(f).match(/(?:^|\/)Sites\/([^/]+)/i)?.[1] === g.site);
@@ -84,6 +99,7 @@ export async function importerReleves(liste: File[], ctx: ContexteReleves) {
           + (r.anomalies.length ? `\n${pl(r.anomalies.length, "anomalie")}${crit ? ` dont ${pl(crit, "critique")}` : ""} : sur la fiche des switchs et à la fin du texte.` : "")
           + (nonPlaces ? `\n${nonPlaces.lu}.` : "")
           + (cams.length ? `\nCaméras : ${cams.join(", ")}.` : "")
+          + (systemes.length ? `\nServeurs et PC : ${systemes.join(" ; ")}.` : "")
           + (secrets.length ? `\n${secrets.join("\n")}` : "")
           + (liens ? `\nRattachement : ${liens}.` : "")
           + (gps.length ? `\nPositions GPS : ${gps.join(", ")} (onglet « Carte GPS »).` : "")
@@ -105,6 +121,17 @@ export async function telechargerScript() {
     + "3. Ici : Importer › Relevés des switchs, et choisissez le dossier « Sites › votre site » (ou « Log Switch »).\n"
     + "4. Positions des caméras (facultatif) : mettez dans ce même dossier un Excel ou CSV avec Nom ou IP et une colonne « Latitude, Longitude » (48.8566, 2.3522) (Importer › Modèle des positions GPS). Il est lu avec les relevés et alimente l'onglet « Carte GPS ».\n\n"
     + "Le script ne fait que lire (show …). Les sauvegardes de configuration qu'il range dans « Config Switch » ne sont jamais lues par cette page.");
+}
+
+/** Le script d'inventaire des serveurs et PC, et le mode d'emploi. */
+export async function telechargerInventaire() {
+  const { default: script } = await import("../../releve-switchs/Inventaire du PC.bat?raw");
+  telecharger("Inventaire du PC.bat", script.replace(/\r?\n/g, "\r\n"), "application/octet-stream");
+  void informer("Inventaire des serveurs et PC", "1. Mettez « Inventaire du PC.bat » dans le dossier « Carto Réseau », à côté du dossier « Sites » (sur une clé USB, par exemple).\n"
+    + "2. Double-cliquez dessus sur chaque serveur, archiveur ou poste du site, et choisissez le site. Quelques secondes par machine. Clic droit › Exécuter en tant qu'administrateur donne en plus la santé des disques.\n"
+    + "3. Ici : Importer › Inventaire des PC et serveurs, et choisissez les fichiers de « Sites › votre site › Inventaire PC ». Ou réimportez le dossier du site : tout est lu ensemble.\n\n"
+    + "Chaque machine retrouve son switch et son port par son adresse MAC. Sa fiche donne Windows, disques, mémoire, cartes réseau et heure ; ce qui ne va pas est dans « Préconisations ».\n\n"
+    + "Le script ne fait que lire : il ne change rien, ne se connecte à rien, et ne lit ni mots de passe ni comptes. Le fichier écrit décrit le site : gardez-le en local.");
 }
 
 /** Le script qui prépare le fond IGN d'un site, et le mode d'emploi. */

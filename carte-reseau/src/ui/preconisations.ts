@@ -27,7 +27,7 @@ export type ContextePreconisations = {
 
 export function creerPreconisations(ctx: ContextePreconisations) {
   let fenetre: HTMLDialogElement | null = null;
-  const bilan = () => analyserSecurite(ctx.inv(), ctx.topologie().genetec);
+  const bilan = () => analyserSecurite(ctx.inv(), ctx.topologie().genetec, ctx.topologie().systemes);
 
   function remplir() {
     const corps = fenetre!.querySelector<HTMLElement>(".rapport-corps")!;

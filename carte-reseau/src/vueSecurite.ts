@@ -6,6 +6,7 @@
  * commandes) est replié ; il est déplié à l'impression.
  */
 import { DEBIT_ESTIME_KBPS, mbps, vitesse } from "./flux.ts";
+import { taille } from "./systeme.ts";
 import { CLASSES, type Bilan, type Commande, type Element, type Etat, type Impact, type Mesure, type Panne } from "./securite.ts";
 import { CLASSIFICATION } from "./impression.ts";
 import { lireEntreprise, marqueEntreprise } from "./entreprise.ts";
@@ -63,6 +64,7 @@ export function rapportSecurite(b: Bilan, o: { titre: string; impression?: boole
     ${classe(1)}${classe(2)}${classe(3)}
     ${sectionFlux(b, puce, mesure, ouvert)}
     ${b.pannes.length ? `<section><h3>Pannes et anomalies relevées</h3><p class="s-note">Du dépannage plutôt que de la sécurité : à traiter à la prochaine intervention.</p><ul class="s-pannes">${b.pannes.map(panne).join("")}</ul></section>` : ""}
+    ${sectionSystemes(b, puce)}
     ${sectionGenetec(b, puce, ouvert)}
     ${b.zones.length ? `<section><h3>Plan des VLAN</h3>
       <p class="s-note">À tenir à jour : sans ACL, c'est lui qui dit qui peut parler à qui.</p>
@@ -76,6 +78,18 @@ export function rapportSecurite(b: Bilan, o: { titre: string; impression?: boole
       <p class="s-note">Les équipements n'ont pas Internet : les mises à jour se téléchargent sur le site du constructeur depuis un poste de l'entreprise, puis s'installent à la main, en fenêtre de maintenance.</p></details></section>` : ""}
     <p class="s-note">Commandes de modification : en fenêtre de maintenance, après une sauvegarde de la configuration.</p>
   </div>`;
+}
+
+/** Serveurs et PC inventoriés : l'essentiel de chaque machine. */
+function sectionSystemes(b: Bilan, puce: (n: string) => string): string {
+  if (!b.systemes.length) return "";
+  const lignes = b.systemes.map(({ systeme: s, eq, switch: sw, jours, points }) => `<tr><td>${eq ? puce(eq) : echap(s.nom)}</td><td>${echap(s.windows)}</td>
+    <td class="m">${s.volumes.map((v) => `${echap(v.lettre)} ${taille(v.libre)} / ${taille(v.total)}`).join("<br>") || "—"}</td><td>${echap(sw || "—")}</td>
+    <td>${jours === null ? "—" : `≈ ${Math.floor(jours)} jours`}</td><td>${points || "—"}</td></tr>`).join("");
+  const estime = b.systemes.some((x) => x.jours !== null);
+  return `<section><h3>Serveurs et PC</h3><p class="s-note">D'après « Inventaire du PC.bat ». Les points à contrôler sont détaillés dans « Pannes et anomalies ».</p>
+    <table class="s-table"><thead><tr><th>Machine</th><th>Windows</th><th>Disques (libre / total)</th><th>Switch</th><th>Enregistrement</th><th>À contrôler</th></tr></thead><tbody>${lignes}</tbody></table>
+    ${estime ? `<p class="s-note">Enregistrement : place totale hors disque Windows, divisée par le débit de ses caméras${b.flux.estimees ? ` (${mbps(DEBIT_ESTIME_KBPS)} par caméra quand le débit n'est pas connu)` : ""}, en enregistrement continu. Ordre de grandeur, à comparer à la durée demandée.</p>` : ""}</section>`;
 }
 
 /** Logiciel vidéo ↔ réseau : l'état des caméras et les débits. */

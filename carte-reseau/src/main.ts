@@ -25,9 +25,10 @@ import { creerPreconisations } from "./ui/preconisations.ts";
 import { creerCarteGps, tableauxDe } from "./ui/gps.ts";
 import { libelleConstat } from "./controles.ts";
 import { nomLogiciel } from "./genetec.ts";
+import { ficheSysteme, systemesParEquipement } from "./systeme.ts";
 import { estTableauPositions } from "./positions.ts";
 import { avertirConfidentialite } from "./ui/avertissement.ts";
-import { importerReleves, telechargerCarte, telechargerRelais, telechargerScript } from "./ui/releves.ts";
+import { importerReleves, telechargerCarte, telechargerInventaire, telechargerRelais, telechargerScript } from "./ui/releves.ts";
 import { creerRattachement } from "./ui/rattacher.ts";
 import { supprimerFond } from "./ui/fondsCarte.ts";
 import { creerVueCameras } from "./ui/cameras.ts";
@@ -403,8 +404,10 @@ function suivreCameras() {
   }
   if (vue === "cameras") cameras.afficher();
 }
-/** Ce que la fiche d'une caméra dit de plus : l'état figé, avec sa date, et le direct s'il existe. */
+/** Ce que la fiche dit de plus : l'inventaire d'un PC, ou l'état figé d'une caméra, avec sa date, et le direct s'il existe. */
 function suiviDe(nom: string): [string, string][] {
+  const s = systemesParEquipement(inv, active().systemes).get(nom);
+  if (s) return ficheSysteme(s);
   const l = lignesCameras.get(nom), allume = portsDirect?.get(nom);
   return [
     ...(allume === undefined ? [] : [["Port en direct", allume ? "allumé" : "coupé"] as [string, string]]),
@@ -443,6 +446,8 @@ surFichiers("f-fond", async (l) => {
   }
   catch (err) { void informer("Fond de carte illisible", (err as Error).message); }
 });
+$("a-systemes").addEventListener("click", () => { fermerMenu(); $("f-systemes").click(); });
+surFichiers("f-systemes", async (l) => { await rattachement.importerSystemes(l); remplirFiche(); });
 // Genetec ou Milestone : comparaison dans les préconisations, noms donnés aux caméras du relevé, et positions GPS s'il y en a.
 surFichiers("f-genetec", async (l) => {
   await preconisations.importerGenetec(l);
@@ -731,6 +736,7 @@ $("b-script").addEventListener("click", () => { fermerMenu(); void telechargerSc
 const PROPOSER_RELAIS = false;
 if (PROPOSER_RELAIS) { $("b-relais").hidden = false; $("aide-relais").hidden = false; }
 $("b-relais").addEventListener("click", () => { fermerMenu(); void telechargerRelais(); });
+$("b-inventaire").addEventListener("click", () => { fermerMenu(); void telechargerInventaire(); });
 $("b-carte-script").addEventListener("click", () => { fermerMenu(); void telechargerCarte(); });
 
 /* ---------- couleurs ---------- */

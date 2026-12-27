@@ -16,6 +16,7 @@
  * relèvent du dépannage plutôt que de la sécurité.
  */
 import { lireMasque, type Equipement, type Genre, type Inventaire } from "./saisie.ts";
+import { controlerSysteme, joursEnregistrement, systemesParEquipement, type Systeme } from "./systeme.ts";
 import { listerCameras } from "./cameras.ts";
 import { regrouperConstats } from "./controles.ts";
 import { comparerGenetec, nomLogiciel, type Comparaison, type Genetec, type Rapprochement } from "./genetec.ts";
@@ -56,6 +57,8 @@ export type Bilan = {
   /** Flux vidéo : charge des liens et des archiveurs, et les mesures qui en découlent. */
   flux: BilanFlux; mesuresFlux: Mesure[];
   genetec: Comparaison; logiciel: string; sourcesGenetec: Genetec["sources"];
+  /** Serveurs et PC inventoriés, avec l'équipement de la carte et les jours d'enregistrement tenus. */
+  systemes: { systeme: Systeme; eq?: string; switch: string; jours: number | null; points: number }[];
   /** Des relevés de switchs ont-ils été importés ? (sinon beaucoup de points restent « à vérifier ») */
   releve: boolean;
 };
@@ -137,7 +140,7 @@ const EST_BOUCLE = /boucle|MAC .*sur \d+ ports|flapp|change sans cesse de port|S
 const EST_VLAN = /natif|m[êe]mes r[ée]seaux|mode diff|mal configur/i;
 const EST_IP = /m[êe]me adresse IP|IP .* port[ée]e par/i;
 
-export function analyserSecurite(inv: Inventaire, genetec?: Genetec | null): Bilan {
+export function analyserSecurite(inv: Inventaire, genetec?: Genetec | null, systemes?: Systeme[]): Bilan {
   const eq = inv.equipements;
   const parNom = new Map(eq.map((e) => [e.nom, e]));
   const de = (g: Genre[]) => eq.filter((e) => g.includes(e.genre));
@@ -503,6 +506,13 @@ export function analyserSecurite(inv: Inventaire, genetec?: Genetec | null): Bil
   regrouperConstats(listerCameras(inv, genetec)).forEach((k) => pannes.push({ cible: "", critique: k.gravite === "critique",
     titre: `${k.titre} : ${pl(k.cameras.length, "caméra")}`,
     detail: `${k.cameras.slice(0, 10).map((c) => `${c.camera.nom}${c.detail ? ` (${c.detail})` : ""}`).join(", ")}${k.cameras.length > 10 ? "…" : ""}. ${k.conseil}`, commandes: [] }));
+  // Serveurs et PC : disques, services vidéo, réseau, heure, Windows.
+  const surCarte = systemesParEquipement(inv, systemes);
+  const machines = (systemes ?? []).map((s) => {
+    const e = eq.find((x) => surCarte.get(x.nom) === s), b = e && brancheSur(e), constats = controlerSysteme(s);
+    constats.forEach((k) => pannes.push({ cible: e?.nom ?? "", critique: k.gravite === "critique", titre: `${e ? "" : `${s.nom} : `}${k.titre}`, detail: k.conseil, commandes: [] }));
+    return { systeme: s, eq: e?.nom, switch: b ? `${b.sw}${b.port ? ` port ${b.port}` : ""}` : "", jours: joursEnregistrement(s, bf.archiveurs.find((a) => a.eq && surCarte.get(a.eq) === s)), points: constats.length };
+  });
   pannes.sort((a, b) => Number(b.critique) - Number(a.critique));
 
   /* ======================= à corriger en premier ======================= */
@@ -539,5 +549,5 @@ export function analyserSecurite(inv: Inventaire, genetec?: Genetec | null): Bil
     v.remarque = !v.version ? "Version inconnue." : max && max.version !== v.version ? `Passer en ${max.version} (déjà sur ${max.equipements[0]}).` : "—";
   });
 
-  return { mesures, pannes, premiers, zones, versions, flux: bf, mesuresFlux, genetec: cg, logiciel: vms, sourcesGenetec: genetec?.sources ?? [], releve };
+  return { mesures, pannes, premiers, zones, versions, flux: bf, mesuresFlux, genetec: cg, logiciel: vms, sourcesGenetec: genetec?.sources ?? [], systemes: machines, releve };
 }

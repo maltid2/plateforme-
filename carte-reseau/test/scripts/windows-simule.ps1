@@ -6,14 +6,7 @@
 #   -Nom       nom de la machine (facultatif)
 param([string]$Script, [string]$Machine = 'serveur', [string]$Reponses = '', [string]$Nom = '')
 
-$clavier = New-Object Collections.Queue
-foreach ($r in $Reponses -split '\|') { $clavier.Enqueue($r) }
-function Read-Host { param($question, [switch]$AsSecureString)
-    $r = if ($clavier.Count) { [string]$clavier.Dequeue() } else { '' }
-    if (-not $AsSecureString) { Write-Host "$question : $r"; return $r }
-    Write-Host "$question : ****"
-    $s = New-Object Security.SecureString; foreach ($c in $r.ToCharArray()) { $s.AppendChar($c) }; return $s
-}
+. (Join-Path $PSScriptRoot 'clavier.ps1')
 
 function Objet($proprietes) { [pscustomobject]$proprietes }
 function w32tm.exe { $global:LASTEXITCODE = 0; if ($Machine -eq 'serveur') { 'Local CMOS Clock' } else { '10.20.5.250,0x8' } }

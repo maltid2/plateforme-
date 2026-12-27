@@ -26,7 +26,7 @@ switch, sans pare-feu ni onduleur.
 
 ## Installer : un seul fichier, rien d'autre
 
-**`topologie-reseau-v3.5.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
+**`topologie-reseau-v3.6.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
 l'ouvre en double-cliquant (Edge, Chrome ou Firefox). Pas d'installation, pas
 de compte, pas de serveur.
 
@@ -36,10 +36,10 @@ de compte, pas de serveur.
   sécurité (`connect-src 'none'`, aucune ressource externe) ; le navigateur
   bloque toute tentative d'envoi. Vérifié : zéro requête réseau en usage.
 - **Les données restent sur le poste**, dans le navigateur qui ouvre le fichier.
-- **Intégrité** : `topologie-reseau-v3.5.html.sha256` donne l'empreinte du fichier
+- **Intégrité** : `topologie-reseau-v3.6.html.sha256` donne l'empreinte du fichier
   livré. Avant de le déployer, vérifiez-la :
   ```powershell
-  Get-FileHash .\topologie-reseau-v3.5.html -Algorithm SHA256
+  Get-FileHash .\topologie-reseau-v3.6.html -Algorithm SHA256
   ```
 - **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
   une courte fenêtre rappelle que le fichier est réservé à la cellule
@@ -156,6 +156,12 @@ Le relevé automatique de **Cartographie Réseau** est intégré à l'outil.
    commandes de lecture (`show …`), sauf l'activation de LLDP si vous
    l'acceptez (voir plus bas). Il range un fichier par switch dans
    `Sites › <site> › Log Switch`.
+   - **Déroulé** : quatre étapes (site, identifiants, LLDP, switchs), un
+     récapitulatif avant de lancer, puis une ligne par switch et le temps
+     restant dans le titre de la fenêtre. Aucune question pendant le relevé :
+     on peut le laisser tourner. Le bilan liste les échecs ; *R* les reprend,
+     *I* ajoute un identifiant puis les reprend. Au lancement suivant, *E* ne
+     relève que ceux qui avaient échoué.
    - **Plusieurs identifiants** : au lancement, *A* ajoute un identifiant
      (login, mot de passe, mot de passe « enable » s'il y en a un), *S* en
      supprime un, *M* en met un en premier. Ils sont essayés dans l'ordre
@@ -681,12 +687,14 @@ son hôte. Les machines Linux et les hôtes ESXi ne sont pas lus.
 ## Versions
 
 Une seule source : `version` dans `package.json`. Elle s'affiche dans l'outil
-(« Topologie réseau v3.5 ») et donne son nom au fichier livré :
+(« Topologie réseau v3.6 ») et donne son nom au fichier livré :
 `npm run fichier` produit `topologie-reseau-v<majeur.mineur>.html` et son
 empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
+- **v3.6** — les 4 scripts ont la même présentation : étapes, récapitulatif avant de lancer,
+  avancement, bilan ; le relevé des switchs reprend les échecs sans tout refaire. Documentation technique.
 - **v3.5** — bouton « Suivi » : tableau de bord des sites, changements entre deux relevés,
   où brancher une caméra (port, PoE, IP), matériel à remplacer
 - **v3.4** — nettoyage du code, essais automatiques des scripts Windows, fins de ligne du
@@ -823,7 +831,8 @@ npm run fichier    # reconstruit topologie-reseau-v<version>.html et son emprein
 | `src/trafic.ts` | temps réel : rapproche les ports relevés par SNMP des câbles de la carte, débit et charge |
 | `src/ui/tempsReel.ts` | temps réel : page servie par le relais, relevés périodiques, voyant |
 | `releve-switchs/` | `Relever les switchs.bat` et `commandes.txt` (le script qui interroge les switchs), `Relais temps reel.bat` (SNMP et petit serveur local pour le temps réel) |
-| `test/scripts.test.ts`, `test/scripts/` | essais des .bat : fins de ligne, syntaxe, et « Inventaire du PC.bat » lancé sur un Windows simulé |
+| `test/scripts.test.ts`, `test/scripts/` | essais des .bat : fins de ligne, syntaxe, affichage commun, « Inventaire du PC.bat » lancé sur un Windows simulé et « Relever les switchs.bat » sur des switchs simulés |
+| « affichage commun » dans chaque .bat | titres, étapes, choix, lignes d'avancement : le même bloc recopié dans les 4 scripts (chacun doit marcher seul) ; un essai vérifie qu'il est identique |
 | `src/main.ts` | l'état de l'application et l'orchestration : rendu, vues, recherche, topologies, annulation |
 | `src/ui/fiche.ts` | la fiche d'un équipement (chemin de dépannage, ports, câbles, actions) |
 | `src/ui/preconisations.ts` | la fenêtre des préconisations, l'import et la comparaison Genetec |

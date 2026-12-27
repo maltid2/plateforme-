@@ -38,10 +38,43 @@ try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 
 $Racine = if ($env:CARTO_ICI) { $env:CARTO_ICI.TrimEnd('\', '/') } else { (Get-Location).Path }
 $Sites  = Join-Path $Racine 'Sites'
-$Version = '1.3'
+$Version = '1.4'
 $Inv = [Globalization.CultureInfo]::InvariantCulture
 
-function Titre($t) { Write-Host ''; Write-Host $t -ForegroundColor Cyan }
+# ---------------- affichage commun : début (le même bloc dans les 4 scripts, un essai le vérifie) ----------------
+function Titre($t) { Write-Host ''; Write-Host "  $t " -ForegroundColor White -NoNewline; Write-Host ('─' * [Math]::Max(4, 71 - $t.Length)) -ForegroundColor DarkGray }
+function Etape($n, $total, $t) {
+    Write-Host ''; Write-Host "  Étape $n$(if ($total) { "/$total" }) " -ForegroundColor Green -NoNewline
+    Write-Host " $t " -ForegroundColor White -NoNewline; Write-Host ('─' * [Math]::Max(4, 60 - $t.Length)) -ForegroundColor DarkGray
+}
+function Fenetre($t) { try { $Host.UI.RawUI.WindowTitle = $t } catch {} }
+function Banniere($nom, $version, $role) {
+    Fenetre "$nom - Carto Réseau"
+    Write-Host ''; Write-Host ('  ' + '═' * 74) -ForegroundColor DarkCyan
+    Write-Host '   INEO' -ForegroundColor Green -NoNewline; Write-Host '  Carto Réseau' -ForegroundColor Gray
+    Write-Host "   $nom" -ForegroundColor White -NoNewline; Write-Host "  version $version" -ForegroundColor DarkGray
+    Note $role 'Gray' 3
+    Write-Host ('  ' + '═' * 74) -ForegroundColor DarkCyan
+}
+function Choix($touche, $texte) { Write-Host ("  {0,8}" -f $touche) -ForegroundColor Green -NoNewline; Write-Host "   $texte" }
+# Texte coupé proprement à la largeur d'une fenêtre de 80 colonnes, avec une marge à gauche.
+function Note($texte, $couleur = 'Gray', $marge = 2) {
+    $ligne = ''
+    foreach ($mot in @("$texte" -replace ' ([:;!?»›])', "$([char]0xA0)`$1" -replace '« ', "«$([char]0xA0)" -split ' ')) {
+        if ($ligne -and ($marge + $ligne.Length + 1 + $mot.Length) -gt 76) { Write-Host ((' ' * $marge) + $ligne) -ForegroundColor $couleur; $ligne = $mot }
+        else { $ligne = if ($ligne) { "$ligne $mot" } else { $mot } }
+    }
+    if ($ligne) { Write-Host ((' ' * $marge) + $ligne) -ForegroundColor $couleur }
+}
+function Info($nom, $valeur, $couleur = 'White') { Write-Host ("  {0,-25}" -f $nom) -ForegroundColor DarkGray -NoNewline; Write-Host $valeur -ForegroundColor $couleur }
+function Duree($s) { if ($s -lt 60) { "$([int]$s) s" } elseif ($s -lt 3600) { "{0} min {1:00} s" -f [Math]::Floor($s / 60), [Math]::Floor($s % 60) } else { "{0} h {1:00} min" -f [Math]::Floor($s / 3600), [Math]::Floor(($s % 3600) / 60) } }
+# Une ligne par machine, réécrite sur place quand elle a répondu.
+function Ligne($rang, $total, $qui, $etat, $suite, $couleur, [switch]$EnCours) {
+    Write-Host ("`r  {0,7}  {1,-16} " -f "$rang/$total", $qui) -ForegroundColor Gray -NoNewline
+    Write-Host ("{0,-9}" -f $etat) -ForegroundColor $couleur -NoNewline
+    Write-Host ("{0,-41}" -f $suite) -NoNewline:$EnCours
+}
+# ---------------- affichage commun : fin ----------------
 # La machine lue : ce PC ($null), ou une autre (session ouverte par Ouvrir-Session).
 $script:Session = $null
 # Une classe Windows (WMI), ou rien si elle n'existe pas ou si l'accès est refusé.
@@ -364,12 +397,13 @@ function Enregistrer($f, [string]$dossier) {
 
 function Inventorier-Reseau([string]$site, [string]$dossier) {
     if (-not (Get-Command New-CimSession -ErrorAction SilentlyContinue)) { throw 'lire plusieurs machines demande Windows 8 / 2012 ou plus récent sur CE PC. Lancez-le d''une machine plus récente.' }
-    Titre 'Machines à lire'
+    Etape 3 0 'Machines à lire'
     $memoire = Join-Path $dossier 'machines.txt'
-    Write-Host '  Noms ou adresses IP séparés par des virgules, plages comprises : SRV-01, SRV-02, 10.0.0.10-60'
-    Write-Host '  (ou le chemin d''un fichier .txt, une machine par ligne)'
-    if (Test-Path -LiteralPath $memoire) { Write-Host '  Entrée seule : les mêmes machines que la dernière fois.' }
-    $saisie = ([string](Read-Host 'Machines')).Trim().Trim('"')
+    if (Test-Path -LiteralPath $memoire) { Choix 'Entrée' 'les mêmes machines que la dernière fois' }
+    Choix 'Noms' 'séparés par des virgules : SRV-01, SRV-02'
+    Choix 'IP' 'adresses ou plages : 10.0.0.10-60'
+    Choix 'Fichier' 'chemin d''un .txt, une machine par ligne'
+    $saisie = ([string](Read-Host '  Machines')).Trim().Trim('"')
     if (-not $saisie -and (Test-Path -LiteralPath $memoire)) { $saisie = $memoire }
     if ($saisie -match '\.txt$') {
         if (-not (Test-Path -LiteralPath $saisie)) { throw "fichier introuvable : $saisie" }
@@ -379,35 +413,40 @@ function Inventorier-Reseau([string]$site, [string]$dossier) {
     if (-not $cibles.Count) { throw 'aucune machine.' }
     [IO.File]::WriteAllText($memoire, (($saisie -split '[\s,;]+' | Where-Object { $_ }) -join "`r`n") + "`r`n", (New-Object Text.UTF8Encoding($false)))
 
-    Write-Host "  $($cibles.Count) adresse(s) à essayer..."
+    Note "$($cibles.Count) adresse(s) à essayer..."
     $toutes = @($cibles | ForEach-Object { $_.adresse })
     $rpc = Tester-Port $toutes 135; $winrm = Tester-Port $toutes 5985
     $file = @($toutes | Where-Object { $rpc[$_] -or $winrm[$_] })
     $lignes = @(); $lues = 0
     # Une adresse vide dans une plage est normale ; une machine nommée qui ne répond pas est notée.
-    foreach ($c in $cibles) { if (-not $c.plage -and $file -notcontains $c.adresse) { $lignes += Ligne-Tableau $null $c.adresse 'Pas de réponse : éteinte, pare-feu, ou pas un Windows'; Write-Host "  $($c.adresse) : pas de réponse" -ForegroundColor Yellow } }
-    Write-Host "  $($file.Count) machine(s) répondent."
+    foreach ($c in $cibles) { if (-not $c.plage -and $file -notcontains $c.adresse) { $lignes += Ligne-Tableau $null $c.adresse 'Pas de réponse : éteinte, pare-feu, ou pas un Windows'; Note "$($c.adresse) : pas de réponse" 'Yellow' } }
+    Note "$($file.Count) machine(s) répondent." 'Green'
 
     while ($file.Count) {
-        Titre 'Compte administrateur des machines'
-        Write-Host '  DOMAINE\nom, ou nom pour un compte local. Entrée seule : votre compte Windows actuel.'
-        $login = ([string](Read-Host 'Compte')).Trim(); $compte = $null
-        if ($login) { $compte = New-Object Management.Automation.PSCredential($login, (Read-Host 'Mot de passe' -AsSecureString)) }
+        Etape 4 0 'Compte administrateur des machines'
+        Choix 'Entrée' 'votre compte Windows actuel'
+        Choix 'Compte' 'DOMAINE\nom, ou nom seul pour un compte local'
+        $login = ([string](Read-Host '  Compte')).Trim(); $compte = $null
+        if ($login) { $compte = New-Object Management.Automation.PSCredential($login, (Read-Host '  Mot de passe' -AsSecureString)) }
+        Titre 'Lecture en cours'
         $refusees = @(); $reussies = 0; $arret = $false
         for ($i = 0; $i -lt $file.Count; $i++) {
             $a = $file[$i]
             # Deux refus d'entrée : le mot de passe est sans doute faux, on n'insiste pas (le compte serait bloqué).
             if ($refusees.Count -ge 2 -and -not $reussies) { $refusees += $file[$i..($file.Count - 1)]; $arret = $true; break }
+            Fenetre "Inventaire $($i + 1)/$($file.Count)"
+            Ligne ($i + 1) $file.Count $a 'en cours' 'lecture...' 'Cyan' -EnCours
             try {
                 $script:Session = Ouvrir-Session $a $compte ([bool]$rpc[$a]) ([bool]$winrm[$a])
                 $f = Lire-Machine $site
                 Enregistrer $f $dossier
                 $lignes += Ligne-Tableau $f $a ''
                 $reussies++; $lues++
-                Write-Host ("  [{0}/{1}] {2} : {3}, {4}, {5} Go" -f ($i + 1), $file.Count, $f.nom, $f.windows, $(if ($f.virtuel) { "VM $($f.virtuel)" } else { "$($f.fabricant) $($f.modele)".Trim() }), $f.memoire)
+                Ligne ($i + 1) $file.Count $a 'OK' ("{0} · {1} · {2} Go" -f $f.nom, $(if ($f.virtuel) { "VM $($f.virtuel)" } else { 'physique' }), $f.memoire) 'Green'
+                Note "$($f.windows)$(if (-not $f.virtuel) { " · $("$($f.fabricant) $($f.modele)".Trim())" })" 'DarkGray' 28
             } catch {
-                if (Est-Refus $_) { $refusees += $a; Write-Host "  [$($i + 1)/$($file.Count)] $a : accès refusé" -ForegroundColor Yellow }
-                else { $lignes += Ligne-Tableau $null $a "Non lue : $(Texte $_.Exception.Message)"; Write-Host "  [$($i + 1)/$($file.Count)] $a : $($_.Exception.Message)" -ForegroundColor Yellow }
+                if (Est-Refus $_) { $refusees += $a; Ligne ($i + 1) $file.Count $a 'REFUS' 'compte refusé' 'Yellow' }
+                else { $lignes += Ligne-Tableau $null $a "Non lue : $(Texte $_.Exception.Message)"; Ligne ($i + 1) $file.Count $a 'ÉCHEC' '' 'Red'; Note $_.Exception.Message 'Yellow' 28 }
             } finally {
                 if ($script:Session) { try { Remove-CimSession $script:Session } catch {} }
                 $script:Session = $null
@@ -415,52 +454,60 @@ function Inventorier-Reseau([string]$site, [string]$dossier) {
         }
         $file = @()
         if ($refusees.Count) {
-            if ($arret) { Write-Host '  Deux refus de suite : arrêt avec ce compte, pour ne pas le bloquer.' -ForegroundColor Yellow }
-            if (([string](Read-Host "$($refusees.Count) machine(s) pas encore lue(s) avec ce compte. Essayer un autre compte ? (o/N)")) -match '^\s*o') { $file = @($refusees) }
+            Write-Host ''
+            if ($arret) { Note 'Deux refus de suite : arrêt avec ce compte, pour ne pas le bloquer.' 'Yellow' }
+            if (([string](Read-Host "  $($refusees.Count) machine(s) pas encore lue(s) avec ce compte. Essayer un autre compte ? (o/N)")) -match '^\s*o') { $file = @($refusees) }
             else { foreach ($a in $refusees) { $lignes += Ligne-Tableau $null $a 'Accès refusé : compte non administrateur, ou poste sans domaine (lancer le script sur ce poste, choix 1)' } }
         }
     }
-    Write-Host "  $lues machine(s) lue(s), $(@($lignes | Where-Object { $_.Remarque }).Count) à revoir (colonne « Remarque » du tableau)."
+    Fenetre 'Inventaire matériel - Carto Réseau'
+    $revoir = @($lignes | Where-Object { $_.Remarque }).Count
+    Titre 'Bilan'
+    Info 'Machines lues' $lues 'Green'
+    if ($revoir) { Info 'À revoir' "$revoir (colonne « Remarque » du tableau)" 'Yellow' }
     return $lignes
 }
 
 # ---------- déroulement ----------
-Write-Host "Inventaire matériel (version $Version) : lecture seule, rien n'est modifié." -ForegroundColor White
+Banniere 'Inventaire matériel' $Version 'Lit Windows, le matériel, les disques et les cartes réseau. Lecture seule : rien n''est modifié.'
 
-Titre 'Site'
+Etape 1 0 'Site'
 $site = ''
 $liste = @(); if (Test-Path $Sites) { $liste = @(Get-ChildItem $Sites | Where-Object { $_.PSIsContainer } | Sort-Object Name) }
 if ($liste.Count) {
-    for ($i = 0; $i -lt $liste.Count; $i++) { Write-Host ("  {0}. {1}" -f ($i + 1), $liste[$i].Name) }
-    Write-Host '  (ou tapez le nom d''un nouveau site)'
-    $c = ([string](Read-Host 'Numéro ou nom du site')).Trim()
+    for ($i = 0; $i -lt $liste.Count; $i++) { Write-Host ("  {0,4}. {1}" -f ($i + 1), $liste[$i].Name) }
+    Write-Host ''
+    Choix 'Numéro' 'un site de la liste'
+    Choix 'Nom' 'un nouveau site'
+    $c = ([string](Read-Host '  Site')).Trim()
     if ($c -match '^\d+$' -and [int]$c -ge 1 -and [int]$c -le $liste.Count) { $site = $liste[[int]$c - 1].Name } else { $site = $c }
-} else { $site = ([string](Read-Host 'Nom du site')).Trim() }
+} else { $site = ([string](Read-Host '  Nom du site')).Trim() }
 $site = ($site -replace '[\\/:*?"<>|]', '-').Trim(' ', '.')
 if (-not $site) { throw 'aucun site.' }
 $dossier = Join-Path (Join-Path $Sites $site) 'Inventaire PC'
 if (-not (Test-Path -LiteralPath $dossier)) { New-Item -ItemType Directory -Path $dossier -Force | Out-Null }
 $tableau = Join-Path $dossier "Inventaire materiel - $site.csv"
 
-Titre 'Que lire ?'
-Write-Host '  1. Ce PC'
-Write-Host '  2. Plusieurs machines Windows, physiques ou VM, depuis ce PC (compte administrateur)'
-if (([string](Read-Host 'Choix (Entrée = 1)')).Trim() -eq '2') {
+Etape 2 0 'Que lire ?'
+Choix '1' 'ce PC (Entrée = 1)'
+Choix '2' 'plusieurs machines Windows, physiques ou VM, depuis ce PC'
+if (([string](Read-Host '  Choix')).Trim() -eq '2') {
     $lignes = @(Inventorier-Reseau $site $dossier)
 } else {
     Titre 'Lecture de ce PC (quelques secondes)'
     $f = Lire-Machine $site
-    Write-Host "  $($f.nom) : $(if ($f.virtuel) { "machine virtuelle $($f.virtuel)" } else { "$($f.fabricant) $($f.modele)" })"
-    Write-Host "  $($f.windows) (build $($f.build)), $($f.memoire) Go de mémoire"
+    Info 'Machine' "$($f.nom) · $(if ($f.virtuel) { "virtuelle ($($f.virtuel))" } else { "$($f.fabricant) $($f.modele)" })" 'Green'
+    Info 'Windows' "$($f.windows) (build $($f.build))"
+    Info 'Mémoire' "$($f.memoire) Go"
     if ($f.materiel) {
         $ligne = Ligne-Tableau $f '' ''
-        if ($f.serie) { Write-Host "  N° de série : $($f.serie)" }
-        foreach ($c in 'BIOS', 'Barrettes', 'Carte graphique', 'Écrans', 'Carte RAID', 'VM hébergées') { if ($ligne.$c) { Write-Host "  $c : $($ligne.$c)" } }
+        if ($f.serie) { Info 'N° de série' $f.serie }
+        foreach ($c in 'BIOS', 'Barrettes', 'Carte graphique', 'Écrans', 'Carte RAID', 'VM hébergées') { if ($ligne.$c) { Info $c $ligne.$c } }
     }
-    foreach ($v in $f.volumes) { Write-Host ("  Disque {0} {1} Go libres sur {2} Go" -f $v.lettre, $v.libre, $v.total) }
-    foreach ($c in $f.cartes) { if ($c.branchee) { Write-Host ("  Réseau {0} : {1}, {2} Mb/s, {3}" -f $c.nom, ($c.ips -join ', '), $c.vitesse, $c.mac) } }
-    foreach ($v in $f.video) { Write-Host ("  Vidéo : {0} ({1})" -f $v.nom, $(if ($v.marche) { 'en marche' } else { 'arrêté' })) }
-    if (@($f.disques | Where-Object { $_.etat }).Count -eq 0) { Write-Host '  Santé des disques non lue : relancez par clic droit › Exécuter en tant qu''administrateur pour l''avoir.' -ForegroundColor Yellow }
+    foreach ($v in $f.volumes) { Info "Disque $($v.lettre)" "$($v.libre) Go libres sur $($v.total) Go" }
+    foreach ($c in $f.cartes) { if ($c.branchee) { Info "Réseau $($c.nom)" "$($c.ips -join ', ') · $($c.vitesse) Mb/s · $($c.mac)" } }
+    foreach ($v in $f.video) { Info 'Service vidéo' "$($v.nom) : $(if ($v.marche) { 'en marche' } else { 'arrêté' })" $(if ($v.marche) { 'White' } else { 'Yellow' }) }
+    if (@($f.disques | Where-Object { $_.etat }).Count -eq 0) { Note 'Santé des disques non lue : relancez par clic droit › Exécuter en tant qu''administrateur pour l''avoir.' 'Yellow' }
     Enregistrer $f $dossier
     $lignes = @(Ligne-Tableau $f '' '')
 }
@@ -471,9 +518,9 @@ $composants = Join-Path $dossier "Composants - $site.csv"
 if ($pieces.Count) { Ecrire-Tableau $composants $ColonnesComposants { param($avant) @($avant | Where-Object { $relues -notcontains $_.Machine }) + $pieces | Sort-Object Machine, Composant, Emplacement } }
 
 Titre 'Terminé'
-Write-Host "  Tableau pour Excel : $tableau" -ForegroundColor Green
-if ($pieces.Count) { Write-Host "  Détail des composants : $composants" -ForegroundColor Green }
-Write-Host '  Pour la carte et les préconisations : dans l''outil, Importer › Inventaire des PC et serveurs (fichiers .json du même dossier).'
-Write-Host '  Ces fichiers décrivent le site : gardez-les en local, ne les partagez pas.' -ForegroundColor Yellow
+Info 'Tableau pour Excel' $tableau 'Green'
+if ($pieces.Count) { Info 'Détail des composants' $composants 'Green' }
 Write-Host ''
-[void](Read-Host 'Entrée pour fermer')
+Note 'Ensuite, dans l''outil : Importer › Inventaire des PC et serveurs, et choisissez les fichiers .json du même dossier.'
+Note 'Ces fichiers décrivent le site : gardez-les en local, ne les partagez pas.' 'Yellow'
+[void](Read-Host '  Entrée pour fermer')

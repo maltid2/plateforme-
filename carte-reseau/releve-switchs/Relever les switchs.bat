@@ -25,10 +25,11 @@ try { [Console]::InputEncoding = $SansBom } catch {}
 $Racine  = if ($env:CARTO_ICI) { $env:CARTO_ICI.TrimEnd('\') } else { 'C:\Users\Administrateur\Desktop\Carto Réseau' }
 $Sites   = Join-Path $Racine 'Sites'          # un dossier par site
 $VersionCommandes = 7
-$VersionScript = '5.3'   # écrit dans l'en-tête de chaque relevé
+$VersionScript = '5.4'   # écrit dans l'en-tête de chaque relevé
 $Ici     = $env:CARTO_ICI
 $Delai   = 240          # secondes maximum par switch
 $AttenteBlocage = 125   # secondes d'attente quand un switch bloque après des échecs de login
+$AttenteLldp = 35       # secondes laissées aux voisins pour s'annoncer après l'activation de LLDP
 $Session = 'Carto-Releve'
 $script:nPlink = 0
 $script:tmpDir = $env:TEMP
@@ -335,16 +336,47 @@ show ip arp
 sauvegarde: show running-config
 '@
 
-function Titre($t) { Write-Host ''; Write-Host $t -ForegroundColor Cyan }
+# ---------------- affichage commun : début (le même bloc dans les 4 scripts, un essai le vérifie) ----------------
+function Titre($t) { Write-Host ''; Write-Host "  $t " -ForegroundColor White -NoNewline; Write-Host ('─' * [Math]::Max(4, 71 - $t.Length)) -ForegroundColor DarkGray }
+function Etape($n, $total, $t) {
+    Write-Host ''; Write-Host "  Étape $n$(if ($total) { "/$total" }) " -ForegroundColor Green -NoNewline
+    Write-Host " $t " -ForegroundColor White -NoNewline; Write-Host ('─' * [Math]::Max(4, 60 - $t.Length)) -ForegroundColor DarkGray
+}
+function Fenetre($t) { try { $Host.UI.RawUI.WindowTitle = $t } catch {} }
+function Banniere($nom, $version, $role) {
+    Fenetre "$nom - Carto Réseau"
+    Write-Host ''; Write-Host ('  ' + '═' * 74) -ForegroundColor DarkCyan
+    Write-Host '   INEO' -ForegroundColor Green -NoNewline; Write-Host '  Carto Réseau' -ForegroundColor Gray
+    Write-Host "   $nom" -ForegroundColor White -NoNewline; Write-Host "  version $version" -ForegroundColor DarkGray
+    Note $role 'Gray' 3
+    Write-Host ('  ' + '═' * 74) -ForegroundColor DarkCyan
+}
+function Choix($touche, $texte) { Write-Host ("  {0,8}" -f $touche) -ForegroundColor Green -NoNewline; Write-Host "   $texte" }
+# Texte coupé proprement à la largeur d'une fenêtre de 80 colonnes, avec une marge à gauche.
+function Note($texte, $couleur = 'Gray', $marge = 2) {
+    $ligne = ''
+    foreach ($mot in @("$texte" -replace ' ([:;!?»›])', "$([char]0xA0)`$1" -replace '« ', "«$([char]0xA0)" -split ' ')) {
+        if ($ligne -and ($marge + $ligne.Length + 1 + $mot.Length) -gt 76) { Write-Host ((' ' * $marge) + $ligne) -ForegroundColor $couleur; $ligne = $mot }
+        else { $ligne = if ($ligne) { "$ligne $mot" } else { $mot } }
+    }
+    if ($ligne) { Write-Host ((' ' * $marge) + $ligne) -ForegroundColor $couleur }
+}
+function Info($nom, $valeur, $couleur = 'White') { Write-Host ("  {0,-25}" -f $nom) -ForegroundColor DarkGray -NoNewline; Write-Host $valeur -ForegroundColor $couleur }
+function Duree($s) { if ($s -lt 60) { "$([int]$s) s" } elseif ($s -lt 3600) { "{0} min {1:00} s" -f [Math]::Floor($s / 60), [Math]::Floor($s % 60) } else { "{0} h {1:00} min" -f [Math]::Floor($s / 3600), [Math]::Floor(($s % 3600) / 60) } }
+# Une ligne par machine, réécrite sur place quand elle a répondu.
+function Ligne($rang, $total, $qui, $etat, $suite, $couleur, [switch]$EnCours) {
+    Write-Host ("`r  {0,7}  {1,-16} " -f "$rang/$total", $qui) -ForegroundColor Gray -NoNewline
+    Write-Host ("{0,-9}" -f $etat) -ForegroundColor $couleur -NoNewline
+    Write-Host ("{0,-41}" -f $suite) -NoNewline:$EnCours
+}
+# ---------------- affichage commun : fin ----------------
 function Stop-Script($msg) {
     Write-Host ''; Write-Host $msg -ForegroundColor Red
-    Read-Host 'Entrée pour fermer' | Out-Null
+    [void](Read-Host '  Entrée pour fermer')
     exit 1
 }
 
-Write-Host '==============================================' -ForegroundColor Cyan
-Write-Host '   Relevé des switchs  -  Carto Réseau' -ForegroundColor Cyan
-Write-Host '==============================================' -ForegroundColor Cyan
+Banniere 'Relevé des switchs' $VersionScript 'Lit chaque switch en SSH (Telnet en secours) et range un relevé et une sauvegarde de configuration par switch.'
 
 New-Item -ItemType Directory -Force -Path $Sites | Out-Null
 $Journal = Join-Path $Racine '_journal.txt'     # remplacé par le journal du site une fois le site choisi
@@ -372,7 +404,7 @@ $fCmd = Join-Path $Racine 'commandes.txt'
 # par la liste à jour. Une fois à jour, vos modifications de ce fichier sont conservées.
 if ((Test-Path $fCmd) -and -not (Select-String -Path $fCmd -Pattern "version-commandes: $VersionCommandes\b" -Quiet)) {
     Move-Item -Path $fCmd -Destination (Join-Path $Racine 'commandes (ancien).txt') -Force
-    Write-Host 'commandes.txt mis à jour : commandes rangées par marque (l''ancien est gardé dans « commandes (ancien).txt »).' -ForegroundColor Yellow
+    Note 'commandes.txt mis à jour : commandes rangées par marque (l''ancien est gardé dans « commandes (ancien).txt »).' 'Yellow'
 }
 if (-not (Test-Path $fCmd)) {
     [IO.File]::WriteAllText($fCmd, ($CommandesParDefaut -replace "`r?`n", "`r`n"), (New-Object Text.UTF8Encoding($true)))
@@ -413,19 +445,26 @@ function Choisir-Site {
     $dernier = if (Test-Path $fDernier) { (Get-Content $fDernier -Encoding UTF8 -TotalCount 1) } else { '' }
     if ($dernier -and $liste -notcontains $dernier) { $dernier = '' }
     while ($true) {
-        Titre 'Site'
-        if ($liste.Count) {
-            for ($k = 0; $k -lt $liste.Count; $k++) { Write-Host ("  {0,2}. {1}" -f ($k + 1), $liste[$k]) }
-            Write-Host "Tapez le numéro d'un site, ou le nom d'un nouveau site."
-            if ($dernier) { Write-Host "Entrée seule : $dernier" }
-        } else { Write-Host 'Aucun site pour l''instant. Tapez le nom du site (ex. STGR Sarcelles).' }
-        $s = (Read-Host 'Site').Trim()
+        Etape 1 4 'Site'
+        for ($k = 0; $k -lt $liste.Count; $k++) {
+            $d = Join-Path $Sites $liste[$k]
+            $nb = @(Get-Content (Join-Path $d 'switchs.txt') -Encoding UTF8 -ErrorAction SilentlyContinue | ForEach-Object { if ($_ -match '^\s*(\d{1,3}(\.\d{1,3}){3})') { $Matches[1] } } | Select-Object -Unique).Count
+            $b = Get-Item (Join-Path $d 'Log Switch\_bilan.csv') -ErrorAction SilentlyContinue
+            Write-Host ("  {0,4}. {1,-36}" -f ($k + 1), $liste[$k]) -NoNewline
+            Write-Host ("{0,3} switch(s)  {1}" -f $nb, $(if ($b) { 'relevé le ' + $b.LastWriteTime.ToString('dd/MM/yyyy') } else { 'jamais relevé' })) -ForegroundColor DarkGray
+        }
+        if (-not $liste.Count) { Note 'Aucun site pour l''instant.' 'DarkGray' }
+        Write-Host ''
+        if ($dernier) { Choix 'Entrée' "$dernier (le dernier utilisé)" }
+        if ($liste.Count) { Choix 'Numéro' 'un site de la liste' }
+        Choix 'Nom' 'un nouveau site (ex. STGR Sarcelles)'
+        $s = ([string](Read-Host '  Site')).Trim()
         if (-not $s -and $dernier) { return $dernier }
         if ($s -match '^\d+$' -and [int]$s -ge 1 -and [int]$s -le $liste.Count) { return $liste[[int]$s - 1] }
         $s = Nom-Fichier $s
         if ($s) {
             if ($liste -notcontains $s) {
-                $ok = Read-Host "Créer le site « $s » ? (O/N)"
+                $ok = Read-Host "  Créer le site « $s » ? (O/N)"
                 if ($ok -notmatch '^[oO]') { continue }
             }
             return $s
@@ -445,8 +484,8 @@ if (-not (Test-Path $fListe)) {
     Set-Content -Path $fListe -Encoding UTF8 -Value @("# Switchs du site $NomSite : une IP par ligne (texte libre possible après l'IP).", '')
 }
 Journal "--- démarrage, site : $NomSite ---"
-Write-Host "Site : $NomSite" -ForegroundColor Green
-Write-Host "  dossier : $Dossier" -ForegroundColor DarkGray
+Info 'Site' $NomSite 'Green'
+Info 'Dossier' $Dossier 'Gray'
 
 # ---------------- identifiants ----------------
 # Liste d'identifiants essayés à la suite. Chiffrés (DPAPI) : seul votre compte Windows sur ce PC peut les relire.
@@ -455,10 +494,10 @@ $Ids = New-Object Collections.ArrayList
 function Sauver-Ids { @($Ids) | Export-Clixml -Path $fId }
 function Nouvel-Id {
     Titre 'Nouvel identifiant'
-    $u = Read-Host 'Login'
+    $u = [string](Read-Host '  Login')
     if (-not $u.Trim()) { return $null }
-    $p = Read-Host 'Mot de passe' -AsSecureString
-    $e = Read-Host 'Mot de passe « enable » (Entrée si aucun)' -AsSecureString
+    $p = Read-Host '  Mot de passe' -AsSecureString
+    $e = Read-Host '  Mot de passe « enable » (Entrée si aucun)' -AsSecureString
     return [pscustomobject]@{ Id = [guid]::NewGuid().ToString('N').Substring(0, 8); Cred = (New-Object System.Management.Automation.PSCredential($u.Trim(), $p)); Enable = $(if ($e.Length) { $e } else { $null }) }
 }
 if (Test-Path $fId) {
@@ -472,30 +511,30 @@ if (Test-Path $fId) {
                 [void]$Ids.Add([pscustomobject]@{ Id = $o.Id; Cred = $c; Enable = $o.Enable })
             }
         }
-    } catch { Write-Host 'Fichier d''identifiants illisible (créé sur un autre PC ou un autre compte Windows) : à ressaisir.' -ForegroundColor Yellow }
-}
-function Afficher-Ids {
-    Titre 'Identifiants (essayés dans cet ordre si le switch refuse)'
-    if (-not $Ids.Count) { Write-Host '  aucun' }
-    for ($k = 0; $k -lt $Ids.Count; $k++) {
-        Write-Host ("  {0}. {1}{2}" -f ($k + 1), $Ids[$k].Cred.UserName, $(if ($Ids[$k].Enable) { '  (+ enable)' } else { '' }))
-    }
+    } catch { Note 'Fichier d''identifiants illisible (créé sur un autre PC ou un autre compte Windows) : à ressaisir.' 'Yellow' }
 }
 while ($true) {
+    Etape 2 4 'Identifiants'
     if (-not $Ids.Count) {
-        Write-Host ''; Write-Host 'Aucun identifiant enregistré.' -ForegroundColor Yellow
+        Note 'Aucun identifiant enregistré : saisissez celui des switchs.' 'Yellow'
         $n = Nouvel-Id; if ($n) { [void]$Ids.Add($n); Sauver-Ids }
         continue
     }
-    Afficher-Ids
-    $r = (Read-Host 'Entrée : continuer   A : ajouter   S : supprimer   M : monter un identifiant en premier').Trim()
+    Note 'Essayés dans cet ordre sur chaque switch, jusqu''à ce que l''un soit accepté.'
+    for ($k = 0; $k -lt $Ids.Count; $k++) { Write-Host ("  {0,4}. {1}{2}" -f ($k + 1), $Ids[$k].Cred.UserName, $(if ($Ids[$k].Enable) { '  (+ enable)' } else { '' })) }
+    Write-Host ''
+    Choix 'Entrée' 'continuer'
+    Choix 'A' 'ajouter un identifiant'
+    if ($Ids.Count -gt 1) { Choix 'M' 'en mettre un en premier' }
+    Choix 'S' 'en supprimer un'
+    $r = ([string](Read-Host '  Choix')).Trim()
     if (-not $r) { break }
-    if ($r -match '^[aA]') { $n = Nouvel-Id; if ($n) { [void]$Ids.Add($n); Sauver-Ids; Write-Host 'Ajouté et enregistré, chiffré.' -ForegroundColor DarkGray } }
+    if ($r -match '^[aA]') { $n = Nouvel-Id; if ($n) { [void]$Ids.Add($n); Sauver-Ids; Note 'Ajouté et enregistré, chiffré pour votre compte Windows sur ce PC.' 'DarkGray' } }
     elseif ($r -match '^[sS]') {
-        $k = Read-Host 'Numéro à supprimer'
+        $k = Read-Host '  Numéro à supprimer'
         if ($k -match '^\d+$' -and [int]$k -ge 1 -and [int]$k -le $Ids.Count) { $Ids.RemoveAt([int]$k - 1); Sauver-Ids }
     } elseif ($r -match '^[mM]') {
-        $k = Read-Host 'Numéro à mettre en premier'
+        $k = Read-Host '  Numéro à mettre en premier'
         if ($k -match '^\d+$' -and [int]$k -ge 1 -and [int]$k -le $Ids.Count) { $x = $Ids[[int]$k - 1]; $Ids.RemoveAt([int]$k - 1); $Ids.Insert(0, $x); Sauver-Ids }
     }
 }
@@ -503,14 +542,16 @@ while ($true) {
 # ---------------- LLDP ----------------
 # Sans LLDP, le relevé voit mal les liens entre switchs et les caméras. Le script peut l'activer là où il est coupé :
 # c'est la SEULE modification qu'il fait sur un switch, et seulement si vous l'acceptez ici.
-Titre 'LLDP (voisins de chaque port)'
-Write-Host 'Sans LLDP, le relevé voit mal les liens entre switchs et les caméras. Là où il est coupé :'
-Write-Host '  Entrée : l''activer pour ce relevé (non enregistré : le switch revient comme avant à son prochain redémarrage)'
-Write-Host '  E      : l''activer et l''enregistrer dans la configuration du switch'
-Write-Host '  N      : ne rien changer sur les switchs (lecture seule)'
-$r = (Read-Host 'LLDP').Trim()
+$TexteLldp = @{ N = 'ne rien changer'; O = 'activer sans enregistrer'; E = 'activer et enregistrer' }
+Etape 3 4 'LLDP : qui est branché sur chaque port'
+Note 'Sans LLDP, le relevé voit mal les liens entre switchs et les caméras. Que faire sur les switchs où il est coupé ?'
+Write-Host ''
+Choix 'Entrée' 'l''activer sans l''enregistrer (il s''arrête au prochain redémarrage)'
+Choix 'E' 'l''activer et l''enregistrer dans la configuration du switch'
+Choix 'N' 'ne rien changer sur les switchs (lecture seule)'
+$r = ([string](Read-Host '  LLDP')).Trim()
 $LldpMode = if ($r -match '^[nN]') { 'N' } elseif ($r -match '^[eE]') { 'E' } else { 'O' }
-Journal ("LLDP : " + @{ N = 'ne rien changer'; O = 'activer sans enregistrer'; E = 'activer et enregistrer' }[$LldpMode])
+Journal "LLDP : $($TexteLldp[$LldpMode])"
 
 # Mémoire par site : quel identifiant a marché sur quel switch (sans mot de passe)
 $fMem = Join-Path $Dossier 'identifiant-par-switch.csv'
@@ -791,6 +832,8 @@ function Resultat($ip, $etat, $detail) {
 function Echec($ip, $msg) {
     $raison = ($msg -split "`n" | Where-Object { $_.Trim() -and $_ -notmatch '^(Looking up|Connecting to|We claim|Event Log|Doing|Using)' } | Select-Object -Last 1)
     if (-not $raison) { $raison = 'aucune réponse (switch éteint, IP fausse ou SSH désactivé ?)' }
+    if ($raison -match 'timed out|No route|Host does not exist') { $raison = 'pas de réponse : éteint, mauvaise IP, ou SSH filtré (vérifier avec ping)' }
+    if ($raison -match 'refused') { $raison = 'connexion refusée par le switch : SSH désactivé, ou accès limité à certaines adresses' }
     if ($msg -match 'Access denied|Authentication|authentification|password') { $raison = 'login ou mot de passe refusé' }
     return (Resultat $ip 'ÉCHEC' ([string]$raison).Trim())
 }
@@ -809,10 +852,9 @@ $AuthRefusee = '(?i)access denied|password was not accepted|authentication (fail
 
 function Attendre-Blocage($ip) {
     Write-Host ''
-    Write-Host ("    $ip a bloqué les connexions après des essais refusés : attente de $AttenteBlocage s avant l'identifiant suivant...") -ForegroundColor Yellow -NoNewline
+    Note "$ip bloque les connexions après des essais refusés : attente de $AttenteBlocage s avant l'identifiant suivant." 'Yellow' 28
     Journal "  switch bloqué : attente $AttenteBlocage s"
     Start-Sleep -Seconds $AttenteBlocage
-    Write-Host ' reprise' -ForegroundColor Yellow
 }
 
 # $activer : ne fait qu'activer LLDP (mêmes identifiants, même connexion), sans relevé ni fichier.
@@ -872,7 +914,7 @@ function Relever($ip, $mt, $activer = $false) {
                 if ($premier.Octets.Length -eq 0 -and $premier.Err -match $AuthRefusee) { Journal ("  identifiant « " + $liste[$k].User + " » refusé"); $k++; continue }
                 break
             }
-            if ($k -ge $liste.Count) { return (Resultat $ip 'ÉCHEC' "aucun des $($liste.Count) identifiants n'a été accepté") }
+            if ($k -ge $liste.Count) { return (Resultat $ip 'ÉCHEC' "aucun identifiant accepté ($($liste.Count) essayé(s))") }
             if ($premier.Octets.Length -eq 0 -and $premier.Err -match $reseau) { return (Echec $ip $premier.Err) }
             $fini = $premier.Fini; $acc = New-Object Text.StringBuilder
             [void]$acc.Append("### $($sec.Cmds[0])`r`n").Append([Text.Encoding]::UTF8.GetString($premier.Octets)).Append("`r`n")
@@ -901,7 +943,7 @@ function Relever($ip, $mt, $activer = $false) {
                 $k = $r.Utilise
                 break
             }
-            if ($k -ge $liste.Count -or ($r -and $r.Probleme -eq 'login')) { return (Resultat $ip 'ÉCHEC' "aucun des $($liste.Count) identifiants n'a été accepté") }
+            if ($k -ge $liste.Count -or ($r -and $r.Probleme -eq 'login')) { return (Resultat $ip 'ÉCHEC' "aucun identifiant accepté ($($liste.Count) essayé(s))") }
             $txtPb = @{
                 sessions = 'trop de sessions ouvertes sur le switch : fermez les fenêtres PuTTY et réessayez dans 10 à 15 min'
                 bloque   = 'switch bloqué après des échecs de login : réessayez dans quelques minutes'
@@ -986,103 +1028,158 @@ function Relever($ip, $mt, $activer = $false) {
     finally { Start-Sleep -Milliseconds 200; Remove-Item -Path $tmp -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
-# ---------------- boucle principale ----------------
-$bilan = @()
+# ---------------- étape 4 : relevé ----------------
+$MotifIp = '^\d{1,3}(\.\d{1,3}){3}$'
+$bilan = @()          # dernier résultat de chaque switch pendant cette session
 $fBilan = Join-Path $Logs '_bilan.csv'
 if ((Test-Path $fBilan) -and -not (Select-String -Path $fBilan -Pattern '"Marque"' -Quiet)) { Move-Item $fBilan (Join-Path $Logs '_bilan (ancien).csv') -Force }
-$premier = $true
-while ($true) {
-    $nbListe = @(Get-Content $fListe -Encoding UTF8 | Where-Object { $_ -match '^\s*\d{1,3}(\.\d{1,3}){3}' }).Count
-    Titre "Switch(s) à relever - site $NomSite"
-    Write-Host "Tapez une IP, ou plusieurs séparées par des espaces."
-    if ($premier -and $nbListe) { Write-Host "Entrée seule : les $nbListe switch(s) de switchs.txt du site." }
-    elseif ($premier) { Write-Host "(Astuce : listez les IP du site dans $fListe pour tout relever d'un coup.)" -ForegroundColor DarkGray }
-    else { Write-Host "Entrée seule : terminer." }
-    $saisie = Read-Host 'IP'
 
-    $cibles = @()
-    if (-not $saisie.Trim()) {
-        if ($premier -and $nbListe) {
-            foreach ($l in (Get-Content $fListe -Encoding UTF8)) {
-                $t = @($l.Trim() -split '[\s;,]+')
-                if ($t[0] -match '^\d{1,3}(\.\d{1,3}){3}$') { $cibles += [pscustomobject]@{ IP = $t[0]; MT = $(if ($l -match '(?i)mikrotik|routeros') { $true } else { $null }) } }
-            }
-        } elseif ($premier) { continue } else { break }
+# Switchs de switchs.txt : une IP par ligne, texte libre après.
+function Lire-Liste {
+    $vues = @{}
+    foreach ($l in @(Get-Content $fListe -Encoding UTF8)) {
+        $ip = ($l.Trim() -split '[\s;,]+')[0]
+        if ($ip -notmatch $MotifIp -or $vues[$ip]) { continue }
+        $vues[$ip] = $true
+        [pscustomobject]@{ IP = $ip; MT = $(if ($l -match '(?i)mikrotik|routeros') { $true } else { $null }) }
+    }
+}
+# Dernier passage de chaque switch, d'après les bilans des relevés d'avant.
+function Lire-Passages {
+    $h = @{}
+    if (Test-Path $fBilan) { try { Import-Csv -Path $fBilan -Delimiter ';' -Encoding UTF8 | ForEach-Object { $h[$_.IP] = $_ } } catch {} }
+    return $h
+}
+# IP tapées : gardées si elles sont valables, et ajoutées à switchs.txt si elles sont nouvelles.
+function Lire-Saisie($saisie) {
+    $ips = @()
+    foreach ($ip in @($saisie -split '[\s,;]+' | Where-Object { $_ } | Select-Object -Unique)) {
+        if ($ip -match $MotifIp) { $ips += $ip } else { Note "« $ip » n'est pas une adresse IP : ignorée." 'Yellow' }
+    }
+    $liste = @(Lire-Liste)
+    $ajout = @($ips | Where-Object { @($liste | ForEach-Object IP) -notcontains $_ })
+    if ($ajout.Count) { Add-Content -Path $fListe -Value $ajout -Encoding UTF8; Note "$($ajout.Count) switch(s) ajouté(s) à switchs.txt." 'DarkGray' }
+    foreach ($ip in $ips) { [pscustomobject]@{ IP = $ip; MT = @($liste | Where-Object { $_.IP -eq $ip } | ForEach-Object MT)[0] } }
+}
+
+function Choisir-Switchs {
+    while ($true) {
+        Etape 4 4 'Switchs à relever'
+        $liste = @(Lire-Liste); $avant = Lire-Passages
+        $rates = @($liste | Where-Object { $avant[$_.IP] -and $avant[$_.IP].Etat -notlike 'OK*' })
+        foreach ($c in $liste) {
+            $p = $avant[$c.IP]
+            Write-Host ("  {0,-17}" -f $c.IP) -NoNewline
+            if (-not $p) { Write-Host 'jamais relevé' -ForegroundColor DarkGray }
+            elseif ($p.Etat -like 'OK*') { Write-Host ("{0,-26} relevé le {1}" -f $p.Nom, $p.Date) -ForegroundColor Gray }
+            else { Write-Host ("{0,-26} échec le {1}" -f $p.Nom, $p.Date) -ForegroundColor Yellow }
+        }
+        Write-Host ''
+        if ($liste.Count) { Choix 'Entrée' "relever les $($liste.Count) switch(s) de la liste" }
+        if ($rates.Count) { Choix 'E' "seulement les $($rates.Count) en échec la dernière fois" }
+        Choix 'IP' 'une ou plusieurs adresses, séparées par des espaces'
+        if (-not $liste.Count) { Note "Astuce : mettez les IP du site dans $fListe, une par ligne, pour tout relever d'un coup." 'DarkGray' }
+        $saisie = ([string](Read-Host '  Switchs')).Trim()
+        $cibles = if (-not $saisie) { $liste } elseif ($saisie -match '^[eE]$') { $rates } else { @(Lire-Saisie $saisie) }
+        if (-not @($cibles).Count) { continue }
+
+        Titre 'Avant de lancer'
+        Info 'Site' $NomSite
+        Info 'Switchs' @($cibles).Count
+        Info 'Identifiants' (@($Ids | ForEach-Object { $_.Cred.UserName }) -join ', puis ')
+        Info 'LLDP là où il est coupé' $TexteLldp[$LldpMode] $(if ($LldpMode -eq 'N') { 'White' } else { 'Yellow' })
+        Info 'Le reste' 'lecture seule, une connexion à la fois'
+        if (([string](Read-Host '  Entrée pour lancer, N pour changer les switchs')) -match '^\s*[nN]') { continue }
+        return $cibles
+    }
+}
+
+function Noter($r) {
+    $script:bilan = @($script:bilan | Where-Object { $_.IP -ne $r.IP }) + $r
+    $r | Select-Object @{n='Date';e={Get-Date -Format 'yyyy-MM-dd HH:mm'}}, @{n='Site';e={$NomSite}}, IP, Nom, Marque, Identifiant, Etat, Detail, Fichier, Config |
+        Export-Csv -Path $fBilan -Delimiter ';' -NoTypeInformation -Encoding UTF8 -Append
+}
+# Relève un switch et affiche son résultat. Rend le résultat ; LldpActive : à relever une seconde fois.
+function Relever-Un($cible, $rang, $total, $refait = $false) {
+    $chrono = [Diagnostics.Stopwatch]::StartNew()
+    Ligne $rang $total $cible.IP 'en cours' 'connexion et lecture...' 'Cyan' -EnCours
+    $r = Relever $cible.IP $cible.MT
+    $r | Add-Member -NotePropertyName LldpActive -NotePropertyValue $false -Force
+    $marge = 28
+    if ($r.Etat -like 'OK*') {
+        Ligne $rang $total $r.IP 'OK' ("{0} · {1} · {2}" -f $r.Nom, $r.Marque, (Duree $chrono.Elapsed.TotalSeconds)) 'Green'
+        if ($r.Etat -ne 'OK') { Note $r.Etat 'Yellow' $marge }
+        # Les commandes d'une autre gamme refusées par le switch : normal, noté dans _bilan.csv seulement.
+        Note (($r.Detail -replace '\d+ commande\(s\) refusée\(s\) par le switch \(normal[^)]*\)').Trim()) 'DarkGray' $marge
+        if ($r.Config -and $r.Config -notin 'sauvegardée', 'non demandée') { Note "Configuration $($r.Config)." 'Yellow' $marge }
     } else {
-        $ips = @($saisie -split '[\s,;]+' | Where-Object { $_ })
-        $cibles = @($ips | ForEach-Object { [pscustomobject]@{ IP = $_; MT = $null } })
-        # les nouvelles IP sont ajoutées à switchs.txt du site
-        $connues = @(Get-Content $fListe -Encoding UTF8 | ForEach-Object { ($_.Trim() -split '[\s;,]+')[0] })
-        $ajout = @($ips | Where-Object { $_ -match '^\d{1,3}(\.\d{1,3}){3}$' -and $connues -notcontains $_ })
-        if ($ajout.Count) { Add-Content -Path $fListe -Value $ajout -Encoding UTF8 }
+        Ligne $rang $total $r.IP 'ÉCHEC' '' 'Red'
+        Note $r.Detail 'Yellow' $marge
     }
-    $premier = $false
-    $aRefaire = @()
-
-    foreach ($cible in $cibles) {
-        $ip = $cible.IP
-        if ($ip -notmatch '^\d{1,3}(\.\d{1,3}){3}$') { Write-Host "  $ip : ce n'est pas une adresse IP, ignorée." -ForegroundColor Yellow; continue }
-        Write-Host ("  {0,-16} relevé en cours..." -f $ip) -NoNewline
-        $r = Relever $ip $cible.MT
-        if ($r.Etat -like 'OK*') {
-            Write-Host (" {0}  {1}  ({2}, login {3})" -f $r.Etat, $r.Nom, $r.Marque, $r.Identifiant) -ForegroundColor Green
-            if ($r.Detail) { Write-Host ("                   " + $r.Detail) -ForegroundColor DarkYellow }
-            if ($r.Config -eq 'sauvegardée') { Write-Host '                   configuration sauvegardée' -ForegroundColor DarkGray }
-            elseif ($r.Config -and $r.Config -ne 'non demandée') { Write-Host ("                   configuration " + $r.Config) -ForegroundColor Yellow }
-        } else {
-            Write-Host (" ÉCHEC : " + $r.Detail) -ForegroundColor Red
-            if ($r.Detail -match 'identifiant|login') {
-                $c = Read-Host '  Ajouter un identifiant et réessayer ce switch ? (O/N)'
-                if ($c -match '^[oO]') {
-                    $n = Nouvel-Id
-                    if ($n) {
-                        [void]$Ids.Add($n); Sauver-Ids
-                        Write-Host ("  {0,-16} nouvel essai..." -f $ip) -NoNewline
-                        $r = Relever $ip $cible.MT
-                        if ($r.Etat -like 'OK*') { Write-Host (" {0}  {1}  ({2}, login {3})" -f $r.Etat, $r.Nom, $r.Marque, $r.Identifiant) -ForegroundColor Green }
-                        else { Write-Host (" ÉCHEC : " + $r.Detail) -ForegroundColor Red }
-                    }
-                }
-            }
-        }
-        if ($r.LldpCoupe) {
-            if ($LldpMode -eq 'N') { Write-Host '                   LLDP coupé sur ce switch : liens moins sûrs (relancez avec LLDP activé, ou activez-le à la main)' -ForegroundColor Yellow }
-            else {
-                Write-Host '                   LLDP coupé : activation...' -NoNewline
-                $a = Relever $r.IP $r.MT $true
-                if ($a.Etat -eq 'OK') { Write-Host $(if ($LldpMode -eq 'E') { ' activé et enregistré' } else { ' activé (non enregistré)' }) -ForegroundColor Green; $aRefaire += $cible }
-                else { Write-Host (' ' + $a.Detail) -ForegroundColor Yellow }
-                $r.Detail = ("LLDP coupé : " + $(if ($a.Etat -eq 'OK') { 'activé par le script' + $(if ($LldpMode -eq 'E') { ' et enregistré' } else { ' (non enregistré)' }) } else { $a.Detail }) + '. ' + $r.Detail).Trim()
-            }
-        }
-        $bilan += $r
-        $r | Select-Object @{n='Date';e={Get-Date -Format 'yyyy-MM-dd HH:mm'}}, @{n='Site';e={$NomSite}}, IP, Nom, Marque, Identifiant, Etat, Detail, Fichier, Config |
-            Export-Csv -Path $fBilan -Delimiter ';' -NoTypeInformation -Encoding UTF8 -Append
+    if ($refait) { $r.Detail = ('relevé refait après activation de LLDP. ' + $r.Detail).Trim() }
+    elseif ($r.LldpCoupe -and $LldpMode -eq 'N') { Note 'LLDP coupé : liens moins sûrs sur la carte.' 'Yellow' $marge }
+    elseif ($r.LldpCoupe) {
+        $a = Relever $r.IP $r.MT $true
+        $r.LldpActive = ($a.Etat -eq 'OK')
+        $t = if ($r.LldpActive) { $(if ($LldpMode -eq 'E') { 'activé par le script et enregistré' } else { 'activé par le script (non enregistré)' }) } else { $a.Detail }
+        Note "LLDP coupé : $t." $(if ($r.LldpActive) { 'Green' } else { 'Yellow' }) $marge
+        $r.Detail = "LLDP coupé : $t. $($r.Detail)".Trim()
     }
-
+    Noter $r
+    return $r
+}
+function Relever-Lot($cibles) {
+    $cibles = @($cibles); $n = $cibles.Count; $chrono = [Diagnostics.Stopwatch]::StartNew(); $refaire = @()
+    Titre 'Relevé en cours'
+    for ($k = 0; $k -lt $n; $k++) {
+        $reste = if ($k) { ' - encore environ ' + (Duree ($chrono.Elapsed.TotalSeconds / $k * ($n - $k))) } else { '' }
+        Fenetre "Relevé $($k + 1)/$n$reste"
+        $r = Relever-Un $cibles[$k] ($k + 1) $n
+        if ($r.LldpActive) { $refaire += $cibles[$k] }
+    }
     # LLDP vient d'être activé : les voisins s'annoncent toutes les 30 s. On attend, puis on relève à nouveau ces switchs.
-    if ($aRefaire.Count) {
+    if ($refaire.Count) {
+        Titre 'Second passage (LLDP activé)'
+        for ($s = $AttenteLldp; $s -gt 0; $s--) { Write-Host ("`r  Les voisins s'annoncent : reprise dans {0,2} s " -f $s) -NoNewline; Start-Sleep 1 }
         Write-Host ''
-        for ($s = 35; $s -gt 0; $s--) { Write-Host ("`r  LLDP activé sur $($aRefaire.Count) switch(s) : nouveau relevé dans $s s ") -NoNewline; Start-Sleep 1 }
+        for ($k = 0; $k -lt $refaire.Count; $k++) { [void](Relever-Un $refaire[$k] ($k + 1) $refaire.Count $true) }
+    }
+    Fenetre 'Relevé des switchs - Carto Réseau'
+    $ok = @($script:bilan | Where-Object { $_.Etat -like 'OK*' }).Count
+    Titre 'Bilan'
+    Info 'Relevés' "$ok sur $($script:bilan.Count)" $(if ($ok -eq $script:bilan.Count) { 'Green' } else { 'Yellow' })
+    Info 'Durée' (Duree $chrono.Elapsed.TotalSeconds)
+}
+
+$cibles = Choisir-Switchs
+while ($cibles) {
+    Relever-Lot $cibles
+    $cibles = $null
+    while (-not $cibles) {
+        $rates = @($bilan | Where-Object { $_.Etat -notlike 'OK*' })
+        if ($rates.Count) { Info 'À revoir' (@($rates | ForEach-Object IP) -join ', ') 'Yellow' }
         Write-Host ''
-        foreach ($cible in $aRefaire) {
-            Write-Host ("  {0,-16} nouveau relevé (LLDP actif)..." -f $cible.IP) -NoNewline
-            $r = Relever $cible.IP $cible.MT
-            if ($r.Etat -like 'OK*') { Write-Host (" {0}  {1}" -f $r.Etat, $r.Nom) -ForegroundColor Green } else { Write-Host (" ÉCHEC : " + $r.Detail) -ForegroundColor Red }
-            $r.Detail = ('relevé refait après activation de LLDP. ' + $r.Detail).Trim()
-            $bilan = @($bilan | Where-Object { $_.IP -ne $cible.IP }) + $r
-            $r | Select-Object @{n='Date';e={Get-Date -Format 'yyyy-MM-dd HH:mm'}}, @{n='Site';e={$NomSite}}, IP, Nom, Marque, Identifiant, Etat, Detail, Fichier, Config |
-                Export-Csv -Path $fBilan -Delimiter ';' -NoTypeInformation -Encoding UTF8 -Append
+        Choix 'Entrée' 'terminer'
+        if ($rates.Count) {
+            Choix 'R' "réessayer les $($rates.Count) en échec"
+            Choix 'I' 'ajouter un identifiant, puis réessayer les échecs'
         }
+        Choix 'IP' 'relever d''autres switchs'
+        $saisie = ([string](Read-Host '  Suite')).Trim()
+        if (-not $saisie) { break }
+        if ($rates.Count -and $saisie -match '^[rRiI]$') {
+            if ($saisie -match '^[iI]$') { $n = Nouvel-Id; if (-not $n) { continue }; [void]$Ids.Insert(0, $n); Sauver-Ids }
+            $connus = @(Lire-Liste)
+            $cibles = @($rates | ForEach-Object { $ip = $_.IP; [pscustomobject]@{ IP = $ip; MT = @($connus | Where-Object { $_.IP -eq $ip } | ForEach-Object MT)[0] } })
+        } else { $cibles = @(Lire-Saisie $saisie) }
     }
 }
 
 Titre 'Terminé'
-$ok = @($bilan | Where-Object { $_.Etat -like 'OK*' }).Count
-Write-Host "$ok switch(s) relevé(s) sur $($bilan.Count) - site $NomSite. Fichiers dans :"
-Write-Host "  $Logs" -ForegroundColor Cyan
-Write-Host "Configurations sauvegardées dans :"
-Write-Host "  $Configs" -ForegroundColor Cyan
-Write-Host "Importez les .txt dans Carto Réseau (bouton Importer)."
+Info 'Relevés' $Logs
+Info 'Configurations' $Configs
+Write-Host ''
+Note 'Ensuite, dans l''outil : Importer › Relevés des switchs, et choisissez le dossier du site.'
+Note 'Ces fichiers décrivent le réseau du site : gardez-les en local, ne les partagez pas.' 'Yellow'
 try { Start-Process explorer.exe -ArgumentList ('"' + $Logs + '"') } catch {}
-Read-Host 'Entrée pour fermer' | Out-Null
+[void](Read-Host '  Entrée pour fermer')

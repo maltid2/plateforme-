@@ -27,7 +27,7 @@ try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 
 $Racine = if ($env:CARTO_ICI) { $env:CARTO_ICI.TrimEnd('\', '/') } else { (Get-Location).Path }
 $Sites  = Join-Path $Racine 'Sites'
-$VersionRelais = '1.0'
+$VersionRelais = '1.1'
 
 # Réponses enregistrées pour les essais automatiques (une par ligne) ; sinon, on demande à l'écran.
 $script:Reponses = New-Object System.Collections.Queue
@@ -35,13 +35,46 @@ if ($env:RELAIS_REPONSES -and (Test-Path $env:RELAIS_REPONSES)) { Get-Content $e
 function Demander($question, [switch]$Secret) {
     if ($script:Reponses.Count) { return [string]$script:Reponses.Dequeue() }
     if ($Secret) {
-        $s = Read-Host $question -AsSecureString
+        $s = Read-Host "  $question" -AsSecureString
         $b = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($s)
         try { return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($b) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b) }
     }
-    return (Read-Host $question)
+    return [string](Read-Host "  $question")
 }
-function Titre($t) { Write-Host ''; Write-Host $t -ForegroundColor Cyan }
+# ---------------- affichage commun : début (le même bloc dans les 4 scripts, un essai le vérifie) ----------------
+function Titre($t) { Write-Host ''; Write-Host "  $t " -ForegroundColor White -NoNewline; Write-Host ('─' * [Math]::Max(4, 71 - $t.Length)) -ForegroundColor DarkGray }
+function Etape($n, $total, $t) {
+    Write-Host ''; Write-Host "  Étape $n$(if ($total) { "/$total" }) " -ForegroundColor Green -NoNewline
+    Write-Host " $t " -ForegroundColor White -NoNewline; Write-Host ('─' * [Math]::Max(4, 60 - $t.Length)) -ForegroundColor DarkGray
+}
+function Fenetre($t) { try { $Host.UI.RawUI.WindowTitle = $t } catch {} }
+function Banniere($nom, $version, $role) {
+    Fenetre "$nom - Carto Réseau"
+    Write-Host ''; Write-Host ('  ' + '═' * 74) -ForegroundColor DarkCyan
+    Write-Host '   INEO' -ForegroundColor Green -NoNewline; Write-Host '  Carto Réseau' -ForegroundColor Gray
+    Write-Host "   $nom" -ForegroundColor White -NoNewline; Write-Host "  version $version" -ForegroundColor DarkGray
+    Note $role 'Gray' 3
+    Write-Host ('  ' + '═' * 74) -ForegroundColor DarkCyan
+}
+function Choix($touche, $texte) { Write-Host ("  {0,8}" -f $touche) -ForegroundColor Green -NoNewline; Write-Host "   $texte" }
+# Texte coupé proprement à la largeur d'une fenêtre de 80 colonnes, avec une marge à gauche.
+function Note($texte, $couleur = 'Gray', $marge = 2) {
+    $ligne = ''
+    foreach ($mot in @("$texte" -replace ' ([:;!?»›])', "$([char]0xA0)`$1" -replace '« ', "«$([char]0xA0)" -split ' ')) {
+        if ($ligne -and ($marge + $ligne.Length + 1 + $mot.Length) -gt 76) { Write-Host ((' ' * $marge) + $ligne) -ForegroundColor $couleur; $ligne = $mot }
+        else { $ligne = if ($ligne) { "$ligne $mot" } else { $mot } }
+    }
+    if ($ligne) { Write-Host ((' ' * $marge) + $ligne) -ForegroundColor $couleur }
+}
+function Info($nom, $valeur, $couleur = 'White') { Write-Host ("  {0,-25}" -f $nom) -ForegroundColor DarkGray -NoNewline; Write-Host $valeur -ForegroundColor $couleur }
+function Duree($s) { if ($s -lt 60) { "$([int]$s) s" } elseif ($s -lt 3600) { "{0} min {1:00} s" -f [Math]::Floor($s / 60), [Math]::Floor($s % 60) } else { "{0} h {1:00} min" -f [Math]::Floor($s / 3600), [Math]::Floor(($s % 3600) / 60) } }
+# Une ligne par machine, réécrite sur place quand elle a répondu.
+function Ligne($rang, $total, $qui, $etat, $suite, $couleur, [switch]$EnCours) {
+    Write-Host ("`r  {0,7}  {1,-16} " -f "$rang/$total", $qui) -ForegroundColor Gray -NoNewline
+    Write-Host ("{0,-9}" -f $etat) -ForegroundColor $couleur -NoNewline
+    Write-Host ("{0,-41}" -f $suite) -NoNewline:$EnCours
+}
+# ---------------- affichage commun : fin ----------------
 
 # ---------------------------------------------------------------------------
 # SNMP (v2c et v3 USM : SHA ou SHA-256, AES-128), écrit ici sans module à
@@ -324,22 +357,22 @@ Invoke-Expression $CodeSnmp
 # ---------------------------------------------------------------------------
 # 1. Le site et ses switchs
 # ---------------------------------------------------------------------------
-Write-Host "Relais temps réel $VersionRelais — lecture seule des switchs, affichage sur ce PC uniquement." -ForegroundColor Green
-Titre 'Site'
+Banniere 'Relais temps réel' $VersionRelais 'Mesure le trafic des switchs en SNMP et l''affiche sur ce PC uniquement. Lecture seule.'
+Etape 1 4 'Site'
 $site = ''; $ips = @()
 $liste = @(); if (Test-Path $Sites) { $liste = @(Get-ChildItem $Sites -Directory | Sort-Object Name) }
 if ($liste.Count) {
-    for ($i = 0; $i -lt $liste.Count; $i++) { Write-Host ("  {0}. {1}" -f ($i + 1), $liste[$i].Name) }
+    for ($i = 0; $i -lt $liste.Count; $i++) { Write-Host ("  {0,4}. {1}" -f ($i + 1), $liste[$i].Name) }
     $c = (Demander 'Numéro du site').Trim()
     if ($c -match '^\d+$' -and [int]$c -ge 1 -and [int]$c -le $liste.Count) { $site = $liste[[int]$c - 1].Name }
 }
 if ($site) {
     $f = Join-Path (Join-Path $Sites $site) 'switchs.txt'
     if (Test-Path $f) { $ips = @(Get-Content $f -Encoding UTF8 | ForEach-Object { $_.Trim() } | Where-Object { $_ -match '^\d{1,3}(\.\d{1,3}){3}(:\d+)?$' }) }
-    Write-Host "  $($ips.Count) switch(s) dans switchs.txt du site « $site »."
+    Info 'Switchs du site' $ips.Count
 } else { $site = (Demander 'Nom du site (pour la carte)').Trim() }
 if (-not $ips.Count) {
-    Write-Host '  IP des switchs, séparées par des espaces ou des virgules :'
+    Note 'IP des switchs, séparées par des espaces ou des virgules :'
     $ips = @((Demander 'IP') -split '[\s,;]+' | Where-Object { $_ -match '^\d{1,3}(\.\d{1,3}){3}(:\d+)?$' })
 }
 if (-not $ips.Count) { throw 'aucune IP de switch.' }
@@ -347,8 +380,9 @@ if (-not $ips.Count) { throw 'aucune IP de switch.' }
 # ---------------------------------------------------------------------------
 # 2. Les identifiants SNMP (gardés en mémoire seulement)
 # ---------------------------------------------------------------------------
-Titre 'SNMP (lecture seule)'
-Write-Host '  3 : SNMPv3, chiffré (conseillé)    2 : SNMPv2c, community en clair sur le réseau'
+Etape 2 4 'SNMP (lecture seule)'
+Choix '3' 'SNMPv3, chiffré (conseillé, Entrée = 3)'
+Choix '2' 'SNMPv2c : la community circule en clair sur le réseau'
 $version = (Demander 'Version [3]').Trim(); if ($version -ne '2') { $version = '3' }
 $modele = @{ Version = [int]$version }
 if ($version -eq '3') {
@@ -359,7 +393,7 @@ if ($version -eq '3') {
     $modele.MdpChiffr = Demander 'Mot de passe de chiffrement AES-128 (Entrée : sans chiffrement)' -Secret
     if ($modele.MdpAuth.Length -lt 8) { throw "mot de passe d'authentification trop court (8 caractères au moins pour SNMPv3)." }
 } else {
-    Write-Host '  Attention : en SNMPv2c, la community circule en clair. À réserver à un réseau isolé.' -ForegroundColor Yellow
+    Note 'Attention : en SNMPv2c, la community circule en clair. À réserver à un réseau isolé.' 'Yellow'
     $modele.Community = Demander 'Community (lecture seule)' -Secret
 }
 $intervalle = 10; $r = (Demander 'Relevé toutes les N secondes [10]').Trim(); if ($r -match '^\d+$' -and [int]$r -ge 5) { $intervalle = [int]$r }
@@ -368,13 +402,15 @@ $port = 8787; $r = (Demander 'Port local de la page [8787]').Trim(); if ($r -mat
 # ---------------------------------------------------------------------------
 # 3. Premier essai de chaque switch
 # ---------------------------------------------------------------------------
-Titre 'Essai des switchs'
+Etape 3 4 'Essai des switchs'
+$rang = 0
 foreach ($ip in $ips) {
+    $rang++
     $s = @{}; foreach ($k in $modele.Keys) { $s[$k] = $modele[$k] }; $s.Ip = $ip
     try {
         $nom = Valeur ((Snmp-Requete $s 0xA0 0 0 @($O.sysName)).Varbinds[0])
-        Write-Host ("  OK      {0,-16} {1}" -f $ip, $nom) -ForegroundColor Green
-    } catch { Write-Host ("  ÉCHEC   {0,-16} {1}" -f $ip, $_.Exception.Message) -ForegroundColor Red }
+        Ligne $rang $ips.Count $ip 'OK' $nom 'Green'
+    } catch { Ligne $rang $ips.Count $ip 'ÉCHEC' '' 'Red'; Note $_.Exception.Message 'Yellow' 28 }
 }
 
 # ---------------------------------------------------------------------------
@@ -451,8 +487,10 @@ function Repondre($client, [int]$code, [string]$type, [byte[]]$corps) {
 $ecoute = New-Object System.Net.Sockets.TcpListener ([Net.IPAddress]::Loopback), $port
 $ecoute.Start()
 $adresse = "http://localhost:$port/"
-Titre "Ouvrez $adresse dans le navigateur de CE PC (Edge, Chrome ou Firefox)."
-Write-Host '  La page n''est pas joignable depuis le réseau. Fermez cette fenêtre pour tout arrêter.'
+Etape 4 4 'En marche'
+Info 'Page à ouvrir sur ce PC' $adresse 'Green'
+Note 'Elle n''est pas joignable depuis le réseau. Fermez cette fenêtre pour tout arrêter.'
+Write-Host ''
 if (-not $env:RELAIS_REPONSES) { try { Start-Process $adresse } catch {} }
 $hotes = @("localhost:$port", "127.0.0.1:$port")
 $dernier = -1

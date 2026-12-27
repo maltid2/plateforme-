@@ -1,11 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFile, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lireInventaire } from "../src/systeme.ts";
+import { relevesVersTexte } from "../src/releve.ts";
 
 // Les scripts Windows, lancés pour de vrai sur un Windows simulé. Il faut PowerShell 7 (pwsh), sinon ces essais sont sautés.
 const ici = (p: string) => fileURLToPath(new URL(p, import.meta.url));
@@ -30,6 +31,12 @@ function atelier(t: { after: (f: () => void) => void }) {
 
 test("Scripts : fins de ligne Windows, sans quoi le .bat ne démarre pas", () => {
   for (const f of scripts) assert.ok(!/[^\r]\n/.test(readFileSync(f, "utf8")), f);
+});
+
+test("Scripts : le même affichage partout", () => {
+  const bloc = (f: string) => /# -+ affichage commun : début[\s\S]*?# -+ affichage commun : fin/.exec(readFileSync(f, "utf8"))?.[0];
+  assert.ok(bloc(scripts[0]!));
+  for (const f of scripts) assert.equal(bloc(f), bloc(scripts[0]!), f);
 });
 
 test("Scripts : syntaxe PowerShell", { skip }, () => {
@@ -66,4 +73,38 @@ test("Inventaire : plusieurs postes écrivent en même temps dans le même parta
   await Promise.all(noms.map((n) => a.lancer("poste", "1|1|", n)));
   assert.deepEqual(a.tableau("Inventaire materiel - Essai.csv").map((l) => l[0]), noms);
   assert.deepEqual([...new Set(a.tableau("Composants - Essai.csv").map((l) => l[0]))], noms);
+});
+
+test("Relevé des switchs : LLDP activé là où il est coupé, échecs repris, mots de passe jamais écrits", { skip }, async (t) => {
+  const racine = mkdtempSync(join(tmpdir(), "carto-")), site = join(racine, "Sites", "Essai"), etat = join(racine, "etat");
+  mkdirSync(site, { recursive: true }); mkdirSync(etat);
+  t.after(() => rmSync(racine, { recursive: true, force: true }));
+  symlinkSync(ici("scripts/plink-simule.mjs"), join(racine, "plink.exe"));
+  writeFileSync(join(site, "switchs.txt"), "# switchs\n10.10.0.2 cœur\n10.10.0.12\n10.10.0.14\n10.10.0.2\n10.10.0.50\n");
+  const lancer = (reponses: string) => new Promise<string>((ok, ko) => {
+    execFile(pwsh, ["-NoProfile", "-File", ici("scripts/switchs-simules.ps1"), "-Script", join(DOSSIER, "Relever les switchs.bat"), "-Reponses", reponses],
+      { env: { ...process.env, CARTO_ICI: racine, TEMP: racine, ETAT_SWITCHS: etat }, timeout: 90000 }, (e, sortie, erreur) => (e || erreur ? ko(new Error(`${erreur}\n${sortie}`)) : ok(sortie)));
+  });
+  const commandes = (ip: string) => readFileSync(join(etat, "commandes.log"), "utf8").split("\n").filter((l) => l.startsWith(ip + " ")).map((l) => l.slice(ip.length + 1));
+
+  // Lecture seule : LLDP reste coupé, et rien n'est tapé en mode configuration.
+  const s1 = await lancer("1|admin|mot-faux|||N|10.10.0.2|||");
+  assert.match(s1, /1\/1 +10\.10\.0\.2 +ÉCHEC/); assert.ok(!existsSync(join(etat, "commandes.log")));
+  // Un bon identifiant ajouté depuis le bilan : l'échec est repris.
+  const s2 = await lancer("||N|10.10.0.2||I|admin|secret|||");
+  assert.match(s2, /10\.10\.0\.2 +OK +SW-COEUR-2/); assert.match(s2, /LLDP coupé/);
+  assert.ok(!commandes("10.10.0.2").some((c) => /^conf|^lldp (run|enable)|^write/.test(c)), "lecture seule");
+
+  const s3 = await lancer("||||||");
+  assert.match(s3, /Switchs +4\b/, "une IP en double n'est relevée qu'une fois");
+  assert.match(s3, /Second passage/); assert.match(s3, /Relevés +2 sur 4/); assert.match(s3, /À revoir +10\.10\.0\.14, 10\.10\.0\.50/);
+  assert.ok(commandes("10.10.0.2").includes("lldp run")); assert.ok(!commandes("10.10.0.2").includes("write memory"), "activé sans enregistrer");
+
+  // L'outil relit ce que le script écrit.
+  const logs = join(site, "Log Switch"), lus = readdirSync(logs).filter((f) => /\)\.txt$/.test(f));
+  assert.deepEqual(lus.sort(), ["SW-COEUR-2 (10.10.0.2).txt", "SW-PARKING (10.10.0.12).txt"]);
+  const { texte } = relevesVersTexte(lus.map((nom) => ({ nom, texte: readFileSync(join(logs, nom), "utf8") })));
+  assert.match(texte, /SW-COEUR-2/); assert.match(texte, /SW-PARKING/);
+  const ecrits = [logs, join(site, "Config Switch")].flatMap((d) => readdirSync(d).map((f) => readFileSync(join(d, f), "utf8"))).join("");
+  assert.ok(!/mot-faux|secret/.test(ecrits), "aucun mot de passe dans les fichiers du site");
 });

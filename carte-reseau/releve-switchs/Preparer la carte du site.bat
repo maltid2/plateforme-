@@ -34,7 +34,7 @@ try { [Net.WebRequest]::DefaultWebProxy.Credentials = [Net.CredentialCache]::Def
 
 $Racine = if ($env:CARTO_ICI) { $env:CARTO_ICI.TrimEnd('\', '/') } else { (Get-Location).Path }
 $Sites  = Join-Path $Racine 'Sites'
-$Version = '1.2'
+$Version = '1.3'
 # Île-de-France (marge comprise) : latitudes et longitudes acceptées.
 $IDF = @{ lat0 = 48.10; lat1 = 49.25; lon0 = 1.42; lon1 = 3.57 }
 # Toute la région : zooms 8 à 14 (toutes les rues et les bâtiments), ou jusqu'à 15 (plus net de près).
@@ -53,8 +53,41 @@ $Couches = [ordered]@{
 # Réponses enregistrées pour les essais automatiques (une par ligne) ; sinon, on demande à l'écran.
 $script:Reponses = New-Object System.Collections.Queue
 if ($env:CARTE_REPONSES -and (Test-Path $env:CARTE_REPONSES)) { Get-Content $env:CARTE_REPONSES -Encoding UTF8 | ForEach-Object { $script:Reponses.Enqueue($_) } }
-function Demander($question) { if ($script:Reponses.Count) { return [string]$script:Reponses.Dequeue() }; return (Read-Host $question) }
-function Titre($t) { Write-Host ''; Write-Host $t -ForegroundColor Cyan }
+function Demander($question) { if ($script:Reponses.Count) { return [string]$script:Reponses.Dequeue() }; return [string](Read-Host "  $question") }
+# ---------------- affichage commun : début (le même bloc dans les 4 scripts, un essai le vérifie) ----------------
+function Titre($t) { Write-Host ''; Write-Host "  $t " -ForegroundColor White -NoNewline; Write-Host ('─' * [Math]::Max(4, 71 - $t.Length)) -ForegroundColor DarkGray }
+function Etape($n, $total, $t) {
+    Write-Host ''; Write-Host "  Étape $n$(if ($total) { "/$total" }) " -ForegroundColor Green -NoNewline
+    Write-Host " $t " -ForegroundColor White -NoNewline; Write-Host ('─' * [Math]::Max(4, 60 - $t.Length)) -ForegroundColor DarkGray
+}
+function Fenetre($t) { try { $Host.UI.RawUI.WindowTitle = $t } catch {} }
+function Banniere($nom, $version, $role) {
+    Fenetre "$nom - Carto Réseau"
+    Write-Host ''; Write-Host ('  ' + '═' * 74) -ForegroundColor DarkCyan
+    Write-Host '   INEO' -ForegroundColor Green -NoNewline; Write-Host '  Carto Réseau' -ForegroundColor Gray
+    Write-Host "   $nom" -ForegroundColor White -NoNewline; Write-Host "  version $version" -ForegroundColor DarkGray
+    Note $role 'Gray' 3
+    Write-Host ('  ' + '═' * 74) -ForegroundColor DarkCyan
+}
+function Choix($touche, $texte) { Write-Host ("  {0,8}" -f $touche) -ForegroundColor Green -NoNewline; Write-Host "   $texte" }
+# Texte coupé proprement à la largeur d'une fenêtre de 80 colonnes, avec une marge à gauche.
+function Note($texte, $couleur = 'Gray', $marge = 2) {
+    $ligne = ''
+    foreach ($mot in @("$texte" -replace ' ([:;!?»›])', "$([char]0xA0)`$1" -replace '« ', "«$([char]0xA0)" -split ' ')) {
+        if ($ligne -and ($marge + $ligne.Length + 1 + $mot.Length) -gt 76) { Write-Host ((' ' * $marge) + $ligne) -ForegroundColor $couleur; $ligne = $mot }
+        else { $ligne = if ($ligne) { "$ligne $mot" } else { $mot } }
+    }
+    if ($ligne) { Write-Host ((' ' * $marge) + $ligne) -ForegroundColor $couleur }
+}
+function Info($nom, $valeur, $couleur = 'White') { Write-Host ("  {0,-25}" -f $nom) -ForegroundColor DarkGray -NoNewline; Write-Host $valeur -ForegroundColor $couleur }
+function Duree($s) { if ($s -lt 60) { "$([int]$s) s" } elseif ($s -lt 3600) { "{0} min {1:00} s" -f [Math]::Floor($s / 60), [Math]::Floor($s % 60) } else { "{0} h {1:00} min" -f [Math]::Floor($s / 3600), [Math]::Floor(($s % 3600) / 60) } }
+# Une ligne par machine, réécrite sur place quand elle a répondu.
+function Ligne($rang, $total, $qui, $etat, $suite, $couleur, [switch]$EnCours) {
+    Write-Host ("`r  {0,7}  {1,-16} " -f "$rang/$total", $qui) -ForegroundColor Gray -NoNewline
+    Write-Host ("{0,-9}" -f $etat) -ForegroundColor $couleur -NoNewline
+    Write-Host ("{0,-41}" -f $suite) -NoNewline:$EnCours
+}
+# ---------------- affichage commun : fin ----------------
 $Inv = [Globalization.CultureInfo]::InvariantCulture
 
 # « 48.8566, 2.3522 », « 48,8566, 2,3522 », « 48,8566 ; 2,3522 » → @(lat, lon), ou $null.
@@ -151,10 +184,12 @@ function Telecharger($liste, $couches, $dossierCarte) {
                     $faites++
                 }
                 $fait = $faites + $deja + $vides + $erreurs
-                if ($fait - $dernier -ge 500) {
+                if ($fait - $dernier -ge 40) {
                     $dernier = $fait
                     $reste = ((Get-Date) - $debut).TotalSeconds / [Math]::Max(1, $faites) * ($n - $fait)
-                    Write-Host ("  {0} / {1} (encore environ {2} min)" -f $fait, $n, [Math]::Ceiling($reste / 60))
+                    $part = [Math]::Min(30, [Math]::Floor(30 * $fait / $n)); $suite = "$([Math]::Floor(100 * $fait / $n)) % - encore environ $(Duree $reste)"
+                    Fenetre "Carte $suite"
+                    Write-Host ("`r  " + ('█' * $part) + ('░' * (30 - $part)) + ("  {0,-40}" -f $suite)) -ForegroundColor Green -NoNewline
                 }
             }
             $aFaire = $encore
@@ -164,10 +199,14 @@ function Telecharger($liste, $couches, $dossierCarte) {
         $resume[$k] = [ordered]@{ nom = $c.nom; ext = $c.ext; zooms = $zooms }
     }
     $http.Dispose()
-    $duree = [Math]::Ceiling(((Get-Date) - $debut).TotalMinutes)
-    Write-Host ''
-    Write-Host ("Terminé en {0} min : {1} tuile(s) téléchargée(s), {2} déjà là, {3} sans carte, {4} refusée(s)." -f $duree, $faites, $deja, $vides, $erreurs) -ForegroundColor Green
-    if ($echecs) { Write-Host ("  {0} tuile(s) non obtenue(s) (réseau) : relancez le script, il ne reprendra que celles-là." -f $echecs) -ForegroundColor Yellow }
+    Fenetre 'Fond de carte - Carto Réseau'
+    Write-Host ("`r" + (' ' * 76))
+    Titre 'Bilan'
+    Info 'Durée' (Duree ((Get-Date) - $debut).TotalSeconds)
+    Info 'Images téléchargées' $faites 'Green'
+    if ($deja) { Info 'Déjà là' $deja }
+    if ($vides + $erreurs) { Info 'Sans image utilisable' ($vides + $erreurs) }
+    if ($echecs) { Info 'Non obtenues (réseau)' $echecs 'Yellow'; Note 'Relancez le script : il ne reprendra que celles-là.' 'Yellow' }
     return $resume
 }
 
@@ -176,24 +215,25 @@ function Ecrire-Manifeste($dossierCarte, $manifeste) {
 }
 
 # ---------------------------------------------------------------------------
-Write-Host "Préparer la carte du site $Version — fond IGN (Plan + photo aérienne), Île-de-France." -ForegroundColor Green
-Write-Host '  À lancer sur un PC qui a Internet. Ensuite, la carte s''affiche sans connexion.'
+Banniere 'Fond de carte' $Version 'Télécharge le Plan IGN d''Île-de-France. À lancer sur un PC qui a Internet : ensuite, la carte s''affiche sans connexion.'
 
-Titre 'Que préparer ?'
-Write-Host '  1. Toute l''Île-de-France : rues, routes, bâtiments, cours d''eau — une seule fois, pour tous les sites (environ 0,5 Go ; 8 tuiles à la fois, temps restant affiché)'
-Write-Host '  2. Toute l''Île-de-France, plus net de près (environ 1,3 Go)'
-Write-Host '  3. Un site : le détail autour de lui, avec la photo aérienne (quelques minutes)'
-$mode = (Demander 'Votre choix (Entrée = 1)').Trim()
+Etape 1 3 'Que préparer ?'
+Choix '1' 'toute l''Île-de-France, une seule fois pour tous les sites (0,5 Go)'
+Choix '2' 'toute l''Île-de-France, plus nette de près (1,3 Go)'
+Choix '3' 'un site : plus de détail et la photo aérienne (quelques minutes)'
+$mode = (Demander 'Choix (Entrée = 1)').Trim()
 if ($mode -eq '' -or $mode -eq '1' -or $mode -eq '2') {
     $zooms = if ($mode -eq '2') { $ZoomsRegionDetail } else { $ZoomsRegion }
     $liste = New-Object System.Collections.Generic.List[object]
     foreach ($z in $zooms) { foreach ($t in (Tuiles-Region $z)) { $liste.Add($t) } }
     $plan = [ordered]@{ plan = $Couches['plan'] }
-    Write-Host ("  {0} tuiles du Plan IGN, zooms {1} à {2}. Le téléchargement peut être interrompu puis relancé : il reprend où il s'était arrêté." -f $liste.Count, $zooms[0], $zooms[-1])
-    Write-Host '  L''IGN voit seulement qu''on télécharge l''Île-de-France, rien du réseau ni des caméras.' -ForegroundColor Yellow
+    Etape 2 3 'Avant de lancer'
+    Info 'À télécharger' "$($liste.Count) images du Plan IGN (zooms $($zooms[0]) à $($zooms[-1]))"
+    Info 'Si ça coupe' 'relancez : le script reprend où il s''était arrêté'
+    Info 'Vu par l''IGN' 'la région demandée, rien du réseau ni des caméras'
     $ok = (Demander 'Télécharger ? (O/n)').Trim()
-    if ($ok -match '^[nN]') { Write-Host '  Abandon.'; return }
-    Titre 'Téléchargement'
+    if ($ok -match '^[nN]') { Note 'Abandon.'; return }
+    Etape 3 3 'Téléchargement'
     $dossierCarte = Join-Path (Join-Path $Racine 'Carte Ile-de-France') 'Carte'
     $resume = Telecharger $liste $plan $dossierCarte
     Ecrire-Manifeste $dossierCarte ([ordered]@{
@@ -202,9 +242,9 @@ if ($mode -eq '' -or $mode -eq '1' -or $mode -eq '2') {
         date = (Get-Date).ToString('yyyy-MM-dd'); couches = $resume
         source = 'IGN Géoplateforme : Plan IGN — Licence Ouverte Etalab 2.0'
     })
-    Write-Host "  Dossier : $dossierCarte"
-    Write-Host '  Copiez le dossier « Carte Ile-de-France » sur le poste de l''outil, puis Importer › Fond de carte et choisissez ce dossier.'
-    Write-Host '  La carte de toute la région s''affiche ensuite sans connexion, pour tous les sites.'
+    Info 'Dossier' $dossierCarte 'Green'
+    Write-Host ''
+    Note 'Ensuite : copiez le dossier « Carte Ile-de-France » sur le poste de l''outil, puis Importer › Fond de carte. La carte s''affiche alors sans connexion, pour tous les sites.'
     return
 }
 
@@ -212,9 +252,8 @@ Titre 'Site'
 $site = ''
 $liste = @(); if (Test-Path $Sites) { $liste = @(Get-ChildItem $Sites -Directory | Sort-Object Name) }
 if ($liste.Count) {
-    for ($i = 0; $i -lt $liste.Count; $i++) { Write-Host ("  {0}. {1}" -f ($i + 1), $liste[$i].Name) }
-    Write-Host '  (ou tapez le nom d''un nouveau site)'
-    $c = (Demander 'Numéro ou nom du site').Trim()
+    for ($i = 0; $i -lt $liste.Count; $i++) { Write-Host ("  {0,4}. {1}" -f ($i + 1), $liste[$i].Name) }
+    $c = (Demander 'Numéro, ou nom d''un nouveau site').Trim()
     if ($c -match '^\d+$' -and [int]$c -ge 1 -and [int]$c -le $liste.Count) { $site = $liste[[int]$c - 1].Name } else { $site = $c }
 } else { $site = (Demander 'Nom du site').Trim() }
 $site = ($site -replace '[\\/:*?"<>|]', '-').Trim()
@@ -229,12 +268,12 @@ if ($pts.Count) {
     $la0 = ($lats | Measure-Object -Minimum -Maximum); $lo0 = ($lons | Measure-Object -Minimum -Maximum)
     $c = @((($la0.Minimum + $la0.Maximum) / 2), (($lo0.Minimum + $lo0.Maximum) / 2))
     $etendue = [Math]::Max(($la0.Maximum - $la0.Minimum) * 111320, ($lo0.Maximum - $lo0.Minimum) * 111320 * [Math]::Cos($c[0] * [Math]::PI / 180)) / 2
-    Write-Host ("  {0} caméra(s) trouvée(s) dans le fichier de positions du site : centre {1}, {2}." -f $pts.Count, $c[0].ToString('0.00000', $Inv), $c[1].ToString('0.00000', $Inv))
+    Note ("{0} caméra(s) trouvée(s) dans le fichier de positions du site : centre {1}, {2}." -f $pts.Count, $c[0].ToString('0.00000', $Inv), $c[1].ToString('0.00000', $Inv))
     $r = (Demander 'Entrée pour garder ce centre, ou collez d''autres coordonnées').Trim()
     if (-not $r) { $centre = $c; $rayon = [Math]::Ceiling(($etendue + 300) / 100) * 100 }
     else { $centre = Lire-Paire $r }
 } else {
-    Write-Host '  Coordonnées du centre du site (Google Maps : clic droit sur le site › cliquez sur les coordonnées pour les copier).'
+    Note 'Coordonnées du centre du site (Google Maps : clic droit sur le site › cliquez sur les coordonnées pour les copier).'
     $centre = Lire-Paire (Demander 'Latitude, longitude (ex. 48.8566, 2.3522)')
 }
 if (-not $centre) { throw 'coordonnées illisibles : il faut « latitude, longitude », par exemple 48.8566, 2.3522.' }
@@ -249,12 +288,14 @@ $liste = New-Object System.Collections.Generic.List[object]
 foreach ($z in $ZoomsLarges) { foreach ($t in (Tuiles $centre[0] $centre[1] ([Math]::Max($rayon, $RayonLarge)) $z)) { $liste.Add($t) } }
 foreach ($z in $ZoomsDetail) { foreach ($t in (Tuiles $centre[0] $centre[1] $rayon $z)) { $liste.Add($t) } }
 $n = $liste.Count * $Couches.Count
-Write-Host ("  Zone : {0} m autour de {1}, {2} — {3} tuiles (environ {4} Mo)." -f $rayon, $centre[0].ToString('0.00000', $Inv), $centre[1].ToString('0.00000', $Inv), $n, [Math]::Ceiling($n * 0.035))
-Write-Host '  L''IGN verra la zone demandée (les numéros des tuiles), rien d''autre.' -ForegroundColor Yellow
+Etape 2 3 'Avant de lancer'
+Info 'Zone' ("{0} m autour de {1}, {2}" -f $rayon, $centre[0].ToString('0.00000', $Inv), $centre[1].ToString('0.00000', $Inv))
+Info 'À télécharger' "$n images (environ $([Math]::Ceiling($n * 0.035)) Mo)"
+Info 'Vu par l''IGN' 'la zone demandée, rien du réseau ni des caméras' 'Yellow'
 $ok = (Demander 'Télécharger ? (O/n)').Trim()
-if ($ok -match '^[nN]') { Write-Host '  Abandon.'; return }
+if ($ok -match '^[nN]') { Note 'Abandon.'; return }
 
-Titre 'Téléchargement'
+Etape 3 3 'Téléchargement'
 $dossierCarte = Join-Path $dossierSite 'Carte'
 $resume = Telecharger $liste $Couches $dossierCarte
 Ecrire-Manifeste $dossierCarte ([ordered]@{
@@ -263,5 +304,6 @@ Ecrire-Manifeste $dossierCarte ([ordered]@{
     date = (Get-Date).ToString('yyyy-MM-dd'); couches = $resume
     source = 'IGN Géoplateforme : Plan IGN, BD ORTHO — Licence Ouverte Etalab 2.0'
 })
-Write-Host "  Dossier : $dossierCarte"
-Write-Host '  Copiez le dossier du site sur le poste de l''outil, puis Importer › Relevés des switchs (ou Importer › Fond de carte du site).'
+Info 'Dossier' $dossierCarte 'Green'
+Write-Host ''
+Note 'Ensuite : copiez le dossier du site sur le poste de l''outil, puis Importer › Relevés des switchs (ou Importer › Fond de carte).'

@@ -1,6 +1,6 @@
 # Cours MINERVE — plan de montée en compétence
 
-Synthèses : [22-25 octobre](2026-10-25-synthese-de-la-semaine.md) · [26 octobre - 1er novembre](2026-11-01-synthese-de-la-semaine.md) · [2-8 novembre](2026-11-08-synthese-de-la-semaine.md) · [9-15 novembre](2026-11-15-synthese-de-la-semaine.md) · [16-22 novembre](2026-11-22-synthese-de-la-semaine.md) · [23-29 novembre](2026-11-29-synthese-de-la-semaine.md) · [30 nov.-6 déc.](2026-12-06-synthese-de-la-semaine.md) · [7-13 décembre](2026-12-13-synthese-de-la-semaine.md) · [14-20 décembre](2026-12-20-synthese-de-la-semaine.md).
+Synthèses : [22-25 octobre](2026-10-25-synthese-de-la-semaine.md) · [26 octobre - 1er novembre](2026-11-01-synthese-de-la-semaine.md) · [2-8 novembre](2026-11-08-synthese-de-la-semaine.md) · [9-15 novembre](2026-11-15-synthese-de-la-semaine.md) · [16-22 novembre](2026-11-22-synthese-de-la-semaine.md) · [23-29 novembre](2026-11-29-synthese-de-la-semaine.md) · [30 nov.-6 déc.](2026-12-06-synthese-de-la-semaine.md) · [7-13 décembre](2026-12-13-synthese-de-la-semaine.md) · [14-20 décembre](2026-12-20-synthese-de-la-semaine.md) · [21-27 décembre](2026-12-27-synthese-de-la-semaine.md).
 
 Analyse de l'examen FEDE (janvier 2025) : [`anglais-examen-fede-cu-b4-analyse.md`](anglais-examen-fede-cu-b4-analyse.md).
 
@@ -146,6 +146,7 @@ Statuts : `vu` · `à revoir` · `acquis`. Mis à jour à chaque fiche.
 | Sécurité infra : Veeam VSPC KB4893, quatre failles dans un avis, patch d'août et KEV de décembre | 4 | 2026-12-24 | vu (fiche rédigée, en attente de lecture) |
 | Projet : quand la version n'est pas lisible (engines, lockfile, issue #51 Node.js) | 1/5 | 2026-12-25 | vu (fiche rédigée, en attente de lecture) |
 | Poste de travail : lire les journaux Windows (`Get-WinEvent`, `wevtutil`, filtres, journaux circulaires) | 2/6 | 2026-12-26 | vu (fiche rédigée, en attente de lecture) |
+| Synthèse de la semaine 21-27 décembre + bloc d'anglais (15 termes, texte à trous journal lent) | 1/2/3/4/5/6 | 2026-12-27 | vu (fiche rédigée, en attente de lecture) ; aucune copie reçue |
 
 ## Calibrage
 

@@ -100,6 +100,13 @@ test("Relevé des switchs : LLDP activé là où il est coupé, échecs repris, 
   assert.match(s3, /Second passage/); assert.match(s3, /Relevés +2 sur 4/); assert.match(s3, /À revoir +10\.10\.0\.14, 10\.10\.0\.50/);
   assert.ok(commandes("10.10.0.2").includes("lldp run")); assert.ok(!commandes("10.10.0.2").includes("write memory"), "activé sans enregistrer");
 
+  // Un autre appareil répond à l'adresse du switch : rien ne lui est envoyé tant qu'on ne l'a pas accepté.
+  const envois = () => readFileSync(join(etat, "mots-de-passe.log"), "utf8").split("\n").length;
+  writeFileSync(join(etat, "cle-changee"), ""); const avant = envois();
+  const s4 = await lancer("||N|10.10.0.12||||");
+  assert.match(s4, /ÉCHEC/); assert.match(s4, /clé SSH du switch a changé/); assert.equal(envois(), avant);
+  assert.match(await lancer("||N|10.10.0.12||C||"), /10\.10\.0\.12 +OK +SW-PARKING/);
+
   // L'outil relit ce que le script écrit.
   const logs = join(site, "Log Switch"), lus = readdirSync(logs).filter((f) => /\)\.txt$/.test(f));
   assert.deepEqual(lus.sort(), ["SW-COEUR-2 (10.10.0.2).txt", "SW-PARKING (10.10.0.12).txt"]);

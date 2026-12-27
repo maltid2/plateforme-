@@ -169,6 +169,10 @@ Le relevé automatique de **Cartographie Réseau** est intégré à l'outil.
      pour chaque switch (`identifiant-par-switch.csv`, sans mot de passe).
      Ils sont enregistrés **chiffrés** dans `identifiants.xml` (DPAPI) :
      seul votre compte Windows sur ce PC peut les relire.
+   - **Clé SSH des switchs** : au premier relevé, l'empreinte de chaque switch est
+     retenue (`cles-switchs.csv`, dans le dossier du site). Si elle change, le
+     script s'arrête pour ce switch **avant d'envoyer le mot de passe** ; *C* au
+     bilan accepte la nouvelle clé (switch remplacé). En Telnet, il n'y a pas de clé.
    - **LLDP** : au lancement, le script demande quoi faire si LLDP est coupé
      sur un switch (message « LLDP is not enabled » ou « LLDP Enabled : No »
      dans le relevé). *Entrée* : il l'active **sans l'enregistrer** (le switch
@@ -694,7 +698,8 @@ historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
 - **v3.6** — les 4 scripts ont la même présentation : étapes, récapitulatif avant de lancer,
-  avancement, bilan ; le relevé des switchs reprend les échecs sans tout refaire. Documentation technique.
+  avancement, bilan ; le relevé des switchs reprend les échecs sans tout refaire et retient la clé
+  SSH de chaque switch ; barre des commandes sur une seule ligne. Documentation technique.
 - **v3.5** — bouton « Suivi » : tableau de bord des sites, changements entre deux relevés,
   où brancher une caméra (port, PoE, IP), matériel à remplacer
 - **v3.4** — nettoyage du code, essais automatiques des scripts Windows, fins de ligne du
@@ -830,6 +835,7 @@ npm run fichier    # reconstruit topologie-reseau-v<version>.html et son emprein
 | `src/ui/avertissement.ts` | rappel de confidentialité à l'ouverture |
 | `src/trafic.ts` | temps réel : rapproche les ports relevés par SNMP des câbles de la carte, débit et charge |
 | `src/ui/tempsReel.ts` | temps réel : page servie par le relais, relevés périodiques, voyant |
+| `doc/` | la documentation technique : `texte.cjs` (le texte), `documentation.cjs` (la mise en page Word), `images/` (captures, données fictives). `npm install --no-save docx`, puis `node doc/documentation.cjs "Documentation technique.docx"` ; dans Word, clic droit sur le sommaire › Mettre à jour les champs |
 | `releve-switchs/` | `Relever les switchs.bat` et `commandes.txt` (le script qui interroge les switchs), `Relais temps reel.bat` (SNMP et petit serveur local pour le temps réel) |
 | `test/scripts.test.ts`, `test/scripts/` | essais des .bat : fins de ligne, syntaxe, affichage commun, « Inventaire du PC.bat » lancé sur un Windows simulé et « Relever les switchs.bat » sur des switchs simulés |
 | « affichage commun » dans chaque .bat | titres, étapes, choix, lignes d'avancement : le même bloc recopié dans les 4 scripts (chacun doit marcher seul) ; un essai vérifie qu'il est identique |

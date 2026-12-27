@@ -94,7 +94,10 @@ kbd { border: 1px solid var(--trait); }
   .topos select { width: 170px; }
 }
 /* Petit écran : les vues gardent leur nom, sans icône */
-@media (max-width: 1240px) { .commandes .onglets .ic { display: none; } }
+/* Une seule ligne sur tous les écrans courants : on retire d'abord ce qui est répété ailleurs. */
+@media (max-width: 1660px) { .commandes .onglets .ic, #l-cams span { display: none; } }
+@media (max-width: 1420px) { .commandes > button:not(.icone-seule, #b-saisie) .ic, .commandes > .menu > summary .ic:first-child { display: none; } }
+@media (max-width: 1200px) { .commandes { column-gap: 5px; } .commandes button, .commandes summary, .commandes select { font-size: 12.5px; } .commandes > button, .commandes > .menu > summary, .commandes .onglets button { padding-inline: 8px; } }
 #b-saisie[aria-expanded="true"] { background: rgba(var(--acc-rgb), 0.16); border-color: rgba(var(--acc-rgb), 0.45); }
 #b-saisie[aria-expanded="true"] .ic, #a-precos .ic { color: var(--acc); }
 summary.primaire { background: var(--acc); border-color: var(--acc); color: var(--acc-texte); }

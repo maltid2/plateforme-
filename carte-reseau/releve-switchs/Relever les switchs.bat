@@ -562,6 +562,15 @@ function Retenir($ip, $id) {
     try { $Memoire.GetEnumerator() | Sort-Object Name | ForEach-Object { $v = $_.Value; [pscustomobject]@{ IP = $_.Name; Id = $v; Login = (@($Ids | Where-Object { $_.Id -eq $v }) | Select-Object -First 1).Cred.UserName } } |
           Export-Csv -Path $fMem -Delimiter ';' -NoTypeInformation -Encoding UTF8 } catch {}
 }
+# Clé SSH de chaque switch, retenue au premier relevé : si elle change, un autre appareil répond peut-être à sa place.
+$fCles = Join-Path $Dossier 'cles-switchs.csv'
+$Cles = @{}
+if (Test-Path $fCles) { try { Import-Csv -Path $fCles -Delimiter ';' -Encoding UTF8 | ForEach-Object { $Cles[$_.IP] = $_.Cle } } catch {} }
+function Sauver-Cles {
+    try { $Cles.GetEnumerator() | Sort-Object Name | ForEach-Object { [pscustomobject]@{ IP = $_.Name; Cle = $_.Value } } |
+          Export-Csv -Path $fCles -Delimiter ';' -NoTypeInformation -Encoding UTF8 } catch {}
+}
+$CleChangee = 'la clé SSH du switch a changé : aucun mot de passe envoyé. Normal si le switch a été remplacé ou remis à zéro ; sinon, un autre appareil répond à son adresse'
 function Ordre-Ids($ip) {
     $id = $Memoire[$ip]
     $a = @($Ids | Where-Object { $_.Id -eq $id }); $b = @($Ids | Where-Object { $_.Id -ne $id })
@@ -874,8 +883,8 @@ function Relever($ip, $mt, $activer = $false) {
         $cle  = 'host key|hostkey|not cached|Cannot confirm'
         $reseau = 'Network error|timed out|refused|Unable to open connection|Host does not exist|No route'
 
-        # Clé du switch inconnue : on reprend son empreinte dans le message de plink
-        # et on la donne directement (-hostkey), sans aucune question à l'écran.
+        # Clé du switch absente de PuTTY : son empreinte est dans le message de plink, qui n'a encore rien envoyé.
+        # Premier relevé : on la retient. Ensuite, elle doit être la même. Rend $false si elle a changé.
         function Accepter-Cle($txt) {
             $fp = ''
             $m = [regex]::Match($txt, 'SHA256:[A-Za-z0-9+/=]{20,}')
@@ -883,8 +892,11 @@ function Relever($ip, $mt, $activer = $false) {
                 $m = [regex]::Match($txt, '(?i)\b[0-9a-f]{2}(?::[0-9a-f]{2}){15}\b')
                 if ($m.Success) { $fp = $m.Value }
             }
-            if ($fp) { Journal "  clé du switch acceptée : $fp"; $script:hostkey = " -hostkey $fp" }
-            else { Journal '  empreinte de la clé introuvable dans le message de plink' }
+            if (-not $fp) { Journal '  empreinte de la clé introuvable dans le message de plink'; return $true }
+            if ($(if ($Cles[$ip]) { $Cles[$ip] -ne $fp } else { $txt -match 'does not match|SECURITY BREACH' })) { Journal "  clé du switch changée : $fp"; return $false }
+            if (-not $Cles[$ip]) { $Cles[$ip] = $fp; Sauver-Cles; Journal "  clé du switch retenue : $fp" }
+            $script:hostkey = " -hostkey $fp"
+            return $true
         }
 
         # MikroTik : il s'annonce « ROSSSH » dès le début de la connexion.
@@ -910,7 +922,7 @@ function Relever($ip, $mt, $activer = $false) {
             while ($k -lt $liste.Count) {
                 $c0 = $sec.Cmds[0]
                 $premier = Lancer-Plink ((& $base $k) + " -batch $ip $(Q $c0)") $vide 60 $null
-                if ($premier.Err -match $cle -and -not $cleVue) { $cleVue = $true; Accepter-Cle $premier.Err; $premier = Lancer-Plink ((& $base $k) + " -batch $ip $(Q $c0)") $vide 60 $null }
+                if ($premier.Err -match $cle -and -not $cleVue) { $cleVue = $true; if (-not (Accepter-Cle $premier.Err)) { return (Resultat $ip 'ÉCHEC' $CleChangee) }; $premier = Lancer-Plink ((& $base $k) + " -batch $ip $(Q $c0)") $vide 60 $null }
                 if ($premier.Octets.Length -eq 0 -and $premier.Err -match $AuthRefusee) { Journal ("  identifiant « " + $liste[$k].User + " » refusé"); $k++; continue }
                 break
             }
@@ -936,7 +948,7 @@ function Relever($ip, $mt, $activer = $false) {
             while ($k -lt $liste.Count) {
                 $r = Dialoguer ((& $base $k) + $(if ($script:viaTelnet) { " -batch $ip" } else { " -batch -t $ip" })) $liste $k $Delai $(if ($activer) { $ActiverLldp } else { $null })
                 if (-not $script:viaTelnet -and $r.Octets.Length -eq 0 -and $r.Err -match $sshFerme) { Journal '  SSH coupé par le switch : essai en Telnet'; $script:viaTelnet = $true; continue }
-                if ($r.Octets.Length -eq 0 -and $r.Err -match $cle -and -not $cleVue) { $cleVue = $true; Accepter-Cle $r.Err; continue }
+                if ($r.Octets.Length -eq 0 -and $r.Err -match $cle -and -not $cleVue) { $cleVue = $true; if (-not (Accepter-Cle $r.Err)) { return (Resultat $ip 'ÉCHEC' $CleChangee) }; continue }
                 if ($r.Octets.Length -eq 0 -and $r.Err -match $AuthRefusee) { Journal ("  identifiant « " + $liste[$k].User + " » refusé"); $k++; continue }
                 if ($r.Probleme -eq 'login') { $k = $r.Suivant; continue }
                 if ($r.Probleme -eq 'bloque' -and $r.Suivant -lt $liste.Count) { Attendre-Blocage $ip; $k = $r.Suivant; continue }
@@ -1164,9 +1176,12 @@ while ($cibles) {
             Choix 'R' "réessayer les $($rates.Count) en échec"
             Choix 'I' 'ajouter un identifiant, puis réessayer les échecs'
         }
+        $changees = @($rates | Where-Object { $_.Detail -eq $CleChangee })
+        if ($changees.Count) { Choix 'C' "accepter la nouvelle clé de $(@($changees | ForEach-Object IP) -join ', ') (switch remplacé)" }
         Choix 'IP' 'relever d''autres switchs'
         $saisie = ([string](Read-Host '  Suite')).Trim()
         if (-not $saisie) { break }
+        if ($changees.Count -and $saisie -match '^[cC]$') { foreach ($c in $changees) { $Cles.Remove($c.IP) }; Sauver-Cles; $rates = $changees; $saisie = 'R' }
         if ($rates.Count -and $saisie -match '^[rRiI]$') {
             if ($saisie -match '^[iI]$') { $n = Nouvel-Id; if (-not $n) { continue }; [void]$Ids.Insert(0, $n); Sauver-Ids }
             $connus = @(Lire-Liste)

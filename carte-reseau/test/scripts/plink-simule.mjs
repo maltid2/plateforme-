@@ -14,6 +14,11 @@ const finir = (texte, code = 1) => { process.stderr.write(texte + "\n"); process
 
 if (!fichier) finir("FATAL ERROR: Network error: Connection timed out");
 if (args.includes("-v")) finir("Connected to " + ip + "\nRemote version: SSH-2.0-OpenSSH_7.4");
+// Comme le vrai : une clé inconnue arrête la connexion avant l'envoi du mot de passe. Fichier « cle-changee » : le switch a été remplacé.
+const cle = "SHA256:" + (existsSync(join(etat, "cle-changee")) ? "nouvelle" : "ancienne").padEnd(43, "0");
+if (!args.includes("-hostkey")) finir(`The host key is not cached for this server:\n  ${ip} (port 22)\nThe server's ssh-ed25519 key fingerprint is:\n  ssh-ed25519 255 ${cle}\nConnection abandoned.`);
+if (apres("-hostkey") !== cle) finir("FATAL ERROR: Host key did not appear in manually configured list");
+appendFileSync(join(etat, "mots-de-passe.log"), `${ip} ${apres("-pw")}\n`);
 if (ip === "10.10.0.14" || apres("-l") !== "admin" || apres("-pw") !== "secret") finir("Access denied\nFATAL ERROR: No supported authentication methods available");
 
 const nom = fichier.replace(/ \(.*/, ""), reponses = new Map(), memoire = join(etat, ip);

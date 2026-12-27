@@ -15,7 +15,7 @@ const morceaux = (t, o = {}) => t.replace(/« /g, "«\u00A0").replace(/ ([»:;?!
 const P = (t, o = {}) => new X.Paragraph({ children: morceaux(t, o.run), spacing: { after: 120, line: 276 }, ...o });
 /** Un chapitre ouvre une page, sauf `suite` : à la suite du précédent. */
 const titre = (niveau) => (t, suite) => { titres.push({ t, niveau }); const id = "t" + titres.length;
-  return new X.Paragraph({ heading: X.HeadingLevel["HEADING_" + niveau], pageBreakBefore: niveau === 1 && !suite, spacing: suite ? { before: 480, after: 200 } : undefined, children: [new X.Bookmark({ id, children: [new X.TextRun(t)] })] }); };
+  return new X.Paragraph({ heading: X.HeadingLevel["HEADING_" + niveau], pageBreakBefore: niveau === 1 && !suite, spacing: suite ? { before: 480, after: 200 } : undefined, children: [new X.BookmarkStart(id, titres.length), new X.TextRun(t), new X.BookmarkEnd(titres.length)] }); };
 const H1 = titre(1), H2 = titre(2), H3 = (t) => new X.Paragraph({ heading: X.HeadingLevel.HEADING_3, children: [new X.TextRun(t)] });
 const L = (...l) => l.map((t) => new X.Paragraph({ numbering: { reference: "puces", level: 0 }, children: morceaux(t), spacing: { after: 70, line: 264 } }));
 let liste = 0;

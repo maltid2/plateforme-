@@ -1088,6 +1088,11 @@ svg.machine { flex: none; display: block; }
 .c-pannes li { display: grid; grid-template-columns: minmax(130px, 200px) 74px 1fr; gap: 12px; align-items: center; padding: 6px 12px; }
 .c-pannes li + li { border-top: 1px solid var(--trait); }
 .c-pannes li span { color: var(--sourd); }
+.c-controles li { grid-template-columns: minmax(200px, 340px) 40px 1fr; }
+.c-constat { display: block; margin-top: 2px; }
+.k-critique { color: var(--attention); font-weight: 700; }
+.k-importante { color: var(--attention); }
+.k-a-verifier { color: var(--sourd); }
 .c-pannes li button, .c-lien { height: auto; min-height: 0; padding: 2px 0; border: 0; background: none; color: var(--acc-lien); font: inherit; font-weight: 600; text-align: left; justify-content: flex-start; cursor: pointer; }
 .c-pannes li button:hover, .c-lien:hover { background: none; text-decoration: underline; }
 .c-filtres { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }

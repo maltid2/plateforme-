@@ -16,6 +16,8 @@
  * relèvent du dépannage plutôt que de la sécurité.
  */
 import { lireMasque, type Equipement, type Genre, type Inventaire } from "./saisie.ts";
+import { listerCameras } from "./cameras.ts";
+import { regrouperConstats } from "./controles.ts";
 import { comparerGenetec, nomLogiciel, type Comparaison, type Genetec, type Rapprochement } from "./genetec.ts";
 import {
   accesVlan, controlerLien, controlerPort, desactiverPorts, emplacement, igmpSnooping, macDuPort, marqueDe, NOM_MARQUE, relancerPoe,
@@ -497,6 +499,10 @@ export function analyserSecurite(inv: Inventaire, genetec?: Genetec | null): Bil
     pannes.push({ cible: "", critique: false, titre: `${pl(cg.nonEnregistrees.length, "caméra branchée", "caméras branchées")} mais absente${cg.nonEnregistrees.length > 1 ? "s" : ""} de ${vms} : pas d'enregistrement`,
       detail: `${cg.nonEnregistrees.slice(0, 10).map((e) => { const b = brancheSur(e); return `${e.nom}${b ? ` (${b.sw} port ${b.port ?? "?"})` : ""}`; }).join(", ")}${cg.nonEnregistrees.length > 10 ? "…" : ""}. Les ajouter dans Config Tool, ou les débrancher si elles ne sont pas du site.`, commandes: [] });
   }
+  // En ligne, mais à contrôler : enregistrement, licence, disque, réglages.
+  regrouperConstats(listerCameras(inv, genetec)).forEach((k) => pannes.push({ cible: "", critique: k.gravite === "critique",
+    titre: `${k.titre} : ${pl(k.cameras.length, "caméra")}`,
+    detail: `${k.cameras.slice(0, 10).map((c) => `${c.camera.nom}${c.detail ? ` (${c.detail})` : ""}`).join(", ")}${k.cameras.length > 10 ? "…" : ""}. ${k.conseil}`, commandes: [] }));
   pannes.sort((a, b) => Number(b.critique) - Number(a.critique));
 
   /* ======================= à corriger en premier ======================= */

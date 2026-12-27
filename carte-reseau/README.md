@@ -26,7 +26,7 @@ switch, sans pare-feu ni onduleur.
 
 ## Installer : un seul fichier, rien d'autre
 
-**`topologie-reseau-v2.8.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
+**`topologie-reseau-v2.9.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
 l'ouvre en double-cliquant (Edge, Chrome ou Firefox). Pas d'installation, pas
 de compte, pas de serveur.
 
@@ -36,10 +36,10 @@ de compte, pas de serveur.
   sécurité (`connect-src 'none'`, aucune ressource externe) ; le navigateur
   bloque toute tentative d'envoi. Vérifié : zéro requête réseau en usage.
 - **Les données restent sur le poste**, dans le navigateur qui ouvre le fichier.
-- **Intégrité** : `topologie-reseau-v2.8.html.sha256` donne l'empreinte du fichier
+- **Intégrité** : `topologie-reseau-v2.9.html.sha256` donne l'empreinte du fichier
   livré. Avant de le déployer, vérifiez-la :
   ```powershell
-  Get-FileHash .\topologie-reseau-v2.8.html -Algorithm SHA256
+  Get-FileHash .\topologie-reseau-v2.9.html -Algorithm SHA256
   ```
 - **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
   une courte fenêtre rappelle que le fichier est réservé à la cellule
@@ -372,8 +372,11 @@ module officiel MilestonePSTools :
 
 ```powershell
 Connect-Vms
-Get-VmsCameraReport | Export-Csv cameras.csv -NoTypeInformation -Encoding UTF8
+Get-VmsCameraReport -IncludeRetentionInfo -IncludeRecordingStats | Export-Csv cameras.csv -NoTypeInformation -Encoding UTF8
 ```
+
+Les deux options ajoutent la durée réellement gardée et le taux
+d'enregistrement sur 7 jours (export plus long ; sans elles, le reste marche).
 
 L'outil y prend l'état, la MAC, le modèle, le firmware, le serveur
 d'enregistrement (l'archiveur), les flux direct et enregistré, et la position
@@ -464,6 +467,12 @@ exporte ce qui est affiché.
 - **Où regarder d'abord** : les caméras hors ligne sont regroupées par switch.
   Toutes celles d'un switch : c'est sans doute le switch ou son lien montant.
   Toutes celles d'un archiveur, sur plusieurs switchs : c'est l'archiveur.
+- **À contrôler** (`src/controles.ts`) : les caméras en ligne qui n'enregistrent
+  pas, sans licence, avec une erreur de disque, qui gardent moins de jours que
+  prévu, envoient nettement moins d'images que réglé, ou n'ont pas la
+  résolution des autres du même modèle. Du plus grave au moins grave, avec quoi
+  vérifier ; repris dans les préconisations. L'enregistrement vient du rapport
+  Milestone ; une colonne absente ne déclenche rien.
 - **Partie figée (export Genetec ou Milestone, sans SNMP)** : l'état vaut à la date du
   fichier exporté, toujours écrite à côté. Ni vert ni rouge : une caméra hors
   ligne porte un rond creux ambre sur le plan. Passé 24 h, l'outil conseille
@@ -609,12 +618,14 @@ l'accent (*Apparence › Accent* : « INEO » par défaut).
 ## Versions
 
 Une seule source : `version` dans `package.json`. Elle s'affiche dans l'outil
-(« Topologie réseau v2.8 ») et donne son nom au fichier livré :
+(« Topologie réseau v2.9 ») et donne son nom au fichier livré :
 `npm run fichier` produit `topologie-reseau-v<majeur.mineur>.html` et son
 empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
+- **v2.9** — caméras en ligne mais à contrôler : enregistrement, licence, disque,
+  durée gardée, cadence, résolution
 - **v2.8** — export Milestone (rapport des caméras) en plus de Genetec ; chaque
   flux détaillé sur la fiche ; alerte si un fichier contient des mots de passe ;
   débits plus comptés deux fois quand on réimporte un export sous un autre nom
@@ -725,6 +736,7 @@ npm run fichier    # reconstruit topologie-reseau-v<version>.html et son emprein
 | `src/entreprise.ts`, `src/ui/entreprise.ts`, `src/logoIneo.ts` | logo et nom de l'entreprise (logo INEO par défaut, `src/assets/logo-ineo.png`) sur l'outil et les documents |
 | `src/version.ts`, `scripts/fichier.mjs` | la version (package.json) dans l'interface et dans le nom du fichier livré |
 | `src/genetec.ts`, `src/genetecLecture.ts` | export vidéo : lecture (Genetec), comparaison avec le réseau, flux et débits |
+| `src/controles.ts` | caméras en ligne mais à contrôler : règles, gravité, conseils |
 | `src/milestone.ts` | lecture d'un export Milestone, alerte sur les mots de passe |
 | `src/positions.ts` | positions GPS : lecture de l'Excel / CSV, rapprochement avec la carte (switch, port, état Genetec), modèle |
 | `src/vueGps.ts`, `src/ui/gps.ts` | la Carte GPS (tous les sites) et son branchement dans l'outil |

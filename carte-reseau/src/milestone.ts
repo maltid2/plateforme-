@@ -2,7 +2,7 @@
  * Lecture d'un export Milestone XProtect (.csv), fait avec le module officiel
  * MilestonePSTools :
  *   - `Get-VmsCameraReport` : état, MAC, modèle, firmware, serveur
- *     d'enregistrement et flux (direct, enregistré) de chaque caméra ;
+ *     d'enregistrement, flux et bon déroulement de l'enregistrement ;
  *   - `Export-VmsHardware` : nom, adresse et serveur seulement.
  * Le résultat a la même forme qu'un export Genetec : tout le reste de l'outil
  * (rapprochement, vue Caméras, débits) s'en sert de la même façon.
@@ -10,7 +10,7 @@
  * Ces exports peuvent contenir les identifiants des caméras : les colonnes
  * Username et Password ne sont jamais lues.
  */
-import { etatDe, type FluxGenetec, type UniteGenetec } from "./genetec.ts";
+import { etatDe, type FluxGenetec, type SuiviVideo, type UniteGenetec } from "./genetec.ts";
 
 const plier = (s: string) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 const IPV4 = /\b\d{1,3}(?:\.\d{1,3}){3}\b/;
@@ -61,7 +61,20 @@ function fluxDe(l: Ligne, sorte: "live" | "recorded", nom: string, source: strin
     kbps: debit > 0 ? Math.round(debit * KBPS_PAR_UNITE) : 0,
     resolution: l(`current${sorte}resolution`, `configured${sorte}resolution`),
     fps: l(`current${sorte}fps`, `configured${sorte}fps`),
+    fpsRegle: l(`configured${sorte}fps`),
     codec: l(`current${sorte}codec`, `configured${sorte}codec`),
+  };
+}
+
+const booleen = (v: string) => (vrai(v) ? true : faux(v) ? false : undefined);
+const decimal = (v: string) => (/^\d+([.,]\d+)?$/.test(v) ? Number(v.replace(",", ".")) : undefined);
+
+function suiviDe(l: Ligne): SuiviVideo {
+  return {
+    voie: l("name"), horsLigne: etatDe(etat(l)) === "hors ligne",
+    active: booleen(l("recordingenabled")), enCours: booleen(l("isrecording")), taux: decimal(l("percentrecordedoneweek")),
+    joursPrevus: decimal(l("expectedretentiondays")), joursReels: decimal(l("actualretentiondays")), stockage: l("recordingstoragename"),
+    sansLicence: vrai(l("errornotlicensed")), erreurEcriture: vrai(l("errorwritinggop")), debordement: vrai(l("isinoverflow")), reparation: vrai(l("isindbrepair")),
   };
 }
 
@@ -86,6 +99,7 @@ export function lireMilestone(rows: string[][], source: string): { unites: Unite
       nom: voies.map((v) => v("name")).join(" / "), ip: l("address").match(IPV4)?.[0] ?? "", mac: l("mac", "macaddress"),
       fabricant: "", modele: l("model"), firmware: l("firmware", "firmwareversion"), archiveur: l("recordername", "recordingserver"),
       etat: hors.length && voies.length > 1 ? `Hors ligne (${hors.length} voie${hors.length > 1 ? "s" : ""} sur ${voies.length})` : hors[0] ?? etats[0], source,
+      suivi: voies.filter((v) => !faux(v("enabled"))).map(suiviDe),
     };
   });
   return { unites, flux };

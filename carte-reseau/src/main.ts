@@ -23,6 +23,7 @@ import { dateEtat, LIBELLE_ETAT, libelleFlux, listerCameras, portsEnDirect, type
 import { $, dateDuJour, fermerMenu, nomFichier, pl, surFichiers, telecharger } from "./ui/outils.ts";
 import { creerPreconisations } from "./ui/preconisations.ts";
 import { creerCarteGps, tableauxDe } from "./ui/gps.ts";
+import { libelleConstat } from "./controles.ts";
 import { nomLogiciel } from "./genetec.ts";
 import { estTableauPositions } from "./positions.ts";
 import { avertirConfidentialite } from "./ui/avertissement.ts";
@@ -409,6 +410,7 @@ function suiviDe(nom: string): [string, string][] {
     ...(allume === undefined ? [] : [["Port en direct", allume ? "allumé" : "coupé"] as [string, string]]),
     ...(l && l.etat !== "inconnu" ? [[`État ${nomLogiciel(active().genetec)}`, `${LIBELLE_ETAT[l.etat]} ${dateEtat(l.date)}`] as [string, string]] : []),
     ...(l?.archiveur ? [["Archiveur", l.archiveur] as [string, string]] : []),
+    ...(l?.constats ?? []).map((c) => ["À contrôler", libelleConstat(c)] as [string, string]),
     ...(l?.flux ?? []).map((f, i, t) => [t.length > 1 ? `Flux ${i + 1}` : "Flux", libelleFlux(f)] as [string, string]),
   ];
 }

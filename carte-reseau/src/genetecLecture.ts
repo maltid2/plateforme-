@@ -24,13 +24,13 @@ export function lireGenetec(tableaux: string[][][], source: string, avant?: Gene
   const nouveaux: FluxGenetec[] = [];
   let unites = 0, milestone = false;
   // Même caméra déjà connue par un autre fichier : la plus récente l'emporte, les champs vides sont complétés
-  // (sauf l'état : repris d'un ancien export, il porterait une date fausse).
+  // (sauf l'état et le suivi de l'enregistrement : repris d'un ancien export, ils porteraient une date fausse).
   const ajouter = (n: UniteGenetec) => {
     unites++;
     const i = g.unites.findIndex((x) => (macSimple(n.mac) && macSimple(x.mac) === macSimple(n.mac)) || (!macSimple(n.mac) && n.ip && x.ip === n.ip));
     if (i < 0) { g.unites.push(n); return; }
     const o = g.unites[i];
-    (Object.keys(n) as (keyof UniteGenetec)[]).forEach((k) => { if (k !== "etat" && !n[k] && o[k]) n[k] = o[k]; });
+    for (const k of ["nom", "ip", "mac", "fabricant", "modele", "firmware", "archiveur"] as const) n[k] ||= o[k];
     g.unites[i] = n;
   };
   for (const rows of tableaux) {

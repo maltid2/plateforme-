@@ -13,8 +13,18 @@
  */
 import type { Equipement, Inventaire } from "./saisie.ts";
 
-export type UniteGenetec = { nom: string; ip: string; mac: string; fabricant: string; modele: string; firmware: string; archiveur: string; etat: string; source: string };
-export type FluxGenetec = { camera: string; ip?: string; flux: string; kbps: number; resolution: string; fps: string; codec?: string; source: string };
+export type UniteGenetec = { nom: string; ip: string; mac: string; fabricant: string; modele: string; firmware: string; archiveur: string; etat: string; source: string; suivi?: SuiviVideo[] };
+/** L'enregistrement d'une voie au moment de l'export (Milestone) ; absent = colonne non fournie. */
+export type SuiviVideo = {
+  voie: string; horsLigne: boolean;
+  /** L'enregistrement est-il activé, et en cours ? */
+  active?: boolean; enCours?: boolean;
+  /** Part du temps enregistrée sur 7 jours, en %. */
+  taux?: number;
+  joursPrevus?: number; joursReels?: number; stockage?: string;
+  sansLicence?: boolean; erreurEcriture?: boolean; debordement?: boolean; reparation?: boolean;
+};
+export type FluxGenetec = { camera: string; ip?: string; flux: string; kbps: number; resolution: string; fps: string; fpsRegle?: string; codec?: string; source: string };
 export type Genetec = {
   sources: { nom: string; date: string; type: "inventaire" | "configuration"; lignes: number; logiciel?: "Milestone" }[];
   unites: UniteGenetec[];

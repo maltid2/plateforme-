@@ -9,7 +9,8 @@
  *
  * Que des calculs ici ; l'affichage est dans ui/cameras.ts.
  */
-import { branchement, comparerGenetec, type EtatGenetec, type FluxGenetec, type Genetec } from "./genetec.ts";
+import { branchement, comparerGenetec, type EtatGenetec, type FluxGenetec, type Genetec, type SuiviVideo } from "./genetec.ts";
+import { controler, libelleConstat, type Constat } from "./controles.ts";
 import { mbps } from "./flux.ts";
 import type { Inventaire } from "./saisie.ts";
 import { cleLien, type BilanTrafic } from "./trafic.ts";
@@ -28,6 +29,8 @@ export type LigneCamera = {
   /** Débit total, et chaque flux (direct, enregistrement…). */
   kbps?: number;
   flux: FluxGenetec[];
+  /** Ce qu'il faut contrôler (enregistrement, cadence, résolution), du plus grave au moins grave. */
+  constats: Constat[];
 };
 /** Des caméras hors ligne qui ont sans doute la même cause. */
 export type Panne = { ou: string; type: "switch" | "archiveur"; hors: LigneCamera[]; total: number };
@@ -41,7 +44,7 @@ export function listerCameras(inv: Inventaire, g?: Genetec | null, site: string 
   const dates = new Map((g?.sources ?? []).map((s) => [s.nom, s.date]));
   const parEq = new Map(inv.equipements.map((e) => [e.nom, e]));
   const kv = (nom: string, k: string) => parEq.get(nom)?.kv.find(([c]) => c.toLowerCase() === k)?.[1] ?? "";
-  const lignes = new Map<string, LigneCamera>();
+  const lignes = new Map<string, LigneCamera>(), suivi = new Map<LigneCamera, SuiviVideo[]>();
   for (const r of cg.rapproches) {
     const e = r.eq, u = r.unite;
     if (e && (e.genre !== "camera" || (site && e.site !== site))) continue;   // archiveur, encodeur… ou autre site
@@ -51,7 +54,9 @@ export function listerCameras(inv: Inventaire, g?: Genetec | null, site: string 
       lieu: e?.point ?? "", switch: r.switch ?? "", port: r.port ?? "", etat: r.etat, date: r.etat === "inconnu" ? "" : dates.get(u.source) ?? "",
       flux: e ? cg.fluxParCamera.get(e.nom) ?? [] : r.flux,
       kbps: (e ? cg.debitParCamera.get(e.nom) : r.flux.reduce((s, f) => s + f.kbps, 0)) || undefined,
+      constats: [],
     };
+    suivi.set(l, u.suivi ?? []);
     // Une caméra à plusieurs unités Genetec : une seule ligne, celle qui signale un problème.
     const deja = lignes.get(cle(l));
     if (!deja || (l.etat === "hors ligne" && deja.etat !== "hors ligne")) lignes.set(cle(l), l);
@@ -60,9 +65,11 @@ export function listerCameras(inv: Inventaire, g?: Genetec | null, site: string 
     if (e.genre !== "camera" || lignes.has(e.nom) || (site && e.site !== site)) continue;
     const b = branche(e);
     lignes.set(e.nom, { nom: e.nom, carte: e.nom, genetec: false, ip: e.ip?.split("/")[0] ?? "", mac: kv(e.nom, "mac"), modele: e.infos[0] ?? "", firmware: "", archiveur: "",
-      lieu: e.point ?? "", switch: b.switch ?? "", port: b.port ?? "", etat: "inconnu", date: "", kbps: cg.debitParCamera.get(e.nom), flux: cg.fluxParCamera.get(e.nom) ?? [] });
+      lieu: e.point ?? "", switch: b.switch ?? "", port: b.port ?? "", etat: "inconnu", date: "", kbps: cg.debitParCamera.get(e.nom), flux: cg.fluxParCamera.get(e.nom) ?? [], constats: [] });
   }
-  return [...lignes.values()].sort((a, b) => tri(a.nom, b.nom));
+  const liste = [...lignes.values()].sort((a, b) => tri(a.nom, b.nom));
+  controler(liste, (l) => suivi.get(l) ?? []);
+  return liste;
 }
 
 /**
@@ -123,8 +130,8 @@ export function camerasCsv(lignes: LigneCamera[]): string {
     const s = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;   // jamais une formule à l'ouverture dans Excel
     return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const entete = ["Nom", "IP", "MAC", "Modèle", "Firmware", "Lieu", "Switch", "Port", "Archiveur", "Débit (Mb/s)", "Flux", "État à l'export", "Date de l'état", "Vue sur le réseau", "Dans l'export vidéo"];
+  const entete = ["Nom", "IP", "MAC", "Modèle", "Firmware", "Lieu", "Switch", "Port", "Archiveur", "Débit (Mb/s)", "Flux", "État à l'export", "Date de l'état", "À contrôler", "Vue sur le réseau", "Dans l'export vidéo"];
   const corps = lignes.map((l) => [l.nom, l.ip, l.mac, l.modele, l.firmware, l.lieu, l.switch, l.port, l.archiveur, l.kbps ? (l.kbps / 1000).toFixed(1).replace(".", ",") : "", l.flux.map(libelleFlux).join(" + "),
-    l.etat === "inconnu" ? "" : LIBELLE_ETAT[l.etat], l.date ? dateEtat(l.date).slice(3) : "", l.carte ? "oui" : "non", l.genetec ? "oui" : "non"]);
+    l.etat === "inconnu" ? "" : LIBELLE_ETAT[l.etat], l.date ? dateEtat(l.date).slice(3) : "", l.constats.map(libelleConstat).join(" + "), l.carte ? "oui" : "non", l.genetec ? "oui" : "non"]);
   return `\uFEFF${[entete, ...corps].map((r) => r.map(c).join(";")).join("\r\n")}\r\n`;
 }

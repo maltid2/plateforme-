@@ -1,12 +1,14 @@
 /**
  * La vue « Caméras » : un tableau à filtrer et à trier, avec en tête les
- * caméras hors ligne regroupées par switch (où aller voir d'abord).
+ * caméras hors ligne regroupées par switch (où aller voir d'abord), puis
+ * celles qui marchent mais sont à contrôler (enregistrement, réglages).
  *
  * Deux parties bien séparées : l'état du logiciel vidéo (Genetec, Milestone), figé à la date de l'export
  * (écrit, sans vert ni rouge), et le port en direct, en vert ou rouge,
  * qui n'existe que si le relais SNMP tourne.
  */
 import { camerasCsv, conseilPanne, dateEtat, LIBELLE_ETAT, libelleFlux, listerCameras, regrouperPannes, type LigneCamera } from "../cameras.ts";
+import { libelleConstat, regrouperConstats as groupes, REGLES, type TypeControle } from "../controles.ts";
 import { mbps } from "../flux.ts";
 import { nomLogiciel } from "../genetec.ts";
 import type { Topologie } from "../projets.ts";
@@ -45,7 +47,10 @@ const FILTRES: Record<string, [string, (l: LigneCamera) => boolean]> = {
   perdues: ["Hors ligne et pas vues sur le réseau", (l) => l.etat === "hors ligne" && !l.carte],
   reseau: ["Pas vues sur le réseau", (l) => !l.carte],
   genetec: ["Pas dans l'export vidéo", (l) => !l.genetec],
+  controler: ["À contrôler", (l) => l.constats.length > 0],
 };
+/** Un filtre de la liste, ou un contrôle précis (« k:duree »). */
+const filtreDe = (cle: string) => FILTRES[cle] ?? [REGLES[cle.slice(2) as TypeControle].titre, (l: LigneCamera) => l.constats.some((c) => `k:${c.type}` === cle)] as const;
 
 /** À côté du débit : la résolution du flux principal et le nombre de flux (le détail est sur la fiche). */
 function resumeFlux(l: LigneCamera): string {
@@ -56,7 +61,7 @@ function resumeFlux(l: LigneCamera): string {
 
 export function creerVueCameras(hote: HTMLElement, ctx: ContexteCameras) {
   let filtre = "toutes", chez = "", cherche = "", tri = "nom", sens = 1;
-  hote.innerHTML = `<div class="c-tete"></div><div class="c-pannes"></div>
+  hote.innerHTML = `<div class="c-tete"></div><div class="c-pannes"></div><div class="c-pannes c-controles"></div>
     <div class="c-filtres"><label class="chercher">${icone("loupe")}<span class="sr">Filtrer les caméras</span><input type="search" placeholder="Nom, IP, MAC, modèle…" /></label>
       <select data-c="filtre" aria-label="Caméras affichées"></select><select data-c="chez" aria-label="Switch ou archiveur"></select><span class="c-nombre" aria-live="polite"></span></div>
     <div class="c-table"></div>`;
@@ -70,7 +75,7 @@ export function creerVueCameras(hote: HTMLElement, ctx: ContexteCameras) {
   };
   function visibles(l: LigneCamera[]) {
     const q = plier(cherche);
-    return l.filter(FILTRES[filtre][1]).filter((x) => !chez || chez === `s:${x.switch}` || chez === `a:${x.archiveur}`)
+    return l.filter(filtreDe(filtre)[1]).filter((x) => !chez || chez === `s:${x.switch}` || chez === `a:${x.archiveur}`)
       .filter((x) => !q || plier(`${x.nom} ${x.ip} ${x.mac} ${x.modele} ${x.lieu}`).includes(q)).sort(compare);
   }
 
@@ -91,8 +96,16 @@ export function creerVueCameras(hote: HTMLElement, ctx: ContexteCameras) {
       <button type="button" data-chez="${echap(`${x.type === "switch" ? "s" : "a"}:${x.ou}`)}" title="Filtrer la liste sur ces caméras">${echap(x.ou)}</button>
       <b>${x.hors.length} sur ${x.total}</b><span>${echap(conseilPanne(x))}</span></li>`).join("")}${introuvables}</ul>` : "";
   }
+  /** Les caméras qui marchent, mais dont l'enregistrement ou les réglages sont à contrôler. */
+  function controles(l: LigneCamera[]) {
+    zone("c-controles").innerHTML = groupes(l).length ? `<h3>À contrôler : enregistrement et réglages</h3><ul>${groupes(l).map((g) => `<li>
+      <button type="button" data-filtre="k:${g.type}" title="Filtrer la liste sur ces caméras">${g.titre}</button>
+      <b class="k-${g.gravite}">${g.cameras.length}</b><span>${g.conseil}</span></li>`).join("")}</ul>` : "";
+  }
   function filtres(l: LigneCamera[]) {
-    selFiltre.innerHTML = Object.entries(FILTRES).map(([k, [t, f]]) => `<option value="${k}">${t} (${l.filter(f).length})</option>`).join("");
+    const cles = [...Object.keys(FILTRES), ...groupes(l).map((g) => `k:${g.type}`)];
+    if (!cles.includes(filtre)) filtre = "toutes";   // ce problème n'existe plus
+    selFiltre.innerHTML = cles.map((k) => `<option value="${k}">${filtreDe(k)[0]} (${l.filter(filtreDe(k)[1]).length})</option>`).join("");
     selFiltre.value = filtre;
     const groupe = (titre: string, k: string, noms: string[]) => {
       const u = [...new Set(noms.filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
@@ -104,7 +117,8 @@ export function creerVueCameras(hote: HTMLElement, ctx: ContexteCameras) {
   }
   function table(l: LigneCamera[]) {
     const v = visibles(l), direct = ctx.direct();
-    const etat = (x: LigneCamera) => (!x.genetec ? `<span class="c-note">pas dans l'export</span>` : x.etat === "hors ligne" ? `<span class="c-hors">${LIBELLE_ETAT[x.etat]}</span>` : LIBELLE_ETAT[x.etat]);
+    const etat = (x: LigneCamera) => (!x.genetec ? `<span class="c-note">pas dans l'export</span>` : x.etat === "hors ligne" ? `<span class="c-hors">${LIBELLE_ETAT[x.etat]}</span>` : LIBELLE_ETAT[x.etat])
+      + x.constats.map((c) => `<small class="c-constat k-${REGLES[c.type].gravite}">${echap(libelleConstat(c))}</small>`).join("");
     const port = (x: LigneCamera) => {
       const d = x.carte ? direct?.get(x.carte) : undefined;
       return d === undefined ? `<span class="c-note">non mesuré</span>` : `<span class="c-direct ${d ? "d-ok" : "d-coupe"}"><i></i>${d ? "Allumé" : "Coupé"}</span>`;
@@ -117,7 +131,7 @@ export function creerVueCameras(hote: HTMLElement, ctx: ContexteCameras) {
         <td title="${echap(x.flux.map(libelleFlux).join("\n"))}"><span class="m">${x.kbps ? mbps(x.kbps) : "—"}</span>${resumeFlux(x)}</td>${direct ? `<td>${port(x)}</td>` : ""}</tr>`).join("")}</tbody></table>`
       : `<p class="s-vide">${l.length ? "Aucune caméra avec ces filtres." : "Aucune caméra dans cette carte : importez les relevés des switchs, votre Excel, l'export Genetec ou Milestone."}</p>`;
   }
-  function afficher() { const l = toutes(); tete(l); pannes(l); filtres(l); table(l); }
+  function afficher() { const l = toutes(); tete(l); pannes(l); controles(l); filtres(l); table(l); }
 
   hote.addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
@@ -127,6 +141,7 @@ export function creerVueCameras(hote: HTMLElement, ctx: ContexteCameras) {
       sens = tri === b.dataset.tri ? -sens : 1; tri = b.dataset.tri; table(toutes());
       hote.querySelector<HTMLElement>(`[data-tri="${tri}"]`)?.focus();
     } else if (b.dataset.chez !== undefined) { chez = b.dataset.chez; filtre = chez ? "hors" : "perdues"; cherche = ""; hote.querySelector("input")!.value = ""; afficher(); }
+    else if (b.dataset.filtre) { filtre = b.dataset.filtre; chez = ""; cherche = ""; hote.querySelector("input")!.value = ""; afficher(); }
     else if (b.dataset.c === "importer") ctx.importer();
     else if (b.dataset.c === "csv") telecharger(`cameras-${nomFichier(ctx.topologie().nom)}-${dateDuJour()}.csv`, camerasCsv(visibles(toutes())), "text/csv;charset=utf-8");
   });

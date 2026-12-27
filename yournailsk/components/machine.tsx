@@ -71,7 +71,7 @@ export function Machine() {
   return (
     <section ref={section} id="machine" aria-labelledby="titre-machine" className="overflow-hidden py-16 lg:grid lg:min-h-svh lg:grid-cols-[2fr_3fr] lg:items-center lg:py-0">
       <div className="px-5 lg:pl-10">
-        <h2 id="titre-machine" className="titre">Pas d’idée ? <em className="dore">Tirez le levier.</em></h2>
+        <h2 id="titre-machine" className="titre">Pas d’idée ? <em className="accent">Tirez le levier.</em></h2>
         <p className="mt-4 max-w-sm leading-relaxed">Chaque rouleau est un doigt. La machine compose une main complète, d’après de vraies poses.</p>
       </div>
       <div className={`relative h-[52svh] min-h-[380px] lg:row-span-2 lg:h-svh ${sans3d ? "hidden" : ""}`}>

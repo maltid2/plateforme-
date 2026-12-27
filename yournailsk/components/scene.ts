@@ -2,8 +2,7 @@ import * as THREE from "three";
 import { RAYON, atelierOngles } from "@/components/faux-ongles";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
-const ENCRE = "#080808";
-const couleurs = ["#e9b95b", "#ffffff", "#fff1d0"];
+const couleurs = ["#ff5f9e", "#ffffff", "#f7a8c4"];
 const FOV = 32;
 const POLICE = '"Bodoni Moda Variable", "Bodoni 72", Didot, serif';
 
@@ -13,21 +12,21 @@ const BAS = 1.9;
 const doux = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const rebond = (t: number) => 1 + 1.9 * (t - 1) ** 3 + 0.9 * (t - 1) ** 2;
 
-/** Studio photo noir avec quelques néons chauds : ce que reflètent la laque et l'or. */
+/** Studio photo rose : ce que reflètent la laque et le chrome. */
 function studio() {
   const s = new THREE.Scene();
-  s.background = new THREE.Color("#0b0806");
+  s.background = new THREE.Color("#8e5a6c");
   const neon = (w: number, h: number, x: number, y: number, z: number, force: number, teinte: string) => {
     const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(teinte).multiplyScalar(force), side: THREE.DoubleSide }));
     o.position.set(x, y, z);
     o.lookAt(0, 0, 0);
     s.add(o);
   };
-  neon(1.6, 12, -7, 1, 5, 9, "#fff0d8");
-  neon(1, 12, 8, 1, 4, 7, "#ffd9a8");
-  neon(10, 1.2, 0, 8, 3, 9, "#fff4e2");
-  neon(9, 0.5, 0, -6, 6, 3, "#ffc890");
-  neon(3, 3, 0, 2, 11, 1.2, "#ffe6cc");
+  neon(1.6, 12, -7, 1, 5, 6, "#ffffff");
+  neon(1, 12, 8, 1, 4, 5, "#ffeaf1");
+  neon(10, 1.2, 0, 8, 3, 6, "#ffffff");
+  neon(9, 0.5, 0, -6, 6, 1, "#c0406f");
+  neon(3, 3, 0, 2, 11, 0.9, "#fff2f6");
   return s;
 }
 
@@ -43,11 +42,10 @@ function toile(w: number, h: number, dessiner: (c: CanvasRenderingContext2D) => 
 
 /** La machine à sous. `immobile` coupe les longues animations. */
 export async function creerScene(canvas: HTMLCanvasElement, slugs: string[], immobile: boolean) {
-  const rendu = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const rendu = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   rendu.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   rendu.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(ENCRE);
   const pmrem = new THREE.PMREMGenerator(rendu);
   scene.environment = pmrem.fromScene(studio(), 0.02).texture;
   pmrem.dispose();
@@ -61,10 +59,19 @@ export async function creerScene(canvas: HTMLCanvasElement, slugs: string[], imm
   // Un tambour bombé à cinq rouleaux, un par doigt.
   const machine = new THREE.Group();
   scene.add(machine);
-  const laque = new THREE.MeshPhysicalMaterial({ color: "#060505", roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04 });
-  const or = new THREE.MeshPhysicalMaterial({ color: "#f0b245", metalness: 1, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05 });
-  const satin = new THREE.MeshStandardMaterial({ color: "#0e0c0b", roughness: 0.55, envMapIntensity: 0.5 });
+  const laque = new THREE.MeshPhysicalMaterial({ color: "#e57f96", roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04 });
+  const chrome = new THREE.MeshPhysicalMaterial({ color: "#f4eaee", metalness: 1, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.05 });
+  const satin = new THREE.MeshStandardMaterial({ color: "#fbd3e0", roughness: 0.6, envMapIntensity: 0.6 });
   const nacre = new THREE.MeshPhysicalMaterial({ color: "#ffffff", roughness: 0.15, clearcoat: 1 });
+  const pelage = await new THREE.TextureLoader().loadAsync("/leopard.webp");
+  pelage.colorSpace = THREE.SRGBColorSpace;
+  pelage.wrapS = pelage.wrapT = THREE.RepeatWrapping;
+  pelage.anisotropy = 8;
+  const leopard = (x: number, y: number) => {
+    const map = pelage.clone();
+    map.repeat.set(x, y);
+    return new THREE.MeshStandardMaterial({ map, roughness: 0.85, envMapIntensity: 0.8 });
+  };
   const poser = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, parent: THREE.Object3D = machine) => {
     const o = new THREE.Mesh(g, m);
     o.position.set(x, y, z);
@@ -90,30 +97,30 @@ export async function creerScene(canvas: HTMLCanvasElement, slugs: string[], imm
   for (let i = 0; i <= 5; i++) {
     const x = (i - 2.5) * PAS_X;
     const bord = i === 0 || i === 5;
-    montant(bord ? 0.16 : 0.05, RAYON + 0.12, RAYON + (bord ? 0.5 : 0.4), or, x + (bord ? Math.sign(x) * 0.06 : 0));
+    montant(bord ? 0.16 : 0.05, RAYON + 0.12, RAYON + (bord ? 0.5 : 0.4), chrome, x + (bord ? Math.sign(x) * 0.06 : 0));
     montant(bord ? 0.3 : 0.17, RAYON - 0.1, RAYON + 0.14, laque, x);
   }
   // Traverses du haut et du bas
   for (const s of [1, -1]) {
-    const t = pave(DEMI * 2 + 0.5, 0.34, 0.46, 0, Math.sin(OUVERTURE) * (RAYON + 0.31) * s, Math.cos(OUVERTURE) * (RAYON + 0.31), or, 0.16);
+    const t = pave(DEMI * 2 + 0.5, 0.34, 0.46, 0, Math.sin(OUVERTURE) * (RAYON + 0.31) * s, Math.cos(OUVERTURE) * (RAYON + 0.31), chrome, 0.16);
     t.rotation.x = -OUVERTURE * s;
   }
   // Dos du tambour et flancs
   const angle = Math.PI * 2 - OUVERTURE * 2;
   // Axe du cylindre couché : l'ouverture fait face à la caméra
-  poser(new THREE.CylinderGeometry(RAYON + 0.3, RAYON + 0.3, DEMI * 2 + 0.2, 72, 1, true, OUVERTURE, angle).rotateZ(Math.PI / 2), laque, 0, 0, 0);
+  poser(new THREE.CylinderGeometry(RAYON + 0.3, RAYON + 0.3, DEMI * 2 + 0.2, 72, 1, true, OUVERTURE, angle).rotateZ(Math.PI / 2), leopard(3, 1.6), 0, 0, 0);
   for (const s of [1, -1]) {
     poser(new THREE.CylinderGeometry(RAYON + 0.28, RAYON + 0.28, 0.1, 72).rotateZ(Math.PI / 2), laque, s * (DEMI + 0.12), 0, 0);
-    poser(new THREE.CylinderGeometry(0.85, 0.95, 0.3, 56).rotateZ((-s * Math.PI) / 2), or, s * (DEMI + 0.3), 0, 0.5);
+    poser(new THREE.CylinderGeometry(0.85, 0.95, 0.3, 56).rotateZ((-s * Math.PI) / 2), chrome, s * (DEMI + 0.3), 0, 0.5);
   }
   // Bouchon de vernis sur le dessus
-  poser(new THREE.CylinderGeometry(0.36, 0.4, 0.22, 40), or, 0, 2.25, 0.9);
+  poser(new THREE.CylinderGeometry(0.36, 0.4, 0.22, 40), chrome, 0, 2.25, 0.9);
   poser(new THREE.CylinderGeometry(0.3, 0.3, 0.34, 40), nacre, 0, 2.5, 0.9);
-  poser(new THREE.CylinderGeometry(0.34, 0.34, 0.26, 40), or, 0, 2.78, 0.9);
+  poser(new THREE.CylinderGeometry(0.34, 0.34, 0.26, 40), chrome, 0, 2.78, 0.9);
 
   // Socle et écran qui annonce la pose
-  pave(DEMI * 2 + 0.1, 1.3, 2.6, 0, -2.85, 0.1, laque, 0.16);
-  pave(DEMI * 2 + 0.5, 0.2, 3, 0, -3.55, 0.1, or, 0.09);
+  pave(DEMI * 2 + 0.1, 1.3, 2.6, 0, -2.85, 0.1, leopard(1.8, 0.4), 0.16);
+  pave(DEMI * 2 + 0.5, 0.2, 3, 0, -3.55, 0.1, chrome, 0.09);
   const ecran = document.createElement("canvas");
   ecran.width = 1400;
   ecran.height = 256;
@@ -122,28 +129,28 @@ export async function creerScene(canvas: HTMLCanvasElement, slugs: string[], imm
   image.anisotropy = 8;
   function ecrire(texte: string) {
     const c = ecran.getContext("2d")!;
-    c.fillStyle = "#0a0806";
+    c.fillStyle = "#a3154f";
     c.fillRect(0, 0, 1400, 256);
     let taille = 170;
     do c.font = `italic 500 ${(taille -= 6)}px ${POLICE}`;
     while (c.measureText(texte).width > 1280 && taille > 40);
     const d = c.createLinearGradient(150, 0, 1250, 0);
-    ["#d39a3e", "#ffe9b8", "#e9b95b", "#fff1d0", "#d39a3e"].forEach((x, i) => d.addColorStop(i / 4, x));
+    ["#ffd3e1", "#ffffff", "#ffe3ec", "#ffffff", "#ffd3e1"].forEach((x, i) => d.addColorStop(i / 4, x));
     c.fillStyle = d;
     c.textAlign = "center";
     c.textBaseline = "middle";
     c.fillText(texte, 700, 134);
     image.needsUpdate = true;
   }
-  ecrire("Your_nailsk");
+  ecrire("Tirez le levier");
   poser(new THREE.PlaneGeometry(4.9, 0.896), new THREE.MeshBasicMaterial({ map: image, toneMapped: false }), 0, -2.88, 1.42);
 
   // Ampoules autour de l'écran : trois groupes qui s'allument l'un après l'autre
   const halo = toile(64, 64, (c) => {
     const d = c.createRadialGradient(32, 32, 0, 32, 32, 32);
-    d.addColorStop(0, "rgba(255,226,160,1)");
-    d.addColorStop(0.25, "rgba(255,190,90,.5)");
-    d.addColorStop(1, "rgba(255,170,60,0)");
+    d.addColorStop(0, "rgba(255,255,255,1)");
+    d.addColorStop(0.25, "rgba(255,200,222,.5)");
+    d.addColorStop(1, "rgba(255,160,195,0)");
     c.fillStyle = d;
     c.fillRect(0, 0, 64, 64);
   });
@@ -152,7 +159,7 @@ export async function creerScene(canvas: HTMLCanvasElement, slugs: string[], imm
   for (const y of [-2.34, -3.36]) for (let i = 0; i < 21; i++) places[k++ % 3].push(-2.7 + i * 0.27, y, 1.42);
   const boule = new THREE.SphereGeometry(0.045, 12, 8);
   const ampoules = places.map((p) => {
-    const verre = new THREE.MeshBasicMaterial({ color: "#ffe2a0", toneMapped: false });
+    const verre = new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false });
     for (let i = 0; i < p.length; i += 3) poser(boule, verre, p[i], p[i + 1], p[i + 2]);
     const lueur = new THREE.PointsMaterial({ map: halo, size: 0.5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
     machine.add(new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(p.map((v, i) => (i % 3 === 2 ? v + 0.08 : v)), 3)), lueur));
@@ -183,12 +190,12 @@ export async function creerScene(canvas: HTMLCanvasElement, slugs: string[], imm
   const levier = new THREE.Group();
   levier.position.set(DEMI + 0.72, 0, 0.5);
   machine.add(levier);
-  poser(new THREE.CylinderGeometry(0.2, 0.2, 0.5, 32).rotateZ(Math.PI / 2), or, DEMI + 0.6, 0, 0.5);
-  poser(new THREE.CylinderGeometry(0.065, 0.1, 2, 24), or, 0, 1, 0, levier);
-  poser(new THREE.CylinderGeometry(0.14, 0.14, 0.12, 24), or, 0, 1.85, 0, levier);
+  poser(new THREE.CylinderGeometry(0.2, 0.2, 0.5, 32).rotateZ(Math.PI / 2), chrome, DEMI + 0.6, 0, 0.5);
+  poser(new THREE.CylinderGeometry(0.065, 0.1, 2, 24), chrome, 0, 1, 0, levier);
+  poser(new THREE.CylinderGeometry(0.14, 0.14, 0.12, 24), chrome, 0, 1.85, 0, levier);
   poser(new THREE.SphereGeometry(0.34, 40, 28), nacre, 0, 2.15, 0, levier);
 
-  // Pluie d'or
+  // Pluie de confettis
   const NB_OR = 130;
   const pluie = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.11), new THREE.MeshPhysicalMaterial({ metalness: 0.35, roughness: 0.25, clearcoat: 1 }), NB_OR);
   pluie.visible = false;
@@ -213,7 +220,7 @@ export async function creerScene(canvas: HTMLCanvasElement, slugs: string[], imm
     }, (t) => t).then(() => void (pluie.visible = false));
   }
 
-  const spot = new THREE.PointLight("#ffe7c4", 90);
+  const spot = new THREE.PointLight("#fff2f6", 70);
   spot.position.set(-3, 5, 8);
   scene.add(spot);
 
@@ -264,7 +271,7 @@ export async function creerScene(canvas: HTMLCanvasElement, slugs: string[], imm
     machine.rotation.y = regard * 0.16 + (immobile ? 0 : Math.sin(t / 1700) * 0.05);
     ampoules.forEach(({ verre, lueur }, i) => {
       const allume = fete ? Math.floor(t / 110) % 2 === i % 2 : Math.floor(t / 240) % 3 === i;
-      verre.color.set(allume ? "#fff3d0" : "#8a6425");
+      verre.color.set(allume ? "#ffffff" : "#a23a55");
       lueur.opacity = allume ? 1 : 0.12;
     });
     rendu.render(scene, camera);

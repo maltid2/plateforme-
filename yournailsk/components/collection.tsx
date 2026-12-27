@@ -59,7 +59,7 @@ export function Collection() {
     <section ref={section} id="poses" aria-labelledby="titre-poses" className="collection">
       <div className="collection-cadre">
         <div className="flex flex-col gap-3 px-5 lg:flex-row lg:items-end lg:justify-between lg:px-10">
-          <h2 id="titre-poses" className="titre">Chaque pose, <em className="dore">unique.</em></h2>
+          <h2 id="titre-poses" className="titre">Chaque pose, <em className="accent">unique.</em></h2>
           <div>
             <p className="max-w-sm leading-relaxed">Touchez une pose pour choisir la longueur et les décors, puis réserver.</p>
             {animees && <Button variant="outline" className="mt-2 h-11 px-4 text-base!" onClick={() => setPause(!pause)}>{pause ? "Lire les vidéos" : "Mettre les vidéos en pause"}</Button>}

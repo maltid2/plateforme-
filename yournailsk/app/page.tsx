@@ -1,5 +1,6 @@
 import { Accueil } from "@/components/accueil";
 import { Collection } from "@/components/collection";
+import { Fin } from "@/components/fin";
 import { Galerie } from "@/components/galerie";
 import { Machine } from "@/components/machine";
 import { Mains } from "@/components/mains";
@@ -49,9 +50,9 @@ export default function Page() {
         <Machine />
         <Mains />
 
-        <section id="avant-de-venir" className="border-t">
+        <section id="avant-de-venir" className="bande-leopard">
           <div className="px-5 pt-16 pb-20 lg:px-10 lg:pt-24">
-          <h2 className="titre">Avant <em className="dore">de venir.</em></h2>
+          <h2 className="titre">Avant <em className="accent">de venir.</em></h2>
           <dl className="mt-10 grid gap-8 md:grid-cols-3 md:gap-12">
             {regles.map((r) => (
               <div key={r.titre}>
@@ -66,7 +67,7 @@ export default function Page() {
               <div
                 key={r.quand}
                 className="flex items-baseline justify-between gap-4 border-t-4 py-4 sm:block"
-                style={{ borderColor: ["#5c4a26", "#a07c38", "#e9b95b", "#ffffff"][i] }}
+                style={{ borderColor: ["#f3b9c6", "#d4608f", "#a3154f", "#2b1216"][i] }}
               >
                 <dt>{r.quand}</dt>
                 <dd className="text-right text-lg sm:mt-2 sm:text-left sm:text-xl">{r.effet}</dd>
@@ -75,6 +76,7 @@ export default function Page() {
           </dl>
           </div>
         </section>
+        <Fin />
       </main>
       <Pied />
     </>

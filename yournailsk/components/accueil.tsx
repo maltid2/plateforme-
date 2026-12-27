@@ -16,10 +16,11 @@ const MAINS = [
   { slug: "french", l: 814, h: 916 },
   { slug: "deco-1", l: 948, h: 1000 },
 ];
+const LOGO = { l: 1500, h: 858 };
 const VEDETTE = poses.find((p) => p.slug === "deco-1")!;
 
 /**
- * L'entrée joue seule : une lumière parcourt l'enseigne, la porte s'ouvre, on la traverse.
+ * L'entrée joue seule : une lumière parcourt le logo, la porte s'ouvre, on la traverse.
  * Ensuite le défilement pilote la caméra (--d, de 0 à 1) : le nom, puis les quatre mains, puis une pose cadrée.
  * L'entrée ne passe qu'une fois par visite, et jamais si la visiteuse a réduit les animations.
  */
@@ -40,7 +41,7 @@ export function Accueil() {
     }
     // Le décor doit être chargé avant de partir ; sur un réseau lent, on n'attend pas plus de 3 s.
     let annule = false;
-    const charge = Promise.allSettled([document.fonts.load('40px Sacramento'), ...DECOR.map((n) => Object.assign(new window.Image(), { src: `/ouverture/${n}.webp` }).decode())]);
+    const charge = Promise.allSettled(["/logo.webp", ...DECOR.map((n) => `/ouverture/${n}.webp`)].map((src) => Object.assign(new window.Image(), { src }).decode()));
     const limite = new Promise((ok) => setTimeout(ok, 3000));
     Promise.race([charge, limite]).then(() => {
       if (!annule) setEtape((e) => (e === "porte" ? "entree" : e));
@@ -103,16 +104,16 @@ export function Accueil() {
         {!ouvert && (
           <div className="seuil">
             <div aria-hidden className="arche">
-              <p className="neon script">{[...site.nom].map((l, i) => <span key={i} style={{ "--i": i } as React.CSSProperties}>{l}</span>)}</p>
+              <div className="panneau"><i /><i className="allume" /></div>
               <div className="porte"><i /></div>
             </div>
             <div aria-hidden className="nuage nuage-gauche"><i /></div>
             <div aria-hidden className="nuage nuage-droite"><i /></div>
-            <Button variant="outline" onClick={() => setEtape("ouvert")} className="absolute right-5 bottom-5 h-11 bg-noir/70! px-5 text-base!">Passer</Button>
+            <Button variant="outline" onClick={() => setEtape("ouvert")} className="absolute right-5 bottom-5 h-11 bg-background/70! px-5 text-base!">Passer</Button>
           </div>
         )}
 
-        <header className="apparait absolute inset-x-0 top-0 z-10 flex justify-center bg-linear-to-b from-noir/80 to-transparent px-5 pt-3 pb-6 lg:pt-6">
+        <header className="apparait absolute inset-x-0 top-0 z-10 flex justify-center bg-linear-to-b from-background/80 to-transparent px-5 pt-3 pb-6 lg:pt-6">
           <nav aria-label="Principale" className="flex items-center gap-7">
             <a href="#poses" className="flex min-h-11 items-center hover:underline">Poses et tarifs</a>
             <a href="#machine" className="flex min-h-11 items-center hover:underline">Tirage</a>
@@ -121,18 +122,18 @@ export function Accueil() {
         </header>
 
         <div inert={acte !== 0} className="acte acte-nom">
-          <h1 className="enseigne"><span className="script">{site.nom}</span></h1>
+          <h1 className="enseigne"><Image src="/logo.webp" alt="Ynailsk" width={LOGO.l} height={LOGO.h} loading="eager" draggable={false} /></h1>
           <div className="apparait pointer-events-auto">
             <p className="mx-auto mt-3 max-w-[21rem] text-lg text-pretty lg:max-w-[30rem] lg:text-xl">Pose d’ongles en résine à {site.ville}, à&nbsp;partir&nbsp;de&nbsp;{euros(PREMIER_PRIX)}.</p>
             <div className="mt-6 flex justify-center gap-3">
               <a href="#poses" className={buttonVariants({ className: "h-14 px-9 text-lg! lg:px-12" })}>Réserver</a>
-              <a href="#machine" className={buttonVariants({ variant: "outline", className: "h-14 border-primary! bg-noir/60! px-5 text-lg!" })}>Tirer au sort</a>
+              <a href="#machine" className={buttonVariants({ variant: "outline", className: "h-14 border-primary! bg-background/60! px-5 text-lg!" })}>Tirer au sort</a>
             </div>
           </div>
         </div>
 
         <div inert={acte !== 1} className="acte acte-mains">
-          <h2 className="titre max-w-[6em]">Quatre poses. <em className="dore block">Laquelle est à vous ?</em></h2>
+          <h2 className="titre max-w-[6em]">Quatre poses. <em className="accent block">Laquelle est à vous ?</em></h2>
         </div>
 
         <div inert={acte !== 2} className="acte acte-vedette">

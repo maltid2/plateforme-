@@ -18,7 +18,7 @@ export function Galerie() {
   return (
     <section aria-labelledby="titre-galerie" className="border-t px-5 py-16 lg:px-10 lg:py-24">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h2 id="titre-galerie" className="titre">Dernières <em className="dore">créations.</em></h2>
+        <h2 id="titre-galerie" className="titre">Dernières <em className="accent">créations.</em></h2>
         {medias.some((m) => m.type === "video") && (
           <Button variant="outline" className="h-11 gap-2 px-4 text-base!" onClick={() => setPause(!pause)}>
             {pause ? <IconPlayerPlay /> : <IconPlayerPause />}{pause ? "Lire les vidéos" : "Mettre les vidéos en pause"}
@@ -44,7 +44,7 @@ export function Galerie() {
       </ul>
       <p className="mt-6"><a className="inline-flex min-h-11 items-center text-primary underline underline-offset-4" href={site.instagram}>Voir plus sur Instagram</a></p>
 
-      <dialog ref={fenetre} aria-label={vue?.description || "Création agrandie"} onClose={() => setVue(undefined)} onClick={(e) => e.target === e.currentTarget && fenetre.current?.close()} className="m-auto max-h-none max-w-none bg-transparent p-0 text-foreground backdrop:bg-noir/92">
+      <dialog ref={fenetre} aria-label={vue?.description || "Création agrandie"} onClose={() => setVue(undefined)} onClick={(e) => e.target === e.currentTarget && fenetre.current?.close()} className="m-auto max-h-none max-w-none bg-transparent p-0 text-foreground backdrop:bg-background/95">
         {vue && (
           <div className="flex flex-col items-center gap-3">
             {vue.type === "video" ? (

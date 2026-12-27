@@ -61,7 +61,7 @@ export function Admin() {
 function Cadre({ titre, children }: { titre: string; children: React.ReactNode }) {
   return (
     <main className="mx-auto flex min-h-svh max-w-md flex-col justify-center px-5 py-10">
-      <p className="script text-4xl text-primary">{site.nom}</p>
+      <Image src="/logo.webp" alt="Ynailsk" width={1500} height={858} className="h-auto w-44 self-start" />
       <h1 className="mt-3 mb-8 text-5xl">{titre}</h1>
       {children}
     </main>
@@ -247,7 +247,7 @@ function Panneau() {
   return (
     <main className="mx-auto max-w-6xl px-5 pt-6 pb-32 lg:px-10">
       <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <p className="script text-4xl text-primary">{site.nom}</p>
+        <Image src="/logo.webp" alt="Ynailsk" width={1500} height={858} className="h-auto w-44 self-start" />
         <div className="flex flex-wrap gap-x-5">
           {/* Lien classique : le site recharge ainsi les nouvelles photos */}
           <a href="/" target="_blank" className="inline-flex min-h-11 items-center underline underline-offset-4">Voir le site</a>
@@ -314,7 +314,7 @@ function Panneau() {
         ))}
       </ul>
 
-      <p role="status" className={message ? "fixed inset-x-0 bottom-0 z-20 border-t bg-noir px-5 py-4 text-center text-lg text-primary" : "sr-only"}>{message}</p>
+      <p role="status" className={message ? "fixed inset-x-0 bottom-0 z-20 border-t bg-background px-5 py-4 text-center text-lg text-primary" : "sr-only"}>{message}</p>
     </main>
   );
 }

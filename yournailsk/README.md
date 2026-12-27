@@ -40,15 +40,16 @@ Les photos sont réduites à 1600 px et leurs informations cachées (lieu, appar
 
 ## Composants
 
-- `components/accueil.tsx` : l'entrée par l'arche, puis le nom en néon entouré de quatre mains.
+- `components/accueil.tsx` : l'entrée par l'arche, puis le logo entouré de quatre mains.
 - `components/collection.tsx` : toutes les poses sur un ruban qui avance de côté avec le défilement.
 - `components/machine.tsx`, `scene.ts` et `faux-ongles.ts` : la machine à sous en 3D, un rouleau par doigt. Les ongles de chaque pose sont dessinés dans `faux-ongles.ts`.
 - `components/admin.tsx`, `lib/preparer.ts` et `lib/medias.ts` : la page admin, la préparation des fichiers et leur lecture par le site.
 - `components/galerie.tsx` et `visuel.tsx` : la galerie, masquée tant qu'elle est vide.
+- `components/fin.tsx` : la dernière image, sur fond rose, avec le merci (`public/photos/fin.webp`).
 - `components/mains.tsx` : les mains détourées qui flottent (`public/mains/`).
 - `components/atelier.tsx` et `ongle.tsx` : la réservation (ongle à créer, formulaire, créneau, ticket d'acompte).
 
-Les couleurs (noir, blanc, doré) se changent en haut de `app/globals.css`. Les animations sont coupées si l'appareil est réglé sur « réduire les animations ».
+Les couleurs (blanc, framboise, léopard, chrome) se changent en haut de `app/globals.css`. Les animations sont coupées si l'appareil est réglé sur « réduire les animations ».
 
 ## Parcours
 

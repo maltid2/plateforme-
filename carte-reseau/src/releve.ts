@@ -41,6 +41,7 @@ export function aIgnorer(f: { nom: string; chemin?: string }): string | null {
   // nommées « SW-01 (10.0.0.1) - 2026-11-20 1000.txt ».
   if (/(^|\/)config switch\//i.test(c) || / - \d{4}-\d\d-\d\d \d{4}\.txt$/i.test(f.nom)) return "configuration sauvegardée (jamais lue)";
   if (estFichierInventaire(f.nom)) return "inventaire d'un PC (importé à part)";
+  if (/^inventaire materiel - .*\.csv$|^machines\.txt$/i.test(f.nom)) return "tableau du script d'inventaire";
   if (/^_|^commandes|^switchs\.txt$|^dernier-site|identifiant/i.test(f.nom)) return "fichier du script";
   // Fond de carte IGN (« Preparer la carte du site.bat ») : importé à part, pour la Carte GPS.
   if (/(^|\/)carte\/(carte\.json$|(plan|photo)\/)/i.test(c)) return "fond de carte";

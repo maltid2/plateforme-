@@ -1,6 +1,6 @@
 /**
- * Inventaire des serveurs et des PC, écrit par « Inventaire du PC.bat » (un
- * fichier .json par machine). Chaque machine se rattache à la carte par ses
+ * Inventaire des serveurs, des PC et des VM, écrit par « Inventaire du PC.bat »
+ * (un fichier .json par machine). Chaque machine se rattache à la carte par ses
  * adresses MAC, sinon son IP, sinon son nom : elle garde donc son switch et
  * son port. Le détail (Windows, disques…) reste à côté du texte de la carte :
  * il ne part jamais dans la visionneuse ni dans les exports du plan.
@@ -15,9 +15,11 @@ export type Carte = { nom: string; modele: string; mac: string; ips: string[]; b
 export type Systeme = {
   nom: string; site: string; /** Date de l'inventaire (ISO). */ date: string;
   genre: "serveur" | "poste";
+  /** Hyperviseur d'une machine virtuelle (« VMware », « Hyper-V »…), vide pour une machine physique ; et son hôte s'il est connu. */
+  virtuel: string; hote: string;
   fabricant: string; modele: string; serie: string;
   windows: string; build: string; edition: string; demarre: string; correctif: string;
-  processeur: string; processeurs: number; /** Go */ memoire: number;
+  processeur: string; processeurs: number; coeurs: number; /** Go */ memoire: number;
   volumes: Volume[]; disques: Disque[]; cartes: Carte[];
   heure: { serveur: string; source: string; synchro: string };
   video: { nom: string; marche: boolean; auto: boolean }[];
@@ -45,9 +47,10 @@ export function lireInventaire(texte: string): Systeme {
     nom: t(b.nom), site: t(b.site), date: t(b.date),
     // Beaucoup d'archiveurs tournent sur un Windows de bureau : le service d'enregistrement les trahit.
     genre: b.serveur === true || video.some((v) => /server|serveur|record|archiv|directory/i.test(v.nom)) ? "serveur" : "poste",
+    virtuel: t(b.virtuel), hote: t(b.hote),
     fabricant: t(b.fabricant), modele: t(b.modele), serie: t(b.serie),
     windows: t(b.windows).replace(/^Microsoft\s+/i, ""), build: t(b.build), edition: t(b.edition), demarre: t(b.demarre), correctif: t(b.correctif),
-    processeur: t(b.processeur).replace(/\((R|TM)\)/gi, "").replace(/\s+/g, " "), processeurs: n(b.processeurs) || 1, memoire: n(b.memoire),
+    processeur: t(b.processeur).replace(/\((R|TM)\)/gi, "").replace(/\s+/g, " "), processeurs: n(b.processeurs) || 1, coeurs: n(b.coeurs), memoire: n(b.memoire),
     volumes: l(b.volumes).map((v) => ({ lettre: t(v.lettre), nom: t(v.nom), total: n(v.total), libre: n(v.libre), systeme: v.systeme === true })),
     disques: l(b.disques).map((d) => ({ modele: t(d.modele), type: t(d.type), taille: n(d.taille), etat: t(d.etat) })),
     cartes: l(b.cartes).map((c) => ({ nom: t(c.nom), modele: t(c.modele), mac: macSimple(t(c.mac)), ips: Array.isArray(c.ips) ? c.ips.map(t).filter(Boolean) : [], branchee: c.branchee === true, vitesse: n(c.vitesse) })),
@@ -216,9 +219,10 @@ export function ficheSysteme(s: Systeme): [string, string][] {
     ...controlerSysteme(s).map((c): [string, string] => ["À contrôler", c.titre.replace(/ (?=[:»]|[GMT]o\b|[GM]b\/s)/g, "\u00a0")]),
     ["Nom Windows", s.nom],
     ["Windows", [s.windows, s.build && `build ${s.build}`].filter(Boolean).join(" · ")],
+    ["Machine virtuelle", s.virtuel && `${s.virtuel}${s.hote ? `, sur ${s.hote}` : ""}`],
     ["Matériel", [s.fabricant, s.modele].filter(Boolean).join(" ")],
     ["N° de série", s.serie],
-    ["Processeur", s.processeur && `${s.processeurs > 1 ? `${s.processeurs} × ` : ""}${s.processeur}`],
+    ["Processeur", s.processeur && `${s.processeurs > 1 ? `${s.processeurs} × ` : ""}${s.processeur}${s.coeurs ? ` · ${s.coeurs} cœurs` : ""}`],
     ["Mémoire", !!s.memoire && `${s.memoire} Go`],
     ...s.volumes.map((v): [string, string] => [`Disque ${v.lettre}`, `${taille(v.libre)} libres sur ${taille(v.total)}${v.nom ? ` (${v.nom})` : ""}`]),
     ...s.cartes.filter((c) => c.branchee || c.ips.length).map((c): [string, string] => ["Carte réseau", [c.nom || c.modele, c.ips.join(", "), c.branchee ? c.vitesse && debit(c.vitesse) : "débranchée"].filter(Boolean).join(" · ")]),

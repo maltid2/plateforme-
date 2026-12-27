@@ -88,6 +88,16 @@ test("Inventaire PC : fin de suivi selon l'édition", () => {
   assert.equal(de("Windows 12", "99999", "Professional"), null);
 });
 
+test("Inventaire PC : une VM et son hôte, et le tableau Excel laissé de côté", () => {
+  const vm = lireInventaire(fichier("VM-10"));
+  assert.deepEqual([vm.virtuel, vm.hote, vm.coeurs, vm.demarre.slice(0, 10)], ["Hyper-V", "HOTE-01", 20, "2026-11-01"]);
+  assert.ok(ficheSysteme(vm).some(([k, v]) => k === "Machine virtuelle" && v === "Hyper-V, sur HOTE-01"));
+  assert.ok(!ficheSysteme(srv).some(([k]) => k === "Machine virtuelle"));
+  assert.match(rapportSecurite(analyserSecurite(analyser("site S\nserveur VM-10 | ip 10.30.0.10"), null, [vm]), { titre: "S" }), /VM Hyper-V · HOTE-01/);
+  // Sinon ce tableau (Machine, IP, MAC) serait pris pour une liste de caméras, et la liste des machines pour un relevé.
+  for (const nom of ["Inventaire materiel - Site.csv", "machines.txt"]) assert.match(aIgnorer({ nom }) ?? "", /script/);
+});
+
 test("Inventaire PC : jours d'enregistrement, fiche et rapport", () => {
   // 16 To à 40 Mb/s : 16e12 × 8 / 40e6 = 3,2 millions de secondes = 37 jours.
   assert.equal(Math.floor(joursEnregistrement(srv, { nom: "A", cameras: 10, kbps: 40000 })!), 37);

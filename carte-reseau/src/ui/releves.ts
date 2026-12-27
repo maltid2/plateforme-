@@ -128,10 +128,11 @@ export async function telechargerInventaire() {
   const { default: script } = await import("../../releve-switchs/Inventaire du PC.bat?raw");
   telecharger("Inventaire du PC.bat", script.replace(/\r?\n/g, "\r\n"), "application/octet-stream");
   void informer("Inventaire des serveurs et PC", "1. Mettez « Inventaire du PC.bat » dans le dossier « Carto Réseau », à côté du dossier « Sites » (sur une clé USB, par exemple).\n"
-    + "2. Double-cliquez dessus sur chaque serveur, archiveur ou poste du site, et choisissez le site. Quelques secondes par machine. Clic droit › Exécuter en tant qu'administrateur donne en plus la santé des disques.\n"
+    + "2. Double-cliquez dessus et choisissez le site, puis « Ce PC » (à refaire sur chaque machine), ou « Plusieurs machines » : toutes les VM et les serveurs Windows d'un coup, depuis un seul PC, avec un compte administrateur.\n"
+    + "Le tableau « Inventaire materiel - SITE.csv » s'ouvre dans Excel : pour un simple inventaire, vous pouvez vous arrêter là.\n"
     + "3. Ici : Importer › Inventaire des PC et serveurs, et choisissez les fichiers de « Sites › votre site › Inventaire PC ». Ou réimportez le dossier du site : tout est lu ensemble.\n\n"
     + "Chaque machine retrouve son switch et son port par son adresse MAC. Sa fiche donne Windows, disques, mémoire, cartes réseau et heure ; ce qui ne va pas est dans « Préconisations ».\n\n"
-    + "Le script ne fait que lire : il ne change rien, ne se connecte à rien, et ne lit ni mots de passe ni comptes. Le fichier écrit décrit le site : gardez-le en local.");
+    + "Le script ne fait que lire : il ne change rien, ne se connecte qu'aux machines que vous indiquez, et n'enregistre pas votre mot de passe. Les fichiers écrits décrivent le site : gardez-les en local.");
 }
 
 /** Le script qui prépare le fond IGN d'un site, et le mode d'emploi. */

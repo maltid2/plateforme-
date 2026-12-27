@@ -26,7 +26,7 @@ switch, sans pare-feu ni onduleur.
 
 ## Installer : un seul fichier, rien d'autre
 
-**`topologie-reseau-v3.0.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
+**`topologie-reseau-v3.1.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
 l'ouvre en double-cliquant (Edge, Chrome ou Firefox). Pas d'installation, pas
 de compte, pas de serveur.
 
@@ -36,10 +36,10 @@ de compte, pas de serveur.
   sécurité (`connect-src 'none'`, aucune ressource externe) ; le navigateur
   bloque toute tentative d'envoi. Vérifié : zéro requête réseau en usage.
 - **Les données restent sur le poste**, dans le navigateur qui ouvre le fichier.
-- **Intégrité** : `topologie-reseau-v3.0.html.sha256` donne l'empreinte du fichier
+- **Intégrité** : `topologie-reseau-v3.1.html.sha256` donne l'empreinte du fichier
   livré. Avant de le déployer, vérifiez-la :
   ```powershell
-  Get-FileHash .\topologie-reseau-v3.0.html -Algorithm SHA256
+  Get-FileHash .\topologie-reseau-v3.1.html -Algorithm SHA256
   ```
 - **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
   une courte fenêtre rappelle que le fichier est réservé à la cellule
@@ -617,11 +617,25 @@ l'accent (*Apparence › Accent* : « INEO » par défaut).
 
 ## Inventaire des serveurs et PC
 
-`releve-switchs/Inventaire du PC.bat` (menu Scripts) se lance sur chaque serveur,
-archiveur ou poste. Il lit Windows (WMI) et écrit un seul fichier,
-`Sites/<site>/Inventaire PC/Inventaire PC - <NOM>.json`. Il ne change rien, ne se
-connecte à rien et ne lit ni comptes, ni mots de passe, ni clés de licence. Sans
-droits administrateur, il marche aussi (la santé des disques peut manquer).
+`releve-switchs/Inventaire du PC.bat` (menu Scripts) lit les machines Windows (WMI),
+sans rien changer, et écrit dans `Sites/<site>/Inventaire PC/` :
+
+- `Inventaire PC - <NOM>.json`, un par machine, pour l'outil ;
+- `Inventaire materiel - <SITE>.csv`, un tableau pour Excel, mis à jour à chaque passage.
+  Pour un simple inventaire, sans carte, il suffit.
+
+Deux modes :
+
+- **Ce PC** : à lancer sur chaque machine. Sans droits administrateur, il marche aussi
+  (la santé des disques peut manquer).
+- **Plusieurs machines** : noms, adresses, plages (`10.0.0.10-60`) ou fichier .txt, avec
+  un compte administrateur. WMI par RPC chiffré (ports 135 et dynamiques), sinon WinRM
+  (5985). Après deux refus d'entrée, il s'arrête pour ne pas bloquer le compte, et
+  propose d'en essayer un autre. Le mot de passe n'est jamais écrit. Les machines
+  injoignables sont listées dans le tableau, colonne « Remarque ».
+
+Les VM sont reconnues (VMware, Hyper-V, Proxmox…). Seul Hyper-V dit à la VM le nom de
+son hôte. Les machines Linux et les hôtes ESXi ne sont pas lus.
 
 - **Import** : *Importer › Inventaire des PC et serveurs*, ou avec le dossier du
   site. L'inventaire reste attaché à la topologie (champ `systemes`, donc aussi
@@ -638,12 +652,14 @@ droits administrateur, il marche aussi (la santé des disques peut manquer).
 ## Versions
 
 Une seule source : `version` dans `package.json`. Elle s'affiche dans l'outil
-(« Topologie réseau v3.0 ») et donne son nom au fichier livré :
+(« Topologie réseau v3.1 ») et donne son nom au fichier livré :
 `npm run fichier` produit `topologie-reseau-v<majeur.mineur>.html` et son
 empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
+- **v3.1** — inventaire de plusieurs machines ou VM Windows depuis un seul PC, tableau
+  matériel pour Excel, machines virtuelles reconnues
 - **v3.0** — inventaire des serveurs et PC (« Inventaire du PC.bat ») : fiche, switch et
   port, disques, Windows, heure, jours d'enregistrement estimés
 - **v2.9** — caméras en ligne mais à contrôler : enregistrement, licence, disque,

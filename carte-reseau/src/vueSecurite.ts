@@ -83,7 +83,7 @@ export function rapportSecurite(b: Bilan, o: { titre: string; impression?: boole
 /** Serveurs et PC inventoriés : l'essentiel de chaque machine. */
 function sectionSystemes(b: Bilan, puce: (n: string) => string): string {
   if (!b.systemes.length) return "";
-  const lignes = b.systemes.map(({ systeme: s, eq, switch: sw, jours, points }) => `<tr><td>${eq ? puce(eq) : echap(s.nom)}</td><td>${echap(s.windows)}</td>
+  const lignes = b.systemes.map(({ systeme: s, eq, switch: sw, jours, points }) => `<tr><td>${eq ? puce(eq) : echap(s.nom)}${s.virtuel ? `<br><small>VM ${echap(s.virtuel)}${s.hote ? ` · ${echap(s.hote)}` : ""}</small>` : ""}</td><td>${echap(s.windows)}</td>
     <td class="m">${s.volumes.map((v) => `${echap(v.lettre)} ${taille(v.libre)} / ${taille(v.total)}`).join("<br>") || "—"}</td><td>${echap(sw || "—")}</td>
     <td>${jours === null ? "—" : `≈ ${Math.floor(jours)} jours`}</td><td>${points || "—"}</td></tr>`).join("");
   const estime = b.systemes.some((x) => x.jours !== null);

@@ -134,6 +134,8 @@
   --fx: calc(0.528 + 0.195 * var(--n)); --fy: calc(0.2 + 0.145 * var(--n)); --s: calc(1 + 0.62 * var(--v) + 2 * var(--n) * var(--n));
   position: absolute; left: 0; top: 0; width: var(--lp); height: var(--hp); transform-origin: 0 0; opacity: calc(1 - clamp(0, (var(--d) - 0.565) / 0.05, 1));
   transform: translate(calc(50vw - var(--s) * var(--fx) * var(--lp)), calc((100svh - 0.79 * var(--hp)) * (1 - var(--v)) + 36svh * var(--v) + 12svh * var(--n) + (1 - var(--w)) * (1 - var(--w)) * 105svh - var(--s) * var(--fy) * var(--hp))) scale(var(--s)); }
+/* Le même cadrage, bouche fermée : il s'efface quand elle dit « Allô ? » */
+.visage { opacity: calc(1 - clamp(0, (var(--d) - 0.225) / 0.035, 1)); }
 .accueil:not([data-etape="ouvert"]) .perso { visibility: hidden; }
 @media (min-width: 1024px) { .telephone { --t: min(50vw, 88svh); left: 73%; top: 54%; } .perso { --hp: 92svh; } }
 .main { --a: clamp(0, (var(--d) - 0.55) / 0.24, 1); position: absolute; translate: calc(var(--dx) * 2.2 * (1 - var(--e))) calc(var(--dy) * 2.2 * (1 - var(--e))); height: var(--h); width: fit-content; outline-offset: -8px; opacity: calc(1 - var(--c) * 0.75);

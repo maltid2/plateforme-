@@ -22,7 +22,7 @@ const VEDETTE = poses.find((p) => p.slug === "deco-1")!;
 /**
  * L'entrée est un film rendu en 3D : la porte s'ouvre dans les nuages, on la traverse.
  * Ensuite un téléphone sonne. Le défilement (--d, de 0 à 1), ou le bouton « Décrocher », lève le combiné :
- * elle répond, on zoome sur son visage, on glisse vers ses ongles, les quatre mains entrent, puis une pose est cadrée.
+ * elle écoute, on zoome sur son visage qui change (perso-visage.webp se fond), on glisse vers ses ongles, les quatre mains entrent, puis une pose est cadrée.
  * L'entrée ne passe qu'une fois par visite, et jamais si la visiteuse a réduit les animations
  * ou si le téléphone bloque la lecture (économie d'énergie, réseau trop lent).
  */
@@ -124,7 +124,7 @@ export function Accueil() {
             <Image src="/telephone/combine.webp" alt="" fill sizes="(min-width: 1024px) 46vw, 90vw" loading="eager" draggable={false} className="combine" />
             <Image src="/telephone/corps.webp" alt="" fill sizes="(min-width: 1024px) 46vw, 90vw" loading="eager" draggable={false} className="corps" />
           </div>
-          <div aria-hidden className="perso"><Image src="/photos/perso.webp" alt="" fill sizes="200vw" loading="eager" draggable={false} /></div>
+          <div aria-hidden className="perso"><Image src="/photos/perso.webp" alt="" fill sizes="200vw" loading="eager" draggable={false} /><Image src="/photos/perso-visage.webp" alt="" fill sizes="200vw" loading="eager" draggable={false} className="visage" /></div>
           {MAINS.map((m) => (
             <Link key={m.slug} href={`/reserver/${m.slug}/`} aria-label={`Réserver : ${poses.find((p) => p.slug === m.slug)!.nom}`} tabIndex={acte >= 2 ? undefined : -1} className={`main main-${m.slug}`}>
               <Image src={`/mains/${m.slug}.webp`} alt="" width={m.l} height={m.h} loading="eager" draggable={false} />

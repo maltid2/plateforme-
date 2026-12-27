@@ -63,7 +63,7 @@ Le site n'enregistre aucune donnée des clientes : le formulaire est transmis à
 L'entrée joue seule : un film rendu avec Blender, où la porte s'ouvre dans les nuages et où on la traverse (4 s, bouton « Passer »).
 Ensuite, un téléphone sonne. Le bouton « Décrocher », ou le défilement, joue la scène : elle répond, on zoome sur son visage, on glisse vers ses ongles, les quatre mains entrent, puis une pose est cadrée avec son bouton de réservation.
 
-`public/photos/perso.webp` (la femme détourée) et `public/photos/fin.webp` ne sont pas versionnés : le dépôt est public et son accord n'est pas confirmé. Il faut les ajouter à la main avant la mise en ligne.
+`public/photos/perso.webp` (la femme détourée), `perso-visage.webp` (son visage bouche fermée) et `public/photos/fin.webp` ne sont pas versionnés : le dépôt est public et son accord n'est pas confirmé. Il faut les ajouter à la main avant la mise en ligne.
 L'entrée passe une fois par visite, et jamais si la visiteuse a réduit les animations.
 
 Les films d'ouverture sont dans `public/ouverture/` (`film-portrait.mp4` pour les téléphones, `film-paysage.mp4` pour les ordinateurs), les mains dans `public/mains/`.

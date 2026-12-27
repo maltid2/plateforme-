@@ -88,9 +88,9 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
     const params = {
       embed_domain: window.location.hostname,
       embed_type: "Inline",
-      background_color: "ffffff",
-      text_color: "2b1216",
-      primary_color: "a3154f",
+      background_color: "fffaf0",
+      text_color: "3a0814",
+      primary_color: "951745",
       name: `${client.prenom.trim()} ${client.nom.trim()}`,
       first_name: client.prenom.trim(),
       last_name: client.nom.trim(),

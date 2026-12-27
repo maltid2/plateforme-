@@ -16,27 +16,43 @@
   --color-muted: var(--muted);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-bordeaux: var(--bordeaux);
   --radius-md: 0px;
   --radius-lg: 0px;
 }
 
-/* Fond blanc, léopard, chrome et framboise. */
+/* Framboise, bordeaux et crème ; le rose et le léopard restent au logo et au téléphone. */
 :root {
   color-scheme: light;
-  --framboise: #a3154f;
-  --encre: #2b1216;
+  --framboise: #951745;
+  --bordeaux: #55091e;
+  --encre: #3a0814;
   --chrome: linear-gradient(180deg, #fff, #e6d8de 28%, #8d747d 50%, #f8f1f4 56%, #cdb9c1 80%, #fff);
-  --background: #ffffff;
+  --background: #fffaf0;
   --foreground: var(--encre);
   --primary: var(--framboise);
-  --primary-foreground: #ffffff;
-  --muted: #fdeef2;
+  --primary-foreground: #fffceb;
+  --accentue: var(--framboise);
+  --muted: #f8e8df;
   --destructive: #8a0018;
-  --border: rgb(163 21 79 / 0.35);
+  --border: rgb(149 23 69 / 0.35);
   --input: var(--framboise);
   --ring: var(--encre);
 }
-.accent { font-style: italic; font-weight: 500; color: var(--primary); }
+/* Les parties sur fond framboise : textes crème, accents dorés, boutons crème */
+.nuit {
+  --background: var(--framboise);
+  --foreground: #fffceb;
+  --primary: #fffceb;
+  --primary-foreground: #6b0b2b;
+  --accentue: #f6dd9a;
+  --muted: #7d0f38;
+  --border: rgb(255 252 235 / 0.4);
+  --ring: #f6dd9a;
+  background: var(--background);
+  color: var(--foreground);
+}
+.accent { font-style: italic; font-weight: 500; color: var(--accentue); }
 
 @layer base {
   * { @apply border-border outline-ring/50; }
@@ -80,7 +96,7 @@
   position: absolute;
   inset: 0 2px 3px;
   z-index: -1;
-  background: #fff4f7;
+  background: #fffceb;
   mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--d)) 100%;
 }
 .ticket-arrache { animation: arracher 0.7s ease-in both; }
@@ -98,18 +114,31 @@
 @media (min-width: 1024px) { .enseigne img { width: min(46vw, 82svh); } }
 
 /* Accueil : un plateau fixe, que le défilement fait avancer. --d va de 0 à 1 ;
-   --a : le nom s'efface et les mains entrent ; --b : la phrase ; --c : une pose est cadrée. */
+   --a : le combiné se lève ; --w : elle arrive ; --v : zoom sur le visage ; --n : on glisse vers ses ongles ;
+   --e : les mains entrent ; --b : la phrase ; --c : une pose est cadrée. */
 @property --d { syntax: "<number>"; inherits: true; initial-value: 0; }
 .accueil {
-  position: relative; height: 340svh;
-  --a: clamp(0, var(--d) / 0.34, 1); --b: clamp(0, (var(--d) - 0.2) / 0.14, 1); --c: clamp(0, (var(--d) - 0.56) / 0.2, 1);
+  position: relative; height: 640svh;
+  --a: clamp(0, var(--d) / 0.15, 1); --w: clamp(0, (var(--d) - 0.04) / 0.13, 1); --v: clamp(0, (var(--d) - 0.19) / 0.15, 1); --n: clamp(0, (var(--d) - 0.4) / 0.16, 1);
+  --e: clamp(0, (var(--d) - 0.53) / 0.13, 1); --b: clamp(0, (var(--d) - 0.63) / 0.07, 1); --c: clamp(0, (var(--d) - 0.79) / 0.13, 1);
 }
 .plateau { position: sticky; top: 0; isolation: isolate; height: 100svh; min-height: 600px; overflow: hidden; }
-.salle { position: absolute; inset: 0; overflow: hidden; }
-.velours { position: absolute; inset: -22%; background: linear-gradient(transparent 62%, var(--background) 84.5%), url(/ouverture/velours.webp) center / cover; scale: calc(1 + var(--d) * 0.5); }
-.main { position: absolute; height: var(--h); width: fit-content; outline-offset: -8px; opacity: calc(1 - var(--c) * 0.75);
+.salle { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(circle at 50% 42%, #b01c54, var(--framboise) 48%, #6f0d31); }
+/* Le téléphone */
+.telephone { --t: min(94vw, 46svh); position: absolute; left: 50%; top: 53svh; width: var(--t); height: var(--t); translate: -50% -50%; }
+.telephone img { filter: drop-shadow(0 26px 26px rgb(50 2 20 / 0.45)); }
+.combine { transform-origin: 50% 30%; transform: translate(calc(var(--a) * 22vw), calc(var(--a) * (0.35 + 0.65 * var(--a)) * -105svh)) rotate(calc(var(--a) * -48deg)); }
+.corps { transform: translateY(calc(var(--a) * var(--a) * 95svh)); }
+/* Elle : le point (--fx, --fy) de la photo se place au point (--tx, --ty) de l'écran, agrandi --s fois */
+.perso { --hp: min(84svh, 138vw); --lp: calc(var(--hp) * 0.8943);
+  --fx: calc(0.528 + 0.195 * var(--n)); --fy: calc(0.2 + 0.145 * var(--n)); --s: calc(1 + 0.62 * var(--v) + 2 * var(--n) * var(--n));
+  position: absolute; left: 0; top: 0; width: var(--lp); height: var(--hp); transform-origin: 0 0; opacity: calc(1 - clamp(0, (var(--d) - 0.565) / 0.05, 1));
+  transform: translate(calc(50vw - var(--s) * var(--fx) * var(--lp)), calc((100svh - 0.79 * var(--hp)) * (1 - var(--v)) + 36svh * var(--v) + 12svh * var(--n) + (1 - var(--w)) * (1 - var(--w)) * 105svh - var(--s) * var(--fy) * var(--hp))) scale(var(--s)); }
+.accueil:not([data-etape="ouvert"]) .perso { visibility: hidden; }
+@media (min-width: 1024px) { .telephone { --t: min(50vw, 88svh); left: 73%; top: 54%; } .perso { --hp: 92svh; } }
+.main { --a: clamp(0, (var(--d) - 0.55) / 0.24, 1); position: absolute; translate: calc(var(--dx) * 2.2 * (1 - var(--e))) calc(var(--dy) * 2.2 * (1 - var(--e))); height: var(--h); width: fit-content; outline-offset: -8px; opacity: calc(1 - var(--c) * 0.75);
   transform: translate(calc(var(--px, 0) * var(--p, 10px) + var(--ax) * (var(--a) * 1.3 - 0.3)), calc(var(--py, 0) * var(--p, 10px) + var(--ay) * (var(--a) * 1.3 - 0.3))) rotate(var(--r)) scale(calc(1 + var(--a) * 0.16)); }
-.main img { height: 100%; width: auto; max-width: none; filter: drop-shadow(0 16px 20px rgb(120 20 62 / 0.38)); transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.main img { height: 100%; width: auto; max-width: none; filter: drop-shadow(0 16px 20px rgb(50 2 20 / 0.5)); transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .main:is(:hover, :focus-visible) img { transform: scale(1.06); }
 .accueil:not([data-etape="ouvert"]) .main { visibility: hidden; }
 .main-full-deco { --h: 33svh; --r: -14deg; --dx: -70%; --dy: -60%; --ax: 9vw; --ay: 4svh; top: 5svh; left: -13vw; --p: -9px; }
@@ -127,6 +156,7 @@
 .acte { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-inline: 1.25rem; text-align: center; pointer-events: none; }
 .acte[inert] * { pointer-events: none; }
 .acte-nom { opacity: calc(1 - var(--a) * 1.9); transform: translateY(calc(var(--a) * -14svh)) scale(calc(1 + var(--a) * 0.25)); }
+.acte-parole { justify-content: flex-end; padding-bottom: 9svh; opacity: calc(clamp(0, (var(--d) - 0.23) / 0.05, 1) - clamp(0, (var(--d) - 0.4) / 0.05, 1)); background: linear-gradient(transparent 52%, rgb(85 9 30 / 0.9) 82%); }
 .acte-mains { opacity: calc(var(--b) - var(--c) * 3); transform: translateY(calc((1 - var(--b)) * 7svh - var(--c) * 7svh)); filter: drop-shadow(0 0 0.8rem var(--background)) drop-shadow(0 0 1.6rem var(--background)); }
 .acte-vedette { opacity: var(--c); }
 .viseur { position: absolute; left: 50%; top: 44%; width: min(84vw, 62svh); height: 47svh; translate: -50% -50%; scale: calc(1.5 - var(--c) * 0.5); }
@@ -140,60 +170,19 @@
 .legende h2 { text-shadow: 0 0 1rem var(--background); }
 .accueil:not([data-etape="ouvert"]) :is(.apparait, .enseigne) { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
-  .accueil[data-etape="ouvert"] .main { animation: arriver 1.3s cubic-bezier(0.16, 0.9, 0.25, 1) both; }
-  .main-duo { animation-delay: 0.1s !important; }
-  .main-deco-1 { animation-delay: 0.2s !important; }
-  .main-french { animation-delay: 0.3s !important; }
+  .accueil[data-etape="ouvert"] .telephone { animation: poser-telephone 0.8s cubic-bezier(0.2, 1.3, 0.4, 1) both, sonner 2.6s linear 1s 7; }
   .accueil[data-etape="ouvert"] .enseigne { animation: arriver-logo 0.9s cubic-bezier(0.2, 1.3, 0.4, 1) 0.1s both; }
   .accueil[data-etape="ouvert"] .apparait { animation: apparaitre 0.8s ease-out 0.7s both; }
 }
 @keyframes arriver-logo { from { opacity: 0; transform: scale(0.82); } }
 
-/* Entrée. --u : l'unité du décor ; --cy : le milieu de la porte à l'écran ; --s : l'agrandissement quand on avance */
-@property --s { syntax: "<number>"; inherits: true; initial-value: 1; }
-.accueil { --u: min(18svh, 28vw); --cy: 57%; --ecart: -0.3; }
-@media (min-width: 700px) { .accueil { --ecart: 0.32; } }
-.ciel, .seuil { position: absolute; inset: 0; }
-.ciel { z-index: -1; background: var(--background) url(/ouverture/nuages-fond.webp) center / cover; transform: translate(calc(var(--px, 0) * -8px), calc(var(--py, 0) * -5px)) scale(calc(1.04 + (var(--s) - 1) * 0.12)); }
-.seuil { z-index: 20; overflow: hidden; }
-.arche { position: absolute; left: 50%; top: var(--cy); width: calc(4.8 * var(--u)); height: calc(5 * var(--u)); margin: calc(-2.725 * var(--u)) 0 0 calc(-2.4 * var(--u)); transform-origin: 50% 54.5%; transform: scale(var(--s)); perspective: calc(5 * var(--u)); perspective-origin: 50% 54.5%; }
-.arche::before { content: ""; position: absolute; inset: 0; background: url(/ouverture/arche.webp) center / 100% 100%; mask-image: linear-gradient(#000 88%, transparent 97%); }
-.porte { position: absolute; left: calc(1.78 * var(--u)); top: calc(1.55 * var(--u)); width: calc(1.24 * var(--u)); height: calc(2.35 * var(--u)); transform-origin: 100% 50%; transform-style: preserve-3d; }
-.porte i { position: absolute; inset: 0; background: url(/ouverture/porte.webp) center / 100% 100%; }
-/* La tranche de la porte, visible quand elle pivote */
-.porte::after { content: ""; position: absolute; inset-block: 0; left: 0; width: calc(0.07 * var(--u)); background: linear-gradient(90deg, #f3e6eb, #b4517a); transform-origin: 0 50%; transform: rotateY(90deg); }
-.nuage { position: absolute; left: 50%; top: var(--cy); width: calc(9.7 * var(--u)); aspect-ratio: 3 / 2; --sens: -1; transform: translate(calc(-50% + var(--px, 0) * 16px + var(--sens) * (var(--ecart) * var(--u) + (var(--s) - 1) * 16vw)), calc(-43.4% - 0.45 * var(--u) + var(--py, 0) * 9px + (var(--s) - 1) * 5vh)) scale(calc(1 + (var(--s) - 1) * 0.6)); }
-.nuage-droite { --sens: 1; }
-.nuage i { position: absolute; inset: 0; background: url(/ouverture/nuage-gauche.webp) center / 100% 100%; mask-image: linear-gradient(#000 78%, transparent 99%); }
-.nuage-droite i { background-image: url(/ouverture/nuage-droite.webp); }
-/* Le logo au-dessus de la porte : dans l'ombre, puis une lumière le révèle de gauche à droite */
-.panneau { position: absolute; left: calc(1.46 * var(--u)); top: calc(0.44 * var(--u)); width: calc(1.88 * var(--u)); aspect-ratio: 1500 / 858; }
-.panneau i { position: absolute; inset: 0; background: url(/logo.webp) center / 100% 100%; filter: drop-shadow(0 0.02em 0.4rem rgb(120 20 62 / 0.4)); }
-.panneau .allume { mask: linear-gradient(100deg, #000 45%, transparent 55%) 100% 0 / 250% 100% no-repeat; }
-.panneau .allume::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 44%, rgb(255 255 255 / 0.95) 50%, transparent 56%) 100% 0 / 250% 100% no-repeat; mask: url(/logo.webp) center / 100% 100%; }
-.accueil:not([data-etape="ouvert"]) .salle { clip-path: inset(max(0%, var(--cy) - 1.175 * var(--u) * var(--s)) max(0%, 50% - 0.62 * var(--u) * var(--s)) max(0%, 100% - var(--cy) - 1.175 * var(--u) * var(--s))); background: radial-gradient(circle at 50% 60%, #fff3f7, #f3a5c0 45%, #d2658f); }
-@media (prefers-reduced-motion: reduce) { .seuil, .ciel, .acte-mains, .acte-vedette { display: none; } .accueil { height: auto; } }
-@media (prefers-reduced-motion: no-preference) {
-  .nuage i { animation: flotter 9s ease-in-out infinite alternate; }
-  .nuage-droite i { animation-delay: -5s; }
-  .panneau i:first-child { filter: brightness(0.62) saturate(0.7); }
-  .accueil:not([data-etape="ouvert"]) .velours { opacity: 0; }
-  .accueil[data-etape="porte"] .allume { visibility: hidden; }
-  :is(.ciel, .arche, .nuage, .salle) { transition: opacity 0.5s; }
-  .accueil[data-etape="porte"] :is(.ciel, .arche, .nuage, .salle) { opacity: 0; }
-  .accueil[data-etape="entree"] { animation: avancer 1.55s cubic-bezier(0.62, 0, 0.6, 1) 2.75s both; }
-  .accueil[data-etape="entree"] :is(.allume, .allume::after) { animation: balayer 1.6s ease-in-out 0.4s both; }
-  .accueil[data-etape="entree"] .porte { animation: pivoter 1.5s cubic-bezier(0.45, 0, 0.2, 1) 1.15s both; }
-  .accueil[data-etape="entree"] .porte i { animation: ombrer 1.5s linear 1.15s both; }
-  .accueil[data-etape="entree"] .velours { animation: approcher 1.1s ease-out 3.55s both; }
-}
-@keyframes avancer { to { --s: 13; } }
-@keyframes approcher { from { transform: scale(0.72); opacity: 0; } 70% { opacity: 1; } to { opacity: 1; } }
-@keyframes pivoter { to { transform: rotateY(122deg); } }
-@keyframes ombrer { 35%, 55% { filter: brightness(0.35); } 100% { filter: brightness(1.15); } }
-@keyframes balayer { from { mask-position: 100% 0; background-position: 100% 0; } to { mask-position: 0 0; background-position: 0 0; } }
-@keyframes flotter { from { transform: translate(-0.7%, 0.5%); } to { transform: translate(0.7%, -0.8%); } }
-@keyframes arriver { from { translate: var(--dx) var(--dy); } }
+/* Entrée : le film couvre l'écran, puis laisse place au salon */
+.seuil { position: absolute; inset: 0; z-index: 20; overflow: hidden; background: #d9839c; }
+.seuil video { transition: opacity 0.4s; }
+.accueil[data-etape="porte"] .seuil video { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .seuil, .perso, .main, .acte-parole, .acte-mains, .acte-vedette { display: none; } .accueil { height: auto; } }
+@keyframes poser-telephone { from { opacity: 0; scale: 0.7; } }
+@keyframes sonner { 0%, 46%, 100% { transform: none; } 3%, 11%, 19%, 27%, 35%, 43% { transform: rotate(-2.2deg) translate(-3px, -3px); } 7%, 15%, 23%, 31%, 39% { transform: rotate(2.2deg) translate(3px, 1px); } }
 @keyframes apparaitre { from { opacity: 0; } }
 
 /* Ruban des poses */
@@ -225,7 +214,10 @@
 
 /* Fin du site */
 .fin { position: relative; height: 100svh; min-height: 600px; overflow: hidden; background: #dd7c93; }
-.fin-phrase { position: absolute; left: 50%; top: 64%; width: min(92vw, 80svh); translate: -50% -50%; border: 2px solid var(--framboise); background: rgb(255 240 245 / 0.93); padding: 0.75em 0.9em; text-align: center; text-wrap: balance; font-family: var(--font-heading); font-size: clamp(1.3rem, 3.3svh, 2.4rem); line-height: 1.2; font-variation-settings: "opsz" 11; }
+.fin-phrase { position: absolute; left: 50%; top: 64%; width: min(92vw, 80svh); translate: -50% -50%; border: 2px solid var(--framboise); background: rgb(255 252 235 / 0.94); padding: 0.75em 0.9em; text-align: center; text-wrap: balance; font-family: var(--font-heading); font-size: clamp(1.3rem, 3.3svh, 2.4rem); line-height: 1.2; font-variation-settings: "opsz" 11; }
 
 /* Bande léopard bordée de chrome, entre deux parties du site */
 .bande-leopard::before { content: ""; display: block; height: clamp(3rem, 7vw, 5.5rem); border-block: 5px solid; border-image: linear-gradient(90deg, #fff, #9d838d 22%, #fdf7f9 40%, #b39ca5 65%, #fff 82%, #a28a93) 1; background: url(/leopard.webp) center / 26rem; }
+
+@media (min-width: 1024px) { .acte-nom { left: 0; right: 48%; } }
+@media (max-width: 1023px) { .acte-nom { justify-content: space-between; padding-block: 4.2rem 2.2rem; } .enseigne img { width: min(74vw, 32svh); } }

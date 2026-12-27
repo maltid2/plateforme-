@@ -40,7 +40,7 @@ Les photos sont réduites à 1600 px et leurs informations cachées (lieu, appar
 
 ## Composants
 
-- `components/accueil.tsx` : l'entrée par l'arche, puis le logo entouré de quatre mains.
+- `components/accueil.tsx` : l'entrée (un film 3D), puis le logo entouré de quatre mains.
 - `components/collection.tsx` : toutes les poses sur un ruban qui avance de côté avec le défilement.
 - `components/machine.tsx`, `scene.ts` et `faux-ongles.ts` : la machine à sous en 3D, un rouleau par doigt. Les ongles de chaque pose sont dessinés dans `faux-ongles.ts`.
 - `components/admin.tsx`, `lib/preparer.ts` et `lib/medias.ts` : la page admin, la préparation des fichiers et leur lecture par le site.
@@ -60,8 +60,10 @@ Le site n'enregistre aucune donnée des clientes : le formulaire est transmis à
 
 ## Entrée du site
 
-L'entrée joue seule : une lumière allume l'enseigne lettre par lettre, la porte s'ouvre et on la traverse (4,3 s, bouton « Passer »).
-Ensuite, le défilement pilote la scène : le nom, puis les quatre mains, puis une pose cadrée avec son bouton de réservation.
+L'entrée joue seule : un film rendu avec Blender, où la porte s'ouvre dans les nuages et où on la traverse (4 s, bouton « Passer »).
+Ensuite, un téléphone sonne. Le bouton « Décrocher », ou le défilement, joue la scène : elle répond, on zoome sur son visage, on glisse vers ses ongles, les quatre mains entrent, puis une pose est cadrée avec son bouton de réservation.
+
+`public/photos/perso.webp` (la femme détourée) et `public/photos/fin.webp` ne sont pas versionnés : le dépôt est public et son accord n'est pas confirmé. Il faut les ajouter à la main avant la mise en ligne.
 L'entrée passe une fois par visite, et jamais si la visiteuse a réduit les animations.
 
-Le décor est dans `public/ouverture/`, les mains dans `public/mains/`.
+Les films d'ouverture sont dans `public/ouverture/` (`film-portrait.mp4` pour les téléphones, `film-paysage.mp4` pour les ordinateurs), les mains dans `public/mains/`.

@@ -3,11 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { IconPhone } from "@tabler/icons-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { euros, poses, site } from "@/lib/site";
 
 const PREMIER_PRIX = Math.min(...poses.flatMap((p) => p.prix ?? []));
-const DECOR = ["nuages-fond", "arche", "porte", "nuage-gauche", "nuage-droite", "velours"];
 
 /** Quatre mains détourées, une par coin (placement dans globals.css). */
 const MAINS = [
@@ -20,12 +20,15 @@ const LOGO = { l: 1500, h: 858 };
 const VEDETTE = poses.find((p) => p.slug === "deco-1")!;
 
 /**
- * L'entrée joue seule : une lumière parcourt le logo, la porte s'ouvre, on la traverse.
- * Ensuite le défilement pilote la caméra (--d, de 0 à 1) : le nom, puis les quatre mains, puis une pose cadrée.
- * L'entrée ne passe qu'une fois par visite, et jamais si la visiteuse a réduit les animations.
+ * L'entrée est un film rendu en 3D : la porte s'ouvre dans les nuages, on la traverse.
+ * Ensuite un téléphone sonne. Le défilement (--d, de 0 à 1), ou le bouton « Décrocher », lève le combiné :
+ * elle répond, on zoome sur son visage, on glisse vers ses ongles, les quatre mains entrent, puis une pose est cadrée.
+ * L'entrée ne passe qu'une fois par visite, et jamais si la visiteuse a réduit les animations
+ * ou si le téléphone bloque la lecture (économie d'énergie, réseau trop lent).
  */
 export function Accueil() {
   const section = useRef<HTMLElement>(null);
+  const film = useRef<HTMLVideoElement>(null);
   const [etape, setEtape] = useState<"porte" | "entree" | "ouvert">("porte");
   const [acte, setActe] = useState(0);
   const ouvert = etape === "ouvert";
@@ -39,26 +42,28 @@ export function Accueil() {
       const image = requestAnimationFrame(() => setEtape("ouvert"));
       return () => cancelAnimationFrame(image);
     }
-    // Le décor doit être chargé avant de partir ; sur un réseau lent, on n'attend pas plus de 3 s.
-    let annule = false;
-    const charge = Promise.allSettled(["/logo.webp", ...DECOR.map((n) => `/ouverture/${n}.webp`)].map((src) => Object.assign(new window.Image(), { src }).decode()));
-    const limite = new Promise((ok) => setTimeout(ok, 3000));
-    Promise.race([charge, limite]).then(() => {
-      if (!annule) setEtape((e) => (e === "porte" ? "entree" : e));
-    });
+    const v = film.current!;
+    const ouvrir = () => setEtape("ouvert");
+    const limite = setTimeout(ouvrir, 5000);
+    const lance = () => {
+      clearTimeout(limite);
+      setEtape((e) => (e === "porte" ? "entree" : e));
+      try {
+        sessionStorage.setItem("entree-vue", "1");
+      } catch {}
+    };
+    v.addEventListener("playing", lance, { once: true });
+    v.addEventListener("ended", ouvrir);
+    v.addEventListener("error", ouvrir);
+    v.src = `/ouverture/film-${window.matchMedia("(max-aspect-ratio: 1/1)").matches ? "portrait" : "paysage"}.mp4`;
+    v.play().catch((e: DOMException) => e.name === "NotAllowedError" && ouvrir());
     return () => {
-      annule = true;
+      clearTimeout(limite);
+      v.removeEventListener("playing", lance);
+      v.removeEventListener("ended", ouvrir);
+      v.removeEventListener("error", ouvrir);
     };
   }, []);
-
-  useEffect(() => {
-    if (etape !== "entree") return;
-    try {
-      sessionStorage.setItem("entree-vue", "1");
-    } catch {}
-    const fin = setTimeout(() => setEtape("ouvert"), 4300);
-    return () => clearTimeout(fin);
-  }, [etape]);
 
   useEffect(() => {
     const s = section.current!;
@@ -67,7 +72,7 @@ export function Accueil() {
       const course = s.offsetHeight - window.innerHeight;
       const d = course > 0 ? Math.min(1, Math.max(0, -s.getBoundingClientRect().top / course)) : 0;
       s.style.setProperty("--d", d.toFixed(4));
-      setActe(d < 0.2 ? 0 : d < 0.62 ? 1 : 2);
+      setActe(d < 0.08 ? 0 : d < 0.5 ? 1 : d < 0.78 ? 2 : 3);
     };
     suivre();
     window.addEventListener("scroll", suivre, { passive: true });
@@ -78,11 +83,35 @@ export function Accueil() {
     };
   }, []);
 
+  /** Le combiné se lève et la scène se joue toute seule ; un geste de la visiteuse reprend la main. */
+  const decrocher = () => {
+    const s = section.current!;
+    const haut = window.scrollY + s.getBoundingClientRect().top;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      document.getElementById("poses")?.scrollIntoView();
+      return;
+    }
+    const but = haut + (s.offsetHeight - window.innerHeight) * 0.72;
+    const depart = window.scrollY;
+    const stop = new AbortController();
+    for (const geste of ["wheel", "touchstart", "keydown", "pointerdown"]) window.addEventListener(geste, () => stop.abort(), { signal: stop.signal, passive: true });
+    let debut = 0;
+    const avancer = (t: number) => {
+      if (stop.signal.aborted) return;
+      debut ||= t;
+      const u = Math.min(1, (t - debut) / 8000);
+      window.scrollTo({ top: depart + (but - depart) * (u < 0.1 ? u * u * 5 : u > 0.9 ? 0.9 - (1 - u) ** 2 * 5 + 0.05 : u - 0.05) / 0.95, behavior: "instant" });
+      if (u < 1) requestAnimationFrame(avancer);
+      else stop.abort();
+    };
+    requestAnimationFrame(avancer);
+  };
+
   return (
     <section
       ref={section}
       data-etape={etape}
-      className="accueil"
+      className="accueil nuit"
       onPointerMove={(e) => {
         if (etape === "entree" || e.pointerType !== "mouse") return;
         e.currentTarget.style.setProperty("--px", String((e.clientX / window.innerWidth) * 2 - 1));
@@ -90,12 +119,14 @@ export function Accueil() {
       }}
     >
       <div className="plateau">
-        {!ouvert && <div aria-hidden className="ciel" />}
-
         <div className="salle">
-          <div aria-hidden className="velours" />
+          <div aria-hidden className="telephone">
+            <Image src="/telephone/combine.webp" alt="" fill sizes="(min-width: 1024px) 46vw, 90vw" loading="eager" draggable={false} className="combine" />
+            <Image src="/telephone/corps.webp" alt="" fill sizes="(min-width: 1024px) 46vw, 90vw" loading="eager" draggable={false} className="corps" />
+          </div>
+          <div aria-hidden className="perso"><Image src="/photos/perso.webp" alt="" fill sizes="200vw" loading="eager" draggable={false} /></div>
           {MAINS.map((m) => (
-            <Link key={m.slug} href={`/reserver/${m.slug}/`} aria-label={`Réserver : ${poses.find((p) => p.slug === m.slug)!.nom}`} className={`main main-${m.slug}`}>
+            <Link key={m.slug} href={`/reserver/${m.slug}/`} aria-label={`Réserver : ${poses.find((p) => p.slug === m.slug)!.nom}`} tabIndex={acte >= 2 ? undefined : -1} className={`main main-${m.slug}`}>
               <Image src={`/mains/${m.slug}.webp`} alt="" width={m.l} height={m.h} loading="eager" draggable={false} />
             </Link>
           ))}
@@ -103,17 +134,12 @@ export function Accueil() {
 
         {!ouvert && (
           <div className="seuil">
-            <div aria-hidden className="arche">
-              <div className="panneau"><i /><i className="allume" /></div>
-              <div className="porte"><i /></div>
-            </div>
-            <div aria-hidden className="nuage nuage-gauche"><i /></div>
-            <div aria-hidden className="nuage nuage-droite"><i /></div>
+            <video ref={film} aria-hidden muted playsInline preload="auto" disablePictureInPicture className="size-full object-cover" />
             <Button variant="outline" onClick={() => setEtape("ouvert")} className="absolute right-5 bottom-5 h-11 bg-background/70! px-5 text-base!">Passer</Button>
           </div>
         )}
 
-        <header className="apparait absolute inset-x-0 top-0 z-10 flex justify-center bg-linear-to-b from-background/80 to-transparent px-5 pt-3 pb-6 lg:pt-6">
+        <header className="apparait absolute inset-x-0 top-0 z-10 flex justify-center bg-bordeaux px-5 py-1">
           <nav aria-label="Principale" className="flex items-center gap-7">
             <a href="#poses" className="flex min-h-11 items-center hover:underline">Poses et tarifs</a>
             <a href="#machine" className="flex min-h-11 items-center hover:underline">Tirage</a>
@@ -125,18 +151,22 @@ export function Accueil() {
           <h1 className="enseigne"><Image src="/logo.webp" alt="Ynailsk" width={LOGO.l} height={LOGO.h} loading="eager" draggable={false} /></h1>
           <div className="apparait pointer-events-auto">
             <p className="mx-auto mt-3 max-w-[21rem] text-lg text-pretty lg:max-w-[30rem] lg:text-xl">Pose d’ongles en résine à {site.ville}, à&nbsp;partir&nbsp;de&nbsp;{euros(PREMIER_PRIX)}.</p>
-            <div className="mt-6 flex justify-center gap-3">
-              <a href="#poses" className={buttonVariants({ className: "h-14 px-9 text-lg! lg:px-12" })}>Réserver</a>
-              <a href="#machine" className={buttonVariants({ variant: "outline", className: "h-14 border-primary! bg-background/60! px-5 text-lg!" })}>Tirer au sort</a>
+            <div className="mt-5 flex justify-center gap-3">
+              <Button className="h-14 px-7 text-lg! lg:px-10" onClick={decrocher}><IconPhone className="size-6" />Décrocher</Button>
+              <a href="#poses" className={buttonVariants({ variant: "outline", className: "h-14 border-primary! bg-transparent! px-6 text-lg!" })}>Réserver</a>
             </div>
           </div>
         </div>
 
-        <div inert={acte !== 1} className="acte acte-mains">
+        <div inert={acte !== 1} className="acte acte-parole">
+          <h2 className="titre">Allô ? <em className="accent block">On parle de vos ongles.</em></h2>
+        </div>
+
+        <div inert={acte !== 2} className="acte acte-mains">
           <h2 className="titre max-w-[6em]">Quatre poses. <em className="accent block">Laquelle est à vous ?</em></h2>
         </div>
 
-        <div inert={acte !== 2} className="acte acte-vedette">
+        <div inert={acte !== 3} className="acte acte-vedette">
           <div aria-hidden className="viseur"><i /><i /><i /><i /></div>
           <div className="legende pointer-events-auto">
             <h2 className="font-heading text-3xl lg:text-5xl">{VEDETTE.nom}</h2>

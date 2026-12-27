@@ -129,7 +129,7 @@ export async function creerScene(canvas: HTMLCanvasElement, slugs: string[], imm
   image.anisotropy = 8;
   function ecrire(texte: string) {
     const c = ecran.getContext("2d")!;
-    c.fillStyle = "#a3154f";
+    c.fillStyle = "#951745";
     c.fillRect(0, 0, 1400, 256);
     let taille = 170;
     do c.font = `italic 500 ${(taille -= 6)}px ${POLICE}`;

@@ -5,7 +5,7 @@ const lien = "inline-flex min-h-11 items-center gap-3 hover:underline";
 
 export function Pied() {
   return (
-    <footer id="contact" className="bande-leopard">
+    <footer id="contact" className="bande-leopard nuit" style={{ background: "var(--bordeaux)" }}>
       <div className="grid gap-12 px-5 py-16 md:grid-cols-[1.4fr_1fr_1fr] lg:px-10">
         <div>
           <h2 className="titre">{site.ville}</h2>

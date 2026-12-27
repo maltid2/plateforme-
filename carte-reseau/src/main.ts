@@ -28,7 +28,6 @@ import { creerRattachement } from "./ui/rattacher.ts";
 import { supprimerFond } from "./ui/fondsCarte.ts";
 import { creerTempsReel, serviParRelais } from "./ui/tempsReel.ts";
 import { installerExports } from "./ui/exports.ts";
-import { machine } from "./machines.ts";
 import { installerPanneau } from "./ui/panneau.ts";
 import { notifier } from "./ui/toast.ts";
 import { icone, poserIcones } from "./ui/icones.ts";
@@ -313,7 +312,7 @@ function recalculer() {
   legende.classList.toggle("repliee", prefs.legendeRepliee);
   legende.replaceChildren(titre, ...(Object.keys(APPARENCE) as Genre[]).filter((g) => presents.has(g)).map((g) => {
     const s = document.createElement("span");
-    s.innerHTML = machine(g);
+    s.innerHTML = `<i style="background:${APPARENCE[g].couleur}"></i>`;
     s.append(GENRES[g].libelle);
     return s;
   }));

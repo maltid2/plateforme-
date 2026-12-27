@@ -296,7 +296,6 @@ body:not(.mode-texte) .alertes .n { display: none; }
 .legende-titre .ic { width: 14px; height: 14px; }
 .legende.repliee > span { display: none; }
 .legende.repliee .legende-titre { flex-basis: auto; padding: 0; }
-.legende .machine { width: 18px; height: 18px; }
 .legende i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
 .legende i.trait { width: 16px; height: 3px; border-radius: 2px; }
 .vide { position: absolute; inset: 0; display: grid; place-items: center; color: var(--sourd); text-align: center; padding: 24px; line-height: 1.8; pointer-events: none; }
@@ -328,8 +327,8 @@ body:not(.mode-texte) .alertes .n { display: none; }
 .formulaire select:disabled { opacity: 0.5; }
 .f-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 6px; margin-bottom: 4px; }
 .f-types button {
-  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px 7px; border-radius: var(--r-l); font-size: 11.5px;
-  background: var(--carte); color: var(--sourd); border-color: transparent;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px 7px; border-radius: var(--r-s); font-size: 11.5px;
+  background: transparent; color: var(--sourd);
 }
 .f-types .machine { width: 44px; height: 44px; }
 .f-types button[aria-checked="true"] { border-color: var(--acc); color: var(--encre); font-weight: 600; background: rgba(var(--acc-rgb), 0.16); }
@@ -352,7 +351,7 @@ button.primaire:hover { background: var(--acc-clair); }
   flex: 1; min-width: 0; display: flex; gap: 8px; align-items: center; text-align: left; border: 0; background: transparent; padding: 5px 6px; border-radius: 7px; font-size: 12.5px;
 }
 .f-voir:hover { background: rgba(255, 255, 255, 0.04); }
-.f-voir .machine { width: 20px; height: 20px; }
+.f-voir i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); flex: none; }
 .f-voir b { font-family: var(--mono); font-weight: 600; white-space: nowrap; }
 .f-voir span { color: #82aaff; font-family: var(--mono); font-size: 11.5px; }
 .f-voir em { color: var(--sourd); font-style: normal; font-size: 11.5px; margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -706,7 +705,6 @@ body.theme-clair {
   color-scheme: light;
 }
 .theme-clair .commandes, .theme-clair .pied, .theme-clair .saisie { background: #ffffff; }
-.theme-clair .f-types button:not([aria-checked="true"]) { background: var(--carte2); }
 .theme-clair .commandes .menu-corps, .theme-clair .suggestions, .theme-clair dialog.colonnes { background: #ffffff; color: var(--encre); border-color: var(--trait); box-shadow: 0 18px 50px -18px rgba(15, 23, 42, 0.35); }
 .theme-clair dialog.colonnes::backdrop { background: rgba(15, 23, 42, 0.35); }
 .theme-clair .fiche { background: rgba(255, 255, 255, 0.98); box-shadow: 0 24px 60px -24px rgba(15, 23, 42, 0.45); }
@@ -913,8 +911,7 @@ button.s-eq:hover { border-color: var(--acc); color: var(--acc-lien); }
 .fiche td.act .ic, .f-mini .ic { width: 14px; height: 14px; }
 .zooms button .ic { width: 15px; height: 15px; }
 /* ---------- accueil : quatre cartes, chacune avec sa machine ---------- */
-.accueil-choix button { border-radius: var(--r-l); transition: border-color var(--t), background-color var(--t), transform var(--t); }
-.accueil-choix button:hover { transform: translateY(-1px); box-shadow: var(--ombre); }
+.accueil-choix button { border-radius: var(--r-l); transition: border-color var(--t), background-color var(--t); }
 .accueil-choix .machine { width: 56px; height: 56px; }
 
 /* Menus : entrées alignées à gauche (les boutons des barres sont centrés) */
@@ -1075,11 +1072,5 @@ i.g-batiment { clip-path: polygon(50% 0, 100% 45%, 100% 100%, 0 100%, 0 45%); bo
   background: var(--bg2); color: var(--encre); border: 1px solid rgba(var(--acc-rgb), 0.45); box-shadow: var(--ombre); font-size: 12.5px; line-height: 1.45; z-index: 3; }
 .gps-appel[hidden] { display: none; }
 
-/* ---------- machines illustrées (machines.ts) : elles réagissent au survol ---------- */
+/* ---------- machines (machines.ts) ---------- */
 svg.machine { flex: none; display: block; }
-.f-types .machine, .accueil-choix .machine { transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1); }
-.f-types button:hover .machine { transform: translateY(-3px) scale(1.08); }
-.f-types button[aria-checked="true"] .machine { transform: scale(1.1); }
-.accueil-choix button:hover .machine { transform: rotate(-4deg) scale(1.1); }
-.fiche .tete .machine { animation: machine-arrive 380ms cubic-bezier(0.34, 1.56, 0.64, 1); }
-@keyframes machine-arrive { from { transform: scale(0.6) rotate(-8deg); opacity: 0; } }

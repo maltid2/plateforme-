@@ -59,7 +59,7 @@ export function icone(nom: keyof typeof TRACES | string): string {
   return `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
 }
 
-/** Remplace chaque <i data-ic="…"> de la page par son icône, et <i data-machine="…"> par la machine illustrée. */
+/** Remplace chaque <i data-ic="…"> de la page par son icône, et <i data-machine="…"> par le dessin de la machine. */
 export function poserIcones(racine: ParentNode = document) {
   racine.querySelectorAll<HTMLElement>("i[data-ic]").forEach((i) => { i.outerHTML = icone(i.dataset.ic!); });
   racine.querySelectorAll<HTMLElement>("i[data-machine]").forEach((i) => { i.outerHTML = machine(i.dataset.machine as Machine); });

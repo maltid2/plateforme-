@@ -677,7 +677,7 @@ export function creerFormulaire(racine: HTMLElement, acces: Acces) {
         eqs.filter((e) => (e.point ?? "") === p).forEach((e) => {
           const b = brancheDe(e);
           html.push(`<div class="f-eq" data-nom="${echap(e.nom)}" style="--c:${APPARENCE[e.genre].couleur}">
-            <button type="button" class="f-voir" data-a="voir" title="Voir sur la carte">${machine(e.genre)}<b>${echap(e.nom)}</b><span>${echap(e.ip ?? "")}</span>${b ? `<em>→ ${echap(b)}</em>` : ""}</button>
+            <button type="button" class="f-voir" data-a="voir" title="Voir sur la carte"><i></i><b>${echap(e.nom)}</b><span>${echap(e.ip ?? "")}</span>${b ? `<em>→ ${echap(b)}</em>` : ""}</button>
             <button type="button" class="f-mini" data-a="modifier" title="Modifier" aria-label="Modifier ${echap(e.nom)}">${icone("crayon")}</button>
             <button type="button" class="f-mini danger" data-a="supprimer" title="Supprimer" aria-label="Supprimer ${echap(e.nom)}">${icone("corbeille")}</button>
           </div>`);

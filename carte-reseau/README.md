@@ -26,7 +26,7 @@ switch, sans pare-feu ni onduleur.
 
 ## Installer : un seul fichier, rien d'autre
 
-**`topologie-reseau-v2.5.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
+**`topologie-reseau-v2.6.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
 l'ouvre en double-cliquant (Edge, Chrome ou Firefox). Pas d'installation, pas
 de compte, pas de serveur.
 
@@ -36,10 +36,10 @@ de compte, pas de serveur.
   sécurité (`connect-src 'none'`, aucune ressource externe) ; le navigateur
   bloque toute tentative d'envoi. Vérifié : zéro requête réseau en usage.
 - **Les données restent sur le poste**, dans le navigateur qui ouvre le fichier.
-- **Intégrité** : `topologie-reseau-v2.5.html.sha256` donne l'empreinte du fichier
+- **Intégrité** : `topologie-reseau-v2.6.html.sha256` donne l'empreinte du fichier
   livré. Avant de le déployer, vérifiez-la :
   ```powershell
-  Get-FileHash .\topologie-reseau-v2.5.html -Algorithm SHA256
+  Get-FileHash .\topologie-reseau-v2.6.html -Algorithm SHA256
   ```
 - **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
   une courte fenêtre rappelle que le fichier est réservé à la cellule
@@ -301,8 +301,8 @@ Elle est aussi dans la visionneuse (onglets utiles à la lecture seulement).
   les remarques en ouvre la liste.
 - Carte vide : un accueil propose les relevés, un Excel, le formulaire ou un
   exemple.
-- **Les machines** (switch, caméra, serveur…) sont des dessins en couleur,
-  les mêmes dans le formulaire, sur le plan, la fiche, la légende et les
+- **Les machines** (switch, caméra, serveur…) sont dessinées comme du
+  vrai matériel, les mêmes dans le formulaire, sur le plan, la fiche et les
   exports (`src/machines.ts`).
 
 ## Dépannage
@@ -571,13 +571,15 @@ l'accent (*Apparence › Accent* : « INEO » par défaut).
 ## Versions
 
 Une seule source : `version` dans `package.json`. Elle s'affiche dans l'outil
-(« Topologie réseau v2.5 ») et donne son nom au fichier livré :
+(« Topologie réseau v2.6 ») et donne son nom au fichier livré :
 `npm run fichier` produit `topologie-reseau-v<majeur.mineur>.html` et son
 empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
-- **v2.5** — nouvelle interface : machines illustrées, saisie repliable, barre
+- **v2.6** — machines redessinées comme du vrai matériel (métal, plastique,
+  verre), sans animation
+- **v2.5** — nouvelle interface : machines dessinées, saisie repliable, barre
   des commandes unique, barre d'état, bleu marine INEO
 - **v2.4** — carte Île-de-France entière préparée une fois (rues, bâtiments)
   puis sans Internet pour tous les sites ; la Carte GPS s'ouvre sur
@@ -695,7 +697,7 @@ npm run fichier    # reconstruit topologie-reseau-v<version>.html et son emprein
 | `src/ui/exports.ts` | exports SVG, PNG, PDF, GLB et visionneuse |
 | `src/ui/couleurs.ts`, `src/ui/colonnes.ts` | fenêtres « Couleurs » et « Ce que l'outil a compris de votre tableau » |
 | `src/ui/outils.ts`, `src/ui/toast.ts`, `src/ui/panneau.ts` | outils communs, message en bas de l'écran, panneau de saisie (replié, largeur) |
-| `src/machines.ts`, `src/ui/icones.ts` | machines illustrées en couleur, icônes au trait des boutons |
+| `src/machines.ts`, `src/ui/icones.ts` | dessins des machines, icônes au trait des boutons |
 | `src/explication.ts` | la ligne du curseur expliquée en français (mode Texte) |
 | `src/boites.ts` | petites fenêtres de l'outil (à la place de alert / prompt / confirm) |
 | `src/baies.ts`, `src/elevation.ts` | contenu des baies et vue de face (onglet Baies, PDF) |

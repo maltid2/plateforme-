@@ -19,10 +19,12 @@ import type { Vue3D } from "./vue3d.ts";
 import { choisirColonnes, LIBELLE_COLONNE } from "./ui/colonnes.ts";
 import { lireCouleurs, ouvrirCouleurs } from "./ui/couleurs.ts";
 import { dessinerFiche } from "./ui/fiche.ts";
-import { dateEtat, LIBELLE_ETAT, listerCameras, portsEnDirect, type LigneCamera } from "./cameras.ts";
+import { dateEtat, LIBELLE_ETAT, libelleFlux, listerCameras, portsEnDirect, type LigneCamera } from "./cameras.ts";
 import { $, dateDuJour, fermerMenu, nomFichier, pl, surFichiers, telecharger } from "./ui/outils.ts";
 import { creerPreconisations } from "./ui/preconisations.ts";
-import { creerCarteGps } from "./ui/gps.ts";
+import { creerCarteGps, tableauxDe } from "./ui/gps.ts";
+import { nomLogiciel } from "./genetec.ts";
+import { estTableauPositions } from "./positions.ts";
 import { avertirConfidentialite } from "./ui/avertissement.ts";
 import { importerReleves, telechargerCarte, telechargerRelais, telechargerScript } from "./ui/releves.ts";
 import { creerRattachement } from "./ui/rattacher.ts";
@@ -384,13 +386,13 @@ function suivreCameras() {
   lignesCameras.forEach((l, nom) => {
     const allume = portsDirect?.get(nom);
     if (allume !== undefined) reperes.set(nom, { classe: allume ? "r-ok" : "r-coupe", titre: `En direct : port ${allume ? "allumé" : "coupé"}` });
-    else if (l.etat === "hors ligne") reperes.set(nom, { classe: "r-fige", titre: `Hors ligne dans Genetec ${dateEtat(l.date)}` });
+    else if (l.etat === "hors ligne") reperes.set(nom, { classe: "r-fige", titre: `Hors ligne dans ${nomLogiciel(active().genetec)} ${dateEtat(l.date)}` });
   });
   plan.reperes(reperes);
   // La légende n'explique que les ronds présents sur le plan.
   legende.querySelectorAll(".leg-etat").forEach((n) => n.remove());
   const vus = new Set([...reperes.values()].map((r) => r.classe));
-  for (const [classe, texte] of [["r-fige", "Hors ligne à l'export Genetec"], ["r-ok", "Port allumé (direct)"], ["r-coupe", "Port coupé (direct)"]] as const) {
+  for (const [classe, texte] of [["r-fige", "Hors ligne à l'export"], ["r-ok", "Port allumé (direct)"], ["r-coupe", "Port coupé (direct)"]] as const) {
     if (!vus.has(classe)) continue;
     const s = document.createElement("span");
     s.className = "leg-etat";
@@ -405,8 +407,9 @@ function suiviDe(nom: string): [string, string][] {
   const l = lignesCameras.get(nom), allume = portsDirect?.get(nom);
   return [
     ...(allume === undefined ? [] : [["Port en direct", allume ? "allumé" : "coupé"] as [string, string]]),
-    ...(l && l.etat !== "inconnu" ? [["État Genetec", `${LIBELLE_ETAT[l.etat]} ${dateEtat(l.date)}`] as [string, string]] : []),
+    ...(l && l.etat !== "inconnu" ? [[`État ${nomLogiciel(active().genetec)}`, `${LIBELLE_ETAT[l.etat]} ${dateEtat(l.date)}`] as [string, string]] : []),
     ...(l?.archiveur ? [["Archiveur", l.archiveur] as [string, string]] : []),
+    ...(l?.flux ?? []).map((f, i, t) => [t.length > 1 ? `Flux ${i + 1}` : "Flux", libelleFlux(f)] as [string, string]),
   ];
 }
 
@@ -438,14 +441,17 @@ surFichiers("f-fond", async (l) => {
   }
   catch (err) { void informer("Fond de carte illisible", (err as Error).message); }
 });
-// Genetec : comparaison dans les préconisations, et ses noms donnés aux caméras du relevé.
+// Genetec ou Milestone : comparaison dans les préconisations, noms donnés aux caméras du relevé, et positions GPS s'il y en a.
 surFichiers("f-genetec", async (l) => {
   await preconisations.importerGenetec(l);
+  for (const f of l) {
+    try { if ((await tableauxDe(f)).some(estTableauPositions)) { await gps.ajouter(f); enregistrer(); } } catch { /* aucune position renseignée */ }
+  }
   const liens = rattachement.relier();
   suivreCameras();
   remplirFiche();
   gps.rafraichir();
-  if (liens) { enregistrer(); notifier(`Genetec rattaché à « ${active().nom} » : ${liens}.`); }
+  if (liens) { enregistrer(); notifier(`${nomLogiciel(active().genetec)} rattaché à « ${active().nom} » : ${liens}.`); }
 });
 
 /**

@@ -7,7 +7,8 @@
  */
 import "./releve/carto-core.js";
 import { analyser, type Equipement } from "./saisie.ts";
-import type { Genetec } from "./genetec.ts";
+import { macSimple, type Genetec } from "./genetec.ts";
+import { estClasseurMilestone, estExportMilestone } from "./milestone.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const C = (globalThis as any).CartoCore;
@@ -16,7 +17,6 @@ const C = (globalThis as any).CartoCore;
 export type FicheCamera = { nom: string; ip: string; mac: string; modele: string; source: string };
 export type Cameras = { sources: { nom: string; date: string; lignes: number }[]; fiches: FicheCamera[] };
 
-const macSimple = (s: string) => { const h = String(s ?? "").toLowerCase().replace(/[^0-9a-f]/g, ""); return h.length === 12 ? h : ""; };
 const plier = (s: string) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 
 /** Les caméras d'un tableau : une colonne Nom, et l'IP ou la MAC (en-têtes en français ou en anglais). */
@@ -47,10 +47,11 @@ export function fichesGenetec(g: Genetec | undefined): FicheCamera[] {
   return (g?.unites ?? []).filter((u) => u.nom).map((u) => ({ nom: u.nom.split(" / ")[0].trim(), ip: u.ip, mac: macSimple(u.mac), modele: [u.fabricant, u.modele].filter(Boolean).join(" "), source: u.source }));
 }
 
-/** Un export Genetec (colonnes Archiveur / État, ou débits des flux) plutôt qu'une liste de caméras du client. */
+/** Un export Genetec (colonnes Archiveur / État, ou débits des flux) ou Milestone, plutôt qu'une liste de caméras du client. */
 export function estExportGenetec(tableaux: string[][][]): boolean {
-  return tableaux.some((rows) => {
+  return estClasseurMilestone(tableaux) || tableaux.some((rows) => {
     if (!rows.length) return false;
+    if (estExportMilestone(rows)) return true;
     if (C.classifyGenetec(rows) === "cfg") return true;
     const r = C.parseGenetecRows(rows, "");
     return !r.error && (r.cols as string[]).some((c) => /^(Archiveur|État)\b/.test(c));

@@ -1,6 +1,6 @@
 /**
  * Le rapport de préconisations (bouton « Préconisations ») :
- * sécurité, flux et comparaison avec Genetec, dans une grande fenêtre
+ * sécurité, flux et comparaison avec Genetec ou Milestone, dans une grande fenêtre
  * imprimable. L'export Genetec est gardé avec la topologie.
  */
 import { analyserSecurite } from "../securite.ts";
@@ -9,6 +9,9 @@ import type { Inventaire } from "../saisie.ts";
 import type { Topologie } from "../projets.ts";
 import { lireTableur } from "../tableur.ts";
 import { lireTexte, pl } from "./outils.ts";
+import { informer } from "../boites.ts";
+import { nomLogiciel } from "../genetec.ts";
+import { ALERTE_MOTS_DE_PASSE, contientMotsDePasse } from "../milestone.ts";
 import { notifier } from "./toast.ts";
 
 export type ContextePreconisations = {
@@ -96,10 +99,10 @@ export function creerPreconisations(ctx: ContextePreconisations) {
       const re = new RegExp(`(^|[\\s>,:|])${ancien.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=$|[\\s:|,<]|->)`, "gim");
       texte = texte.replace(re, (_m, avant) => `${avant}${nouveau}`);
     }
-    ctx.ecrireTexte(texte, `${pl(paires.length, "équipement")} ${paires.length > 1 ? "renommés" : "renommé"} avec les noms Genetec.`);
+    ctx.ecrireTexte(texte, `${pl(paires.length, "équipement")} ${paires.length > 1 ? "renommés" : "renommé"} avec les noms ${nomLogiciel(ctx.topologie().genetec)}.`);
   }
 
-  /** Un export Genetec (.csv / .xlsx) ajouté à la topologie affichée. */
+  /** Un export Genetec (.csv / .xlsx) ou Milestone (.csv) ajouté à la topologie affichée. */
   async function ajouterGenetec(f: File): Promise<string> {
     const { lireGenetec, lignesCsv } = await import("../genetecLecture.ts");
     const tableaux = /\.xlsx$/i.test(f.name)
@@ -107,7 +110,7 @@ export function creerPreconisations(ctx: ContextePreconisations) {
       : [lignesCsv(await lireTexte(f))];
     const r = lireGenetec(tableaux, f.name, ctx.topologie().genetec, new Date(f.lastModified).toISOString());
     ctx.topologie().genetec = r.genetec;
-    return r.msg;
+    return contientMotsDePasse(tableaux) ? `${r.msg}. ${ALERTE_MOTS_DE_PASSE}` : r.msg;
   }
 
   async function importerGenetec(fichiers: File[]) {
@@ -117,7 +120,8 @@ export function creerPreconisations(ctx: ContextePreconisations) {
     }
     ctx.enregistrer();
     if (fenetre?.open) remplir();
-    else notifier(`Genetec : ${msgs.join(" · ")}. Voir l'onglet « Caméras » et « Préconisations ».`);
+    if (msgs.some((m) => m.includes(ALERTE_MOTS_DE_PASSE))) void informer("Export importé", msgs.join("\n\n"));
+    else if (!fenetre?.open) notifier(`Export vidéo : ${msgs.join(" · ")}. Voir l'onglet « Caméras » et « Préconisations ».`);
   }
 
   return {

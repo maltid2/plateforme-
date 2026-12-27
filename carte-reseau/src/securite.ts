@@ -16,7 +16,7 @@
  * relèvent du dépannage plutôt que de la sécurité.
  */
 import { lireMasque, type Equipement, type Genre, type Inventaire } from "./saisie.ts";
-import { comparerGenetec, type Comparaison, type Genetec, type Rapprochement } from "./genetec.ts";
+import { comparerGenetec, nomLogiciel, type Comparaison, type Genetec, type Rapprochement } from "./genetec.ts";
 import {
   accesVlan, controlerLien, controlerPort, desactiverPorts, emplacement, igmpSnooping, macDuPort, marqueDe, NOM_MARQUE, relancerPoe,
   renommer, trunkAutorises, verifierAgregation, verrouillageMac, vlanNatif, type Marque,
@@ -53,7 +53,7 @@ export type Bilan = {
   versions: Version[];
   /** Flux vidéo : charge des liens et des archiveurs, et les mesures qui en découlent. */
   flux: BilanFlux; mesuresFlux: Mesure[];
-  genetec: Comparaison; sourcesGenetec: Genetec["sources"];
+  genetec: Comparaison; logiciel: string; sourcesGenetec: Genetec["sources"];
   /** Des relevés de switchs ont-ils été importés ? (sinon beaucoup de points restent « à vérifier ») */
   releve: boolean;
 };
@@ -142,7 +142,7 @@ export function analyserSecurite(inv: Inventaire, genetec?: Genetec | null): Bil
   const voisin = (e: Equipement) => /voisin/i.test(val(e, "source") ?? "");
   const cameras = de(["camera"]), switchs = de(["switch"]).filter((s) => !voisin(s)), serveurs = de(VIDEO_SRV);
   const releve = switchs.some((s) => val(s, "ports-relevés") || val(s, "firmware") || val(s, "releve-date"));
-  const cg = comparerGenetec(inv, genetec);
+  const cg = comparerGenetec(inv, genetec), vms = nomLogiciel(genetec);
   const bf = analyserFlux(inv, cg);
   const mq = (nom: string): Marque => { const e = parNom.get(nom); return e ? marqueDe(e) : "autre"; };
   /** Un bloc de commandes, avec la syntaxe utilisée (pour repérer une marque mal reconnue). */
@@ -246,19 +246,19 @@ export function analyserSecurite(inv: Inventaire, genetec?: Genetec | null): Bil
   const ips = new Map<string, string[]>();
   eq.forEach((e) => { const ip = e.ip?.split("/")[0]; if (ip) ips.set(ip, [...(ips.get(ip) ?? []), e.nom]); });
   const elIp: Element[] = [...ips].filter(([, n]) => n.length > 1).map(([ip, n]) => ({ cible: n[0], texte: `${ip} est utilisée par ${n.join(" et ")}`, commandes: [] }));
-  cg.doublonsIp.forEach((d) => elIp.push({ cible: "", texte: `${d.ip} est utilisée par ${d.noms.join(" et ")} dans Genetec`, commandes: [] }));
+  cg.doublonsIp.forEach((d) => elIp.push({ cible: "", texte: `${d.ip} est utilisée par ${d.noms.join(" et ")} dans ${vms}`, commandes: [] }));
   anomaliesDe((t) => EST_IP.test(t)).forEach((a) => elIp.push({ cible: a.cible, texte: a.texte, commandes: [] }));
   mesure({ id: "ip", classe: 1, titre: "Une adresse IP pour un seul équipement",
     pourquoi: "Deux équipements avec la même IP se coupent l'un l'autre : la caméra « disparaît » par moments, et c'est long à comprendre.",
     impact: "plus-rapide", impactTexte: "Supprime des pannes intermittentes.", elements: elIp });
 
   // Des IP fixes.
-  const elFixes: Element[] = cg.ecartsIp.map((r) => ({ cible: r.eq!.nom, texte: `${r.eq!.ip} sur le réseau, ${r.unite.ip} dans Genetec : l'IP a changé (DHCP ?). Lui donner une IP fixe et corriger Genetec.`, commandes: [] }));
+  const elFixes: Element[] = cg.ecartsIp.map((r) => ({ cible: r.eq!.nom, texte: `${r.eq!.ip} sur le réseau, ${r.unite.ip} dans ${vms} : l'IP a changé (DHCP ?). Lui donner une IP fixe et corriger ${vms}.`, commandes: [] }));
   mesure({ id: "ip-fixes", classe: 1, titre: "Des IP fixes pour les caméras et les serveurs",
-    pourquoi: "Une caméra dont l'IP change est perdue par Genetec : plus d'image, plus d'enregistrement.",
+    pourquoi: `Une caméra dont l'IP change est perdue par ${vms} : plus d'image, plus d'enregistrement.`,
     impact: "plus-rapide", impactTexte: "Une caméra garde toujours la même adresse : on la retrouve.",
     etat: elFixes.length ? "a-faire" : cg.actif ? "ok" : "a-verifier",
-    constat: elFixes.length ? undefined : cg.actif ? "Les IP du réseau et de Genetec concordent." : "Se voit avec un export Genetec : « Comparer avec un export Genetec ».", elements: elFixes });
+    constat: elFixes.length ? undefined : cg.actif ? `Les IP du réseau et de ${vms} concordent.` : "Se voit avec un export Genetec ou Milestone : « Comparer avec un export vidéo ».", elements: elFixes });
 
   // Chaque usage dans son VLAN : sans ACL, c'est la seule séparation.
   const elVlan: Element[] = [];
@@ -315,7 +315,7 @@ export function analyserSecurite(inv: Inventaire, genetec?: Genetec | null): Bil
   mesure({ id: "comptes", classe: 1, titre: "Mots de passe d'usine changés, un compte par intervenant",
     pourquoi: "Les mots de passe d'usine des caméras et des switchs se trouvent dans leur notice : n'importe qui branché sur le réseau peut les modifier.",
     impact: "aucun", impactTexte: "Aucun, si les mots de passe sont rangés dans le coffre de l'équipe.",
-    etat: "a-verifier", constat: "Ne se voit pas sur la carte : à contrôler sur les switchs, les caméras et Genetec.", elements: [] });
+    etat: "a-verifier", constat: `Ne se voit pas sur la carte : à contrôler sur les switchs, les caméras et ${vms}.`, elements: [] });
 
   // Tout relevé, carte et sauvegardes à jour.
   const elAJour: Element[] = [];
@@ -392,7 +392,7 @@ export function analyserSecurite(inv: Inventaire, genetec?: Genetec | null): Bil
     sansReleve: RELEVE, elements: elVersions });
 
   mesure({ id: "ntp", classe: 2, titre: "Tout le monde à la même heure (serveur de temps interne)",
-    pourquoi: "Sans Internet, il faut une horloge de référence sur le réseau (souvent le serveur Genetec). Une vidéo avec une heure fausse ne vaut rien comme preuve.",
+    pourquoi: "Sans Internet, il faut une horloge de référence sur le réseau (souvent le serveur vidéo). Une vidéo avec une heure fausse ne vaut rien comme preuve.",
     impact: "plus-rapide", impactTexte: "Les journaux des switchs et des caméras se recoupent à la seconde.",
     etat: "a-verifier", constat: "À contrôler sur place (show clock sur les switchs, date et heure des caméras).", elements: [] });
 
@@ -456,22 +456,22 @@ export function analyserSecurite(inv: Inventaire, genetec?: Genetec | null): Bil
     pourquoi: "Un archiveur reçoit toutes ses caméras par sa carte réseau : pleine, il perd des images, quelle que soit la qualité du réseau.",
     impact: "aucun", impactTexte: "Aucun : c'est de la capacité, pas une règle à maintenir.",
     etat: bf.archiveurs.some((a) => (a.charge ?? 0) > 70) ? "a-faire" : elArch.length ? "a-verifier" : "ok",
-    constat: elArch.length ? undefined : bf.archiveurs.length ? bf.archiveurs.map((a) => `${a.nom} : ${mbps(a.kbps)}${a.charge !== undefined ? ` (${a.charge} %)` : ""}`).join(" · ") : "Aucun archiveur connu (carte ou Genetec).",
+    constat: elArch.length ? undefined : bf.archiveurs.length ? bf.archiveurs.map((a) => `${a.nom} : ${mbps(a.kbps)}${a.charge !== undefined ? ` (${a.charge} %)` : ""}`).join(" · ") : "Aucun archiveur connu (carte ou export vidéo).",
     elements: elArch }));
   const switchsVideo = [...new Set(bf.troncons.flatMap((t) => [t.a, t.b]).filter(sw))];
   const vlanV = vlanVideo ?? "<vlan vidéo>";
   mesuresFlux.push(fabriquer({ id: "flux-igmp", classe: 2, titre: "Le multicast reste où on le demande (IGMP snooping)",
-    pourquoi: "Si Genetec diffuse le direct en multicast (Media Router), sans IGMP snooping chaque flux part sur tous les ports du VLAN vidéo et sature les liens.",
+    pourquoi: "Si le logiciel vidéo diffuse le direct en multicast, sans IGMP snooping chaque flux part sur tous les ports du VLAN vidéo et sature les liens.",
     impact: "aucun", impactTexte: "Aucun : un réglage par switch, une fois.",
     etat: cameras.length ? "a-verifier" : "ok",
     constat: cameras.length ? `À activer dans le VLAN vidéo (${vlanV}) sur les switchs traversés par la vidéo, si le direct passe en multicast.` : "Pas de caméra sur la carte.",
     elements: switchsVideo.map((n) => ({ cible: n, texte: mq(n) === "autre" ? "dans l'interface web du switch (IGMP snooping)" : `VLAN ${vlanV}`, commandes: cmd("IGMP snooping", igmpSnooping(mq(n), vlanV), mq(n)) })) }));
   mesuresFlux.push(fabriquer({ id: "flux-debits", classe: 2, titre: "Des débits de caméra raisonnables",
     pourquoi: "Moins de débit, c'est moins de charge sur les liens et plus de jours d'enregistrement sur les mêmes disques.",
-    impact: "aucun", impactTexte: "Aucun : un profil d'encodage par caméra, dans Genetec ou la caméra.",
+    impact: "aucun", impactTexte: `Aucun : un profil d'encodage par caméra, dans ${vms} ou la caméra.`,
     etat: bf.fortes.length ? "a-verifier" : bf.source === "estimation" ? "a-verifier" : "ok",
     constat: bf.fortes.length ? `${pl(bf.fortes.length, "caméra")} au-dessus de ${mbps(DEBIT_FORT_KBPS)} : vérifier le profil (H.265, 12 à 15 images/s suffisent souvent).`
-      : bf.estimees ? `${pl(bf.estimees, "caméra")} sans débit connu, comptée${bf.estimees > 1 ? "s" : ""} à ${mbps(DEBIT_ESTIME_KBPS)} : importer la configuration des caméras de Genetec pour des chiffres réels.` : undefined,
+      : bf.estimees ? `${pl(bf.estimees, "caméra")} sans débit connu, comptée${bf.estimees > 1 ? "s" : ""} à ${mbps(DEBIT_ESTIME_KBPS)} : importer l'export Genetec ou Milestone pour des chiffres réels.` : undefined,
     elements: bf.fortes.map((f) => ({ cible: f.nom, texte: mbps(f.kbps), commandes: [] })) }));
 
   /* ======================= PANNES (dépannage) ======================= */
@@ -481,10 +481,10 @@ export function analyserSecurite(inv: Inventaire, genetec?: Genetec | null): Bil
   horsLigne.forEach((hl, sw) => {
     const m = mq(sw), ps = hl.map((r) => r.port).filter((p): p is string => !!p);
     pannes.push({ cible: sw, critique: true, titre: `${pl(hl.length, "caméra hors ligne", "caméras hors ligne")} : ${hl.map((r) => `${r.eq!.nom} (port ${r.port ?? "?"})`).join(", ")}`,
-      detail: "Port éteint ou PoE à 0 W : câble, prise ou alimentation. Port actif avec l'adresse MAC de la caméra : le problème est côté Genetec (identifiants, archiveur).",
+      detail: `Port éteint ou PoE à 0 W : câble, prise ou alimentation. Port actif avec l'adresse MAC de la caméra : le problème est côté ${vms} (identifiants, archiveur).`,
       commandes: [...cmd("1. Contrôler (lecture seule)", ps.flatMap((p) => controlerPort(m, p) ?? []), m), ...cmd("2. Redémarrer la caméra (coupe le PoE)", relancerPoe(m, ps), m)] });
   });
-  cg.horsLigne.filter((r) => !r.eq || !r.switch).forEach((r) => pannes.push({ cible: "", critique: false, titre: `${r.unite.nom || r.unite.mac} hors ligne dans Genetec, introuvable sur le réseau`,
+  cg.horsLigne.filter((r) => !r.eq || !r.switch).forEach((r) => pannes.push({ cible: "", critique: false, titre: `${r.unite.nom || r.unite.mac} hors ligne dans ${vms}, introuvable sur le réseau`,
     detail: `${r.unite.ip ? `IP ${r.unite.ip}. ` : ""}Aucun switch relevé ne la voit : câble arraché, caméra déposée ou switch non relevé.`, commandes: [] }));
   // Le reste des anomalies des relevés (déjà classées ailleurs : boucles, VLAN, IP, noms, relevé, versions).
   anomaliesDe((t) => !EST_BOUCLE.test(t) && !EST_VLAN.test(t) && !EST_IP.test(t) && !/m[êe]me nom|nomm[ée]s |relev|m[êe]me version|firmware diff/i.test(t)).forEach((a) => {
@@ -494,7 +494,7 @@ export function analyserSecurite(inv: Inventaire, genetec?: Genetec | null): Bil
       commandes: a.cible && a.port ? cmd(`Contrôler ${a.port}`, lien ? controlerLien(mq(a.cible), a.port) : controlerPort(mq(a.cible), a.port), mq(a.cible)) : [] });
   });
   if (cg.actif && cg.nonEnregistrees.length && cg.rapproches.length) {
-    pannes.push({ cible: "", critique: false, titre: `${pl(cg.nonEnregistrees.length, "caméra branchée", "caméras branchées")} mais absente${cg.nonEnregistrees.length > 1 ? "s" : ""} de Genetec : pas d'enregistrement`,
+    pannes.push({ cible: "", critique: false, titre: `${pl(cg.nonEnregistrees.length, "caméra branchée", "caméras branchées")} mais absente${cg.nonEnregistrees.length > 1 ? "s" : ""} de ${vms} : pas d'enregistrement`,
       detail: `${cg.nonEnregistrees.slice(0, 10).map((e) => { const b = brancheSur(e); return `${e.nom}${b ? ` (${b.sw} port ${b.port ?? "?"})` : ""}`; }).join(", ")}${cg.nonEnregistrees.length > 10 ? "…" : ""}. Les ajouter dans Config Tool, ou les débrancher si elles ne sont pas du site.`, commandes: [] });
   }
   pannes.sort((a, b) => Number(b.critique) - Number(a.critique));
@@ -533,5 +533,5 @@ export function analyserSecurite(inv: Inventaire, genetec?: Genetec | null): Bil
     v.remarque = !v.version ? "Version inconnue." : max && max.version !== v.version ? `Passer en ${max.version} (déjà sur ${max.equipements[0]}).` : "—";
   });
 
-  return { mesures, pannes, premiers, zones, versions, flux: bf, mesuresFlux, genetec: cg, sourcesGenetec: genetec?.sources ?? [], releve };
+  return { mesures, pannes, premiers, zones, versions, flux: bf, mesuresFlux, genetec: cg, logiciel: vms, sourcesGenetec: genetec?.sources ?? [], releve };
 }

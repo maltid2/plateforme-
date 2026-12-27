@@ -2,12 +2,13 @@
  * La vue « Caméras » : un tableau à filtrer et à trier, avec en tête les
  * caméras hors ligne regroupées par switch (où aller voir d'abord).
  *
- * Deux parties bien séparées : l'état Genetec, figé à la date de l'export
+ * Deux parties bien séparées : l'état du logiciel vidéo (Genetec, Milestone), figé à la date de l'export
  * (écrit, sans vert ni rouge), et le port en direct, en vert ou rouge,
  * qui n'existe que si le relais SNMP tourne.
  */
-import { camerasCsv, conseilPanne, dateEtat, LIBELLE_ETAT, listerCameras, regrouperPannes, type LigneCamera } from "../cameras.ts";
+import { camerasCsv, conseilPanne, dateEtat, LIBELLE_ETAT, libelleFlux, listerCameras, regrouperPannes, type LigneCamera } from "../cameras.ts";
 import { mbps } from "../flux.ts";
+import { nomLogiciel } from "../genetec.ts";
 import type { Topologie } from "../projets.ts";
 import type { Inventaire } from "../saisie.ts";
 import { icone } from "./icones.ts";
@@ -31,7 +32,7 @@ const JOUR = 24 * 3600 * 1000;
 type Colonne = { cle: string; titre: string; valeur: (l: LigneCamera) => string };
 const COLONNES: Colonne[] = [
   { cle: "nom", titre: "Caméra", valeur: (l) => l.nom },
-  { cle: "etat", titre: "État Genetec", valeur: (l) => ({ "hors ligne": "0", autre: "1", "en ligne": "2", inconnu: "3" })[l.etat] },
+  { cle: "etat", titre: "État à l'export", valeur: (l) => ({ "hors ligne": "0", autre: "1", "en ligne": "2", inconnu: "3" })[l.etat] },
   { cle: "switch", titre: "Switch · port", valeur: (l) => `${l.switch || "~"} ${l.port}` },
   { cle: "ip", titre: "IP", valeur: (l) => l.ip || "~" },
   { cle: "modele", titre: "Modèle", valeur: (l) => l.modele || "~" },
@@ -43,8 +44,15 @@ const FILTRES: Record<string, [string, (l: LigneCamera) => boolean]> = {
   hors: ["Hors ligne à l'export", (l) => l.etat === "hors ligne"],
   perdues: ["Hors ligne et pas vues sur le réseau", (l) => l.etat === "hors ligne" && !l.carte],
   reseau: ["Pas vues sur le réseau", (l) => !l.carte],
-  genetec: ["Pas dans Genetec", (l) => !l.genetec],
+  genetec: ["Pas dans l'export vidéo", (l) => !l.genetec],
 };
+
+/** À côté du débit : la résolution du flux principal et le nombre de flux (le détail est sur la fiche). */
+function resumeFlux(l: LigneCamera): string {
+  const r = [...l.flux].sort((a, b) => b.kbps - a.kbps).find((f) => f.resolution)?.resolution;
+  const t = [r, l.flux.length > 1 && `${l.flux.length} flux`].filter(Boolean).join(" · ");
+  return t ? ` <span class="c-note">${echap(t)}</span>` : "";
+}
 
 export function creerVueCameras(hote: HTMLElement, ctx: ContexteCameras) {
   let filtre = "toutes", chez = "", cherche = "", tri = "nom", sens = 1;
@@ -70,9 +78,9 @@ export function creerVueCameras(hote: HTMLElement, ctx: ContexteCameras) {
   function tete(l: LigneCamera[]) {
     const date = l.reduce((m, x) => (x.date > m ? x.date : m), ""), ancien = date && Date.now() - Date.parse(date) > JOUR;
     zone("c-tete").innerHTML = `<div><h2>Caméras</h2><p>${date
-      ? `État Genetec figé ${dateEtat(date)}${ancien ? ` · <b class="c-ancien">plus de 24 h : refaire l'export avant une intervention</b>` : ""}`
-      : "Aucun état Genetec : importez l'export pour savoir lesquelles étaient hors ligne."}</p></div>
-      <button type="button" data-c="importer">${icone("importer")}Export Genetec</button>
+      ? `État ${nomLogiciel(ctx.topologie().genetec)} figé ${dateEtat(date)}${ancien ? ` · <b class="c-ancien">plus de 24 h : refaire l'export avant une intervention</b>` : ""}`
+      : "Aucun état : importez l'export Genetec ou Milestone pour savoir lesquelles étaient hors ligne."}</p></div>
+      <button type="button" data-c="importer">${icone("importer")}Export Genetec ou Milestone</button>
       <button type="button" data-c="csv"${l.length ? "" : " disabled"}>${icone("tableau")}Liste (.csv)</button>`;
   }
   function pannes(l: LigneCamera[]) {
@@ -96,7 +104,7 @@ export function creerVueCameras(hote: HTMLElement, ctx: ContexteCameras) {
   }
   function table(l: LigneCamera[]) {
     const v = visibles(l), direct = ctx.direct();
-    const etat = (x: LigneCamera) => (!x.genetec ? `<span class="c-note">pas dans Genetec</span>` : x.etat === "hors ligne" ? `<span class="c-hors">${LIBELLE_ETAT[x.etat]}</span>` : LIBELLE_ETAT[x.etat]);
+    const etat = (x: LigneCamera) => (!x.genetec ? `<span class="c-note">pas dans l'export</span>` : x.etat === "hors ligne" ? `<span class="c-hors">${LIBELLE_ETAT[x.etat]}</span>` : LIBELLE_ETAT[x.etat]);
     const port = (x: LigneCamera) => {
       const d = x.carte ? direct?.get(x.carte) : undefined;
       return d === undefined ? `<span class="c-note">non mesuré</span>` : `<span class="c-direct ${d ? "d-ok" : "d-coupe"}"><i></i>${d ? "Allumé" : "Coupé"}</span>`;
@@ -106,8 +114,8 @@ export function creerVueCameras(hote: HTMLElement, ctx: ContexteCameras) {
       <tbody>${v.map((x) => `<tr><td>${x.carte ? `<button type="button" class="c-lien" data-nom="${echap(x.carte)}" title="Voir sur le plan">${echap(x.nom)}</button>` : `${echap(x.nom)} <span class="c-note">pas vue sur le réseau</span>`}</td>
         <td>${etat(x)}</td><td>${x.switch ? `<button type="button" class="c-lien" data-nom="${echap(x.switch)}" title="Voir sur le plan">${echap(x.switch)}</button>${x.port ? ` <span class="m">${echap(x.port)}</span>` : ""}` : "—"}</td>
         <td class="m">${echap(x.ip) || "—"}</td><td>${echap(x.modele) || "—"}${x.firmware ? ` <span class="c-note">${echap(x.firmware)}</span>` : ""}</td><td>${echap(x.archiveur) || "—"}</td>
-        <td class="m">${x.kbps ? mbps(x.kbps) : "—"}</td>${direct ? `<td>${port(x)}</td>` : ""}</tr>`).join("")}</tbody></table>`
-      : `<p class="s-vide">${l.length ? "Aucune caméra avec ces filtres." : "Aucune caméra dans cette carte : importez les relevés des switchs, votre Excel ou l'export Genetec."}</p>`;
+        <td title="${echap(x.flux.map(libelleFlux).join("\n"))}"><span class="m">${x.kbps ? mbps(x.kbps) : "—"}</span>${resumeFlux(x)}</td>${direct ? `<td>${port(x)}</td>` : ""}</tr>`).join("")}</tbody></table>`
+      : `<p class="s-vide">${l.length ? "Aucune caméra avec ces filtres." : "Aucune caméra dans cette carte : importez les relevés des switchs, votre Excel, l'export Genetec ou Milestone."}</p>`;
   }
   function afficher() { const l = toutes(); tete(l); pannes(l); filtres(l); table(l); }
 

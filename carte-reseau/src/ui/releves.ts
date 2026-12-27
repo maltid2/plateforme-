@@ -6,6 +6,7 @@
  * déjà présent est mis à jour : l'Excel des caméras, Genetec, les positions
  * et le fond de carte déjà importés y restent et s'y rattachent.
  */
+import { ALERTE_MOTS_DE_PASSE, contientMotsDePasse } from "../milestone.ts";
 import { informer } from "../boites.ts";
 import { tableauxDe } from "./gps.ts";
 import { lireTexte, pl, telecharger } from "./outils.ts";
@@ -61,12 +62,13 @@ export async function importerReleves(liste: File[], ctx: ContexteReleves) {
         crees++;
         // Chaque tableau du dossier : positions GPS (Nom/IP + « Latitude, Longitude »), export Genetec,
         // ou liste des caméras du client — souvent plusieurs à la fois (un Excel avec noms, IP et GPS).
-        const gps: string[] = [], cams: string[] = [];
+        const gps: string[] = [], cams: string[] = [], secrets: string[] = [];
         // Plusieurs sites : chaque tableau va au site dont il est dans le dossier.
         for (const { f, tableaux } of tableurs.filter((t) => groupes.length === 1 || !t.site || t.site === g.site)) {
           try { if (tableaux.some(estTableauPositions)) gps.push(await ctx.ajouterPositions(f)); } catch { /* pas de positions lisibles */ }
           const sorte = ctx.lireTableau(tableaux, f.name);
-          if (sorte === "genetec") { try { await ctx.ajouterGenetec(f); cams.push(`${f.name} (Genetec)`); } catch { /* illisible */ } }
+          if (contientMotsDePasse(tableaux)) secrets.push(`${f.name} : ${ALERTE_MOTS_DE_PASSE}`);
+          if (sorte === "genetec") { try { await ctx.ajouterGenetec(f); cams.push(`${f.name} (export vidéo)`); } catch { /* illisible */ } }
           else if (sorte) cams.push(`${f.name} (${pl(sorte, "caméra")})`);
         }
         const liens = ctx.relier();
@@ -82,6 +84,7 @@ export async function importerReleves(liste: File[], ctx: ContexteReleves) {
           + (r.anomalies.length ? `\n${pl(r.anomalies.length, "anomalie")}${crit ? ` dont ${pl(crit, "critique")}` : ""} : sur la fiche des switchs et à la fin du texte.` : "")
           + (nonPlaces ? `\n${nonPlaces.lu}.` : "")
           + (cams.length ? `\nCaméras : ${cams.join(", ")}.` : "")
+          + (secrets.length ? `\n${secrets.join("\n")}` : "")
           + (liens ? `\nRattachement : ${liens}.` : "")
           + (gps.length ? `\nPositions GPS : ${gps.join(", ")} (onglet « Carte GPS »).` : "")
           + (msgFond ? `\nCarte : ${msgFond}.` : ""));

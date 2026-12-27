@@ -48,13 +48,13 @@ export function rapportSecurite(b: Bilan, o: { titre: string; impression?: boole
     <header class="s-tete">
       <div class="s-entete">${marqueEntreprise()}<div class="i-classif">${echap(CLASSIFICATION)}</div></div>
       <h2>Préconisations — ${echap(o.titre)}</h2>
-      <p class="s-note">Réseau vidéo isolé (sans Internet), cloisonné par VLAN (sans ACL). Calculé sur ce poste à partir de la carte${b.releve ? ", des relevés des switchs" : ""}${b.genetec.actif ? " et de l'export Genetec" : ""}${o.date ? ` · ${echap(o.date)}` : ""}${o.auteur ? ` · établi par ${echap(o.auteur)}` : ""}${lireEntreprise().nom ? ` (${echap(lireEntreprise().nom)})` : ""} · ${echap(NOM_OUTIL)}.</p>
+      <p class="s-note">Réseau vidéo isolé (sans Internet), cloisonné par VLAN (sans ACL). Calculé sur ce poste à partir de la carte${b.releve ? ", des relevés des switchs" : ""}${b.genetec.actif ? ` et de l'export ${b.logiciel}` : ""}${o.date ? ` · ${echap(o.date)}` : ""}${o.auteur ? ` · établi par ${echap(o.auteur)}` : ""}${lireEntreprise().nom ? ` (${echap(lireEntreprise().nom)})` : ""} · ${echap(NOM_OUTIL)}.</p>
       <div class="s-compteurs">
         <span class="g-critique">${n("a-faire")} à faire</span>
         <span class="g-importante">${n("a-verifier")} à vérifier</span>
         <span class="g-ok">${n("ok")} OK</span>
         ${b.pannes.length ? `<span class="g-conseil">${pl(b.pannes.length, "panne")}</span>` : ""}
-        ${o.impression ? "" : `<span class="s-esp"></span><button type="button" data-s="genetec">${icone("video")}${b.genetec.actif ? "Mettre à jour l'export Genetec" : "Comparer avec un export Genetec"}</button><button type="button" data-s="imprimer">${icone("imprimer")}Imprimer / PDF</button>`}
+        ${o.impression ? "" : `<span class="s-esp"></span><button type="button" data-s="genetec">${icone("video")}${b.genetec.actif ? `Mettre à jour l'export ${b.logiciel}` : "Comparer avec un export vidéo"}</button><button type="button" data-s="imprimer">${icone("imprimer")}Imprimer / PDF</button>`}
       </div>
       ${b.releve ? "" : `<p class="s-alerte">Sans relevé des switchs, beaucoup de points restent « à vérifier ». Lancez « Relever les switchs.bat » puis Importer › Relevés des switchs.</p>`}
     </header>
@@ -78,26 +78,26 @@ export function rapportSecurite(b: Bilan, o: { titre: string; impression?: boole
   </div>`;
 }
 
-/** Genetec ↔ réseau : l'état des caméras et les débits. */
+/** Logiciel vidéo ↔ réseau : l'état des caméras et les débits. */
 function sectionGenetec(b: Bilan, puce: (n: string) => string, ouvert: string): string {
   const g = b.genetec;
-  if (!g.actif) return `<section><h3>Vidéo : comparaison avec Genetec</h3><p class="s-vide">Pas d'export Genetec pour cette carte. Exportez de Security Center la liste des caméras (IP, MAC, état), puis « Comparer avec un export Genetec ».</p></section>`;
+  if (!g.actif) return `<section><h3>Vidéo : comparaison avec Genetec ou Milestone</h3><p class="s-vide">Pas d'export vidéo pour cette carte. Exportez de Genetec ou de Milestone la liste des caméras (IP, MAC, état), puis « Comparer avec un export vidéo ».</p></section>`;
   const enLigne = g.rapproches.filter((r) => r.etat === "en ligne").length;
   const ligne = (r: Bilan["genetec"]["rapproches"][number]) => `<tr><td>${echap(r.unite.nom || "—")}</td><td>${r.eq ? puce(r.eq.nom) : "—"}</td><td class="m">${echap(r.unite.ip || "—")}</td>
     <td>${r.switch ? `${puce(r.switch)}${r.port ? ` <span class="m">port ${echap(r.port)}</span>` : ""}` : "—"}</td><td>${echap(r.unite.archiveur || "—")}</td><td>${echap(r.unite.etat || "—")}</td></tr>`;
-  const tete = `<thead><tr><th>Nom Genetec</th><th>Sur la carte</th><th>IP</th><th>Switch · port</th><th>Archiveur</th><th>État Genetec</th></tr></thead>`;
-  return `<section><h3>Vidéo : comparaison avec Genetec</h3>
+  const tete = `<thead><tr><th>Nom ${b.logiciel}</th><th>Sur la carte</th><th>IP</th><th>Switch · port</th><th>Archiveur</th><th>État ${b.logiciel}</th></tr></thead>`;
+  return `<section><h3>Vidéo : comparaison avec ${b.logiciel}</h3>
     <p class="s-note">Export${b.sourcesGenetec.length > 1 ? "s" : ""} : ${b.sourcesGenetec.map((x) => `${echap(x.nom)} (${x.type}, ${new Date(x.date).toLocaleDateString("fr-FR")})`).join(" · ")}</p>
     <div class="s-compteurs s-gen">
-      <span>${pl(g.rapproches.length, "unité")} Genetec</span>
+      <span>${pl(g.rapproches.length, "unité")} ${b.logiciel}</span>
       <span class="g-ok">${enLigne} en ligne</span>
       <span class="g-critique">${g.horsLigne.length} hors ligne</span>
       <span class="g-importante">${pl(g.nonEnregistrees.length, "caméra non enregistrée", "caméras non enregistrées")}</span>
       <span class="g-conseil">${g.absentes.length} absente${g.absentes.length > 1 ? "s" : ""} de la carte</span>
     </div>
-    ${g.ecartsNom.length && !ouvert ? `<p><button type="button" data-s="noms-genetec">${icone("crayon")}Reprendre les noms Genetec sur la carte (${g.ecartsNom.length})</button> <span class="s-note">Annulable (Ctrl+Z).</span></p>` : ""}
+    ${g.ecartsNom.length && !ouvert ? `<p><button type="button" data-s="noms-genetec">${icone("crayon")}Reprendre les noms ${b.logiciel} sur la carte (${g.ecartsNom.length})</button> <span class="s-note">Annulable (Ctrl+Z).</span></p>` : ""}
     ${g.horsLigne.length ? `<h4 class="s-sous">Hors ligne — où aller voir</h4><table class="s-table">${tete}<tbody>${g.horsLigne.map(ligne).join("")}</tbody></table>` : ""}
-    ${g.absentes.length ? `<details class="s-detail"${ouvert}><summary>${icone("chevron")}Dans Genetec, introuvables sur la carte · ${g.absentes.length}</summary><table class="s-table">${tete}<tbody>${g.absentes.map(ligne).join("")}</tbody></table></details>` : ""}
+    ${g.absentes.length ? `<details class="s-detail"${ouvert}><summary>${icone("chevron")}Dans ${b.logiciel}, introuvables sur la carte · ${g.absentes.length}</summary><table class="s-table">${tete}<tbody>${g.absentes.map(ligne).join("")}</tbody></table></details>` : ""}
   </section>`;
 }
 
@@ -105,9 +105,9 @@ function sectionGenetec(b: Bilan, puce: (n: string) => string, ouvert: string): 
 function sectionFlux(b: Bilan, puce: (n: string) => string, mesure: (m: Mesure) => string, ouvert: string): string {
   const f = b.flux;
   if (!f.cameras) return "";
-  const source = f.source === "genetec" ? "débits réels de l'export Genetec"
-    : f.source === "estimation" ? `débits estimés à ${mbps(DEBIT_ESTIME_KBPS)} par caméra (importer la configuration Genetec pour les vrais chiffres)`
-    : `débits Genetec, ${f.estimees} caméra${f.estimees > 1 ? "s" : ""} estimée${f.estimees > 1 ? "s" : ""}`;
+  const source = f.source === "genetec" ? `débits réels de l'export ${b.logiciel}`
+    : f.source === "estimation" ? `débits estimés à ${mbps(DEBIT_ESTIME_KBPS)} par caméra (importer l'export Genetec ou Milestone pour les vrais chiffres)`
+    : `débits ${b.logiciel}, ${f.estimees} caméra${f.estimees > 1 ? "s" : ""} estimée${f.estimees > 1 ? "s" : ""}`;
   const jauge = (pc?: number) => pc === undefined ? "—"
     : `<span class="s-jauge ${pc > 70 ? "j-non" : pc > 50 ? "j-lim" : "j-ok"}"><span style="width:${Math.min(pc, 100)}%"></span></span><b>${pc} %</b>`;
   const haut = f.troncons[0];

@@ -6,7 +6,7 @@
  * rien ne se télécharge.
  *
  * De loin, un repère par site (nombre d'équipements placés, caméras hors
- * ligne d'après Genetec) ; de près, chaque caméra (rond) et chaque switch
+ * ligne d'après l'export vidéo) ; de près, chaque caméra (rond) et chaque switch
  * (carré), reliés par leur câble : un clic donne le switch et le port.
  * On peut aussi placer, déplacer ou retirer un équipement à la main : clic
  * sur la carte, ou coordonnées collées depuis Google Maps.
@@ -18,7 +18,7 @@ import { COUCHES, coinTuile, coteTuile, tuilesAVoir, type Couche, type Manifeste
 /** `aPlacer` : les équipements du site qu'on peut poser sur la carte. */
 export type SiteGps = {
   id: string; nom: string; points: PointPlace[];
-  /** Date de l'export Genetec (« le … à … ») : l'état des caméras vaut à ce moment-là. */
+  /** Date de l'export Genetec ou Milestone (« le … à … ») : l'état des caméras vaut à ce moment-là. */
   dateEtat: string;
   /** En direct (relais) : port de chaque caméra allumé ou coupé ; null hors temps réel. */
   direct: Map<string, boolean> | null;
@@ -81,8 +81,8 @@ function zones(couche: { q: number; zones: { n: string; p: number[][] }[] }): Zo
 
 const echap = (s: string) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const ETATS: Record<string, [string, string]> = {
-  "hors ligne": ["g-fige", "Hors ligne à l'export Genetec"], "en ligne": ["g-inconnu", "En ligne à l'export Genetec"],
-  autre: ["g-fige", "À vérifier à l'export Genetec"], inconnu: ["g-inconnu", "Caméra"],
+  "hors ligne": ["g-fige", "Hors ligne à l'export"], "en ligne": ["g-inconnu", "En ligne à l'export"],
+  autre: ["g-fige", "À vérifier à l'export"], inconnu: ["g-inconnu", "Caméra"],
 };
 /** Vert et rouge : seulement en direct (relais du site), port de la caméra allumé ou coupé. */
 const DIRECT = { allume: ["g-ok", "Port allumé (direct)"], coupe: ["g-hs", "Port coupé (direct)"] };
@@ -301,7 +301,7 @@ export function creerVueGps(hote: HTMLElement, ctx: ContexteGps) {
     info.innerHTML = `<button type="button" class="gps-fermer" data-g="fermer" aria-label="Fermer">×</button>
       <b>${echap(nomDe(p))}</b><dl>
       ${ligne("Site", st.nom)}${ligne("IP", p.eq?.ip?.split("/")[0] ?? p.ip)}${reseau}
-      ${estReseau(p) || !p.eq ? "" : `${ligne("En direct", portDirect(st, p)?.[1])}${p.etat === "inconnu" ? "" : ligne("Genetec", `${ETATS[p.etat][1]}${st.dateEtat ? ` ${st.dateEtat}` : ""}`)}`}${p.lieu ? "" : ligne("Emplacement", p.info)}
+      ${estReseau(p) || !p.eq ? "" : `${ligne("En direct", portDirect(st, p)?.[1])}${p.etat === "inconnu" ? "" : ligne("État vidéo", `${ETATS[p.etat][1]}${st.dateEtat ? ` ${st.dateEtat}` : ""}`)}`}${p.lieu ? "" : ligne("Emplacement", p.info)}
       ${ligne("GPS", `${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`)}${ligne("Source", p.source)}</dl>
       ${modifiable ? `<div class="gps-actions"><button type="button" data-g="deplacer">Déplacer</button><button type="button" data-g="retirer">Retirer de la carte</button></div>` : ""}`;
     info.hidden = false;

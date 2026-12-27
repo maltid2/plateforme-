@@ -2,12 +2,13 @@
  * Tout ce qu'on importe se rattache au même site, dans n'importe quel ordre :
  * - un relevé de switchs met à jour la topologie qui a déjà ce site (ou celle
  *   affichée si elle n'a pas encore de switch) au lieu d'en créer une autre ;
- * - l'Excel des caméras et l'export Genetec restent attachés à la topologie et
+ * - l'Excel des caméras et l'export Genetec ou Milestone restent attachés à la topologie et
  *   sont réappliqués à chaque nouveau relevé : vrais noms, IP, modèles, et les
  *   caméras que le réseau ne montre pas sont ajoutées sans câble ;
  * - les positions GPS et le fond de carte restent attachés eux aussi.
  */
 import { analyser } from "../saisie.ts";
+import { ALERTE_MOTS_DE_PASSE, contientMotsDePasse } from "../milestone.ts";
 import { estTableauPositions } from "../positions.ts";
 import { tableauxDe } from "./gps.ts";
 import { informer } from "../boites.ts";
@@ -101,8 +102,11 @@ export function creerRattachement(ctx: ContexteRattacher) {
         const tableaux = await tableauxDe(f).catch(() => [] as string[][][]);
         const morceaux: string[] = [];
         const sorte = lireTableau(tableaux, f.name);
-        if (sorte === "genetec") { try { morceaux.push(`export Genetec, ${await ctx.ajouterGenetec(f)}`); } catch (err) { morceaux.push((err as Error).message); } }
-        else if (sorte) morceaux.push(pl(sorte, "caméra"));
+        if (sorte === "genetec") { try { morceaux.push(`export vidéo, ${await ctx.ajouterGenetec(f)}`); } catch (err) { morceaux.push((err as Error).message); } }
+        else {
+          if (sorte) morceaux.push(pl(sorte, "caméra"));
+          if (contientMotsDePasse(tableaux)) morceaux.push(ALERTE_MOTS_DE_PASSE);
+        }
         if (tableaux.some(estTableauPositions)) { try { morceaux.push(`positions : ${await ctx.ajouterPositions(f)}`); } catch (err) { morceaux.push((err as Error).message); } }
         lus.push(`${f.name} : ${morceaux.length ? morceaux.join(" ; ") : "aucune caméra reconnue (il faut une colonne Nom, et l'IP ou la MAC, ou une colonne « Latitude, Longitude »)"}`);
       }

@@ -1,29 +1,33 @@
 /**
  * La liste des caméras d'un site : ce que dit le réseau (IP, switch, port) et
- * ce que disait l'export Genetec (état, archiveur, débit), sur une ligne.
+ * ce que disait l'export du logiciel vidéo, Genetec ou Milestone (état,
+ * archiveur, flux), sur une ligne.
  *
- * L'état Genetec est FIGÉ : il vaut à la date de l'export, jamais plus. Il est
+ * Cet état est FIGÉ : il vaut à la date de l'export, jamais plus. Il est
  * donc toujours écrit avec sa date, sans vert ni rouge. Ces deux couleurs sont
  * réservées au direct (relais SNMP) : port de la caméra allumé ou coupé.
  *
  * Que des calculs ici ; l'affichage est dans ui/cameras.ts.
  */
-import { branchement, comparerGenetec, type EtatGenetec, type Genetec } from "./genetec.ts";
+import { branchement, comparerGenetec, type EtatGenetec, type FluxGenetec, type Genetec } from "./genetec.ts";
+import { mbps } from "./flux.ts";
 import type { Inventaire } from "./saisie.ts";
 import { cleLien, type BilanTrafic } from "./trafic.ts";
 
 export type LigneCamera = {
   nom: string;
-  /** Son nom sur la carte ; null si Genetec la connaît mais que le réseau ne la voit pas. */
+  /** Son nom sur la carte ; null si le logiciel vidéo la connaît mais que le réseau ne la voit pas. */
   carte: string | null;
-  /** Connue de Genetec ? (faux : sur le réseau, mais pas enregistrée) */
+  /** Connue du logiciel vidéo ? (faux : sur le réseau, mais pas enregistrée) */
   genetec: boolean;
   ip: string; mac: string; modele: string; firmware: string; archiveur: string; lieu: string;
   switch: string; port: string;
   etat: EtatGenetec;
   /** Date de l'export qui donne cet état (ISO), vide sans état. */
   date: string;
+  /** Débit total, et chaque flux (direct, enregistrement…). */
   kbps?: number;
+  flux: FluxGenetec[];
 };
 /** Des caméras hors ligne qui ont sans doute la même cause. */
 export type Panne = { ou: string; type: "switch" | "archiveur"; hors: LigneCamera[]; total: number };
@@ -45,7 +49,8 @@ export function listerCameras(inv: Inventaire, g?: Genetec | null, site: string 
       nom: e?.nom ?? (u.nom || u.ip || u.mac), carte: e?.nom ?? null, genetec: true,
       ip: e?.ip?.split("/")[0] ?? u.ip, mac: (e && kv(e.nom, "mac")) || macLisible(u.mac), modele: u.modele || e?.infos[0] || "", firmware: u.firmware, archiveur: u.archiveur,
       lieu: e?.point ?? "", switch: r.switch ?? "", port: r.port ?? "", etat: r.etat, date: r.etat === "inconnu" ? "" : dates.get(u.source) ?? "",
-      kbps: e ? cg.debitParCamera.get(e.nom) : undefined,
+      flux: e ? cg.fluxParCamera.get(e.nom) ?? [] : r.flux,
+      kbps: (e ? cg.debitParCamera.get(e.nom) : r.flux.reduce((s, f) => s + f.kbps, 0)) || undefined,
     };
     // Une caméra à plusieurs unités Genetec : une seule ligne, celle qui signale un problème.
     const deja = lignes.get(cle(l));
@@ -55,7 +60,7 @@ export function listerCameras(inv: Inventaire, g?: Genetec | null, site: string 
     if (e.genre !== "camera" || lignes.has(e.nom) || (site && e.site !== site)) continue;
     const b = branche(e);
     lignes.set(e.nom, { nom: e.nom, carte: e.nom, genetec: false, ip: e.ip?.split("/")[0] ?? "", mac: kv(e.nom, "mac"), modele: e.infos[0] ?? "", firmware: "", archiveur: "",
-      lieu: e.point ?? "", switch: b.switch ?? "", port: b.port ?? "", etat: "inconnu", date: "", kbps: cg.debitParCamera.get(e.nom) });
+      lieu: e.point ?? "", switch: b.switch ?? "", port: b.port ?? "", etat: "inconnu", date: "", kbps: cg.debitParCamera.get(e.nom), flux: cg.fluxParCamera.get(e.nom) ?? [] });
   }
   return [...lignes.values()].sort((a, b) => tri(a.nom, b.nom));
 }
@@ -100,12 +105,15 @@ export function portsEnDirect(inv: Inventaire, b: BilanTrafic): Map<string, bool
   return m;
 }
 
+/** « Direct · 1920x1080 · 25 i/s · H.264 · 4,1 Mb/s » : ce qui est connu d'un flux. */
+export const libelleFlux = (f: FluxGenetec) => [f.flux, f.resolution, f.fps && (/^[\d.,]+$/.test(f.fps) ? `${f.fps} i/s` : f.fps), f.codec, f.kbps ? mbps(f.kbps) : ""].filter(Boolean).join(" · ");
+
 /** « le 27/12/2026 à 14:30 » */
 export function dateEtat(iso: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? "" : `le ${d.toLocaleDateString("fr-FR")} à ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`;
 }
-/** Date du dernier inventaire Genetec importé (« le … à … »), vide s'il n'y en a pas. */
+/** Date du dernier inventaire importé (« le … à … »), vide s'il n'y en a pas. */
 export const dateGenetec = (g?: Genetec | null) => dateEtat((g?.sources ?? []).filter((s) => s.type === "inventaire").map((s) => s.date).sort().at(-1) ?? "");
 export const LIBELLE_ETAT: Record<EtatGenetec, string> = { "en ligne": "En ligne", "hors ligne": "Hors ligne", autre: "À vérifier", inconnu: "—" };
 
@@ -115,8 +123,8 @@ export function camerasCsv(lignes: LigneCamera[]): string {
     const s = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;   // jamais une formule à l'ouverture dans Excel
     return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const entete = ["Nom", "IP", "MAC", "Modèle", "Firmware", "Lieu", "Switch", "Port", "Archiveur", "Débit (Mb/s)", "État Genetec", "Date de l'état", "Vue sur le réseau", "Connue de Genetec"];
-  const corps = lignes.map((l) => [l.nom, l.ip, l.mac, l.modele, l.firmware, l.lieu, l.switch, l.port, l.archiveur, l.kbps ? (l.kbps / 1000).toFixed(1).replace(".", ",") : "",
+  const entete = ["Nom", "IP", "MAC", "Modèle", "Firmware", "Lieu", "Switch", "Port", "Archiveur", "Débit (Mb/s)", "Flux", "État à l'export", "Date de l'état", "Vue sur le réseau", "Dans l'export vidéo"];
+  const corps = lignes.map((l) => [l.nom, l.ip, l.mac, l.modele, l.firmware, l.lieu, l.switch, l.port, l.archiveur, l.kbps ? (l.kbps / 1000).toFixed(1).replace(".", ",") : "", l.flux.map(libelleFlux).join(" + "),
     l.etat === "inconnu" ? "" : LIBELLE_ETAT[l.etat], l.date ? dateEtat(l.date).slice(3) : "", l.carte ? "oui" : "non", l.genetec ? "oui" : "non"]);
   return `\uFEFF${[entete, ...corps].map((r) => r.map(c).join(";")).join("\r\n")}\r\n`;
 }

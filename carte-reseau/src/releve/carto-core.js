@@ -1354,7 +1354,7 @@
   const CFG_FIELDS = [
     ['stream', /^(stream|flux|usage|utilisation|stream usage|usage du flux|type de flux|nom du flux)$/, /\b(stream|flux|usage)\b/],
     ['resolution', /^resolution$/, /resolution/],
-    ['fps', /^(fps|image rate|frame rate|images par seconde|cadence|frequence d images|cadence d images)$/, /(image rate|frame rate|images par|fps|cadence|frequence d image)/],
+    ['fps', /^(fps|image rate|frame rate|images par seconde|images? s|cadence|frequence d images|cadence d images)$/, /(image rate|frame rate|images par|fps|cadence|frequence d image)/],
     ['bitrate', /^(bit rate|bitrate|debit|debit binaire|bandwidth|bande passante|debit binaire kbps)$/, /(bit ?rate|debit|bandwidth|bande passante)/],
     ['codec', /^(codec|format|encoding|compression|encodage|video format|format video)$/, /(codec|encod|compression)/],
     ['quality', /^(quality|qualite|image quality|qualite d image)$/, /qualit/],

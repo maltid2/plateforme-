@@ -26,7 +26,7 @@ switch, sans pare-feu ni onduleur.
 
 ## Installer : un seul fichier, rien d'autre
 
-**`topologie-reseau-v2.7.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
+**`topologie-reseau-v2.8.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
 l'ouvre en double-cliquant (Edge, Chrome ou Firefox). Pas d'installation, pas
 de compte, pas de serveur.
 
@@ -36,10 +36,10 @@ de compte, pas de serveur.
   sécurité (`connect-src 'none'`, aucune ressource externe) ; le navigateur
   bloque toute tentative d'envoi. Vérifié : zéro requête réseau en usage.
 - **Les données restent sur le poste**, dans le navigateur qui ouvre le fichier.
-- **Intégrité** : `topologie-reseau-v2.7.html.sha256` donne l'empreinte du fichier
+- **Intégrité** : `topologie-reseau-v2.8.html.sha256` donne l'empreinte du fichier
   livré. Avant de le déployer, vérifiez-la :
   ```powershell
-  Get-FileHash .\topologie-reseau-v2.7.html -Algorithm SHA256
+  Get-FileHash .\topologie-reseau-v2.8.html -Algorithm SHA256
   ```
 - **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
   une courte fenêtre rappelle que le fichier est réservé à la cellule
@@ -355,7 +355,7 @@ Internet**, et **sans ACL** — la séparation repose uniquement sur des VLAN bi
 configurés. Il ne parle donc ni de pare-feu, ni de matrice de flux, ni de mises
 à jour automatiques.
 
-**Comparaison avec Genetec.** Dans le rapport (ou *Importer › Export Genetec*), ajoutez l'export de Security Center : l'inventaire matériel
+**Comparaison avec Genetec.** Dans le rapport (ou *Importer › Export Genetec ou Milestone*), ajoutez l'export de Security Center : l'inventaire matériel
 (nom, IP, MAC, modèle, firmware, archiveur, **état**) et, pour les débits, la
 configuration des caméras (flux, débit, résolution). Colonnes reconnues en
 français ou en anglais, .csv ou .xlsx ; l'export est gardé avec la carte. Un
@@ -366,6 +366,22 @@ Genetec introuvables sur le réseau, celles du réseau **absentes de Genetec (no
 enregistrées)**, les écarts d'IP ou de nom (bouton pour reprendre les noms
 Genetec sur la carte, annulable), les IP en double, le **débit de chaque
 caméra** (il sert aux flux vidéo, plus bas) et les versions des caméras.
+
+**Export Milestone.** Même menu, même comparaison. Dans PowerShell, avec le
+module officiel MilestonePSTools :
+
+```powershell
+Connect-Vms
+Get-VmsCameraReport | Export-Csv cameras.csv -NoTypeInformation -Encoding UTF8
+```
+
+L'outil y prend l'état, la MAC, le modèle, le firmware, le serveur
+d'enregistrement (l'archiveur), les flux direct et enregistré, et la position
+GPS si elle est renseignée. Un flux à la fois regardé et enregistré compte une
+seule fois. `Export-VmsHardware` en .csv est lu aussi (nom, IP, serveur), mais
+**il contient les mots de passe des caméras** : l'outil ne lit jamais les
+colonnes d'identifiants, affiche une alerte, et le fichier est à supprimer
+après l'import. Le classeur .xlsx détaillé de Milestone n'est pas lu.
 
 **Présentation** — courte, lisible par tous :
 
@@ -439,20 +455,22 @@ s'installent à la main.
 ## Caméras : l'état figé et le direct
 
 L'onglet **Caméras** réunit sur une ligne ce que dit le réseau (IP, switch,
-port) et ce que dit l'export Genetec (état, archiveur, firmware, débit). On
+port) et ce que dit l'export Genetec ou Milestone (état, archiveur, firmware,
+flux). La fiche d'une caméra détaille chaque flux : résolution, images/s,
+codec, débit. On
 filtre, on trie, un clic montre la caméra sur le plan, et **Liste (.csv)**
 exporte ce qui est affiché.
 
 - **Où regarder d'abord** : les caméras hors ligne sont regroupées par switch.
   Toutes celles d'un switch : c'est sans doute le switch ou son lien montant.
   Toutes celles d'un archiveur, sur plusieurs switchs : c'est l'archiveur.
-- **Partie figée (export Genetec, sans SNMP)** : l'état vaut à la date du
+- **Partie figée (export Genetec ou Milestone, sans SNMP)** : l'état vaut à la date du
   fichier exporté, toujours écrite à côté. Ni vert ni rouge : une caméra hors
   ligne porte un rond creux ambre sur le plan. Passé 24 h, l'outil conseille
   de refaire l'export.
 - **Partie temps réel (relais SNMP)** : vert = port allumé, rouge = port
   coupé, sur le plan, la carte GPS et dans la colonne « Port en direct ». Un
-  port allumé ne prouve pas que la caméra enregistre : c'est Genetec qui le dit.
+  port allumé ne prouve pas que la caméra enregistre : c'est le logiciel vidéo qui le dit.
 - L'état des caméras ne part ni dans le PDF, ni dans le SVG, ni dans la
   visionneuse.
 
@@ -591,12 +609,15 @@ l'accent (*Apparence › Accent* : « INEO » par défaut).
 ## Versions
 
 Une seule source : `version` dans `package.json`. Elle s'affiche dans l'outil
-(« Topologie réseau v2.7 ») et donne son nom au fichier livré :
+(« Topologie réseau v2.8 ») et donne son nom au fichier livré :
 `npm run fichier` produit `topologie-reseau-v<majeur.mineur>.html` et son
 empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
+- **v2.8** — export Milestone (rapport des caméras) en plus de Genetec ; chaque
+  flux détaillé sur la fiche ; alerte si un fichier contient des mots de passe ;
+  débits plus comptés deux fois quand on réimporte un export sous un autre nom
 - **v2.7** — vue Caméras : état Genetec daté, pannes regroupées par switch,
   liste à exporter ; vert et rouge réservés au direct ; le plan garde son
   zoom quand on change d'onglet
@@ -703,7 +724,8 @@ npm run fichier    # reconstruit topologie-reseau-v<version>.html et son emprein
 | `src/flux.ts` | flux vidéo : chemin caméra → archiveur, charge des liens et des archiveurs, points uniques de panne |
 | `src/entreprise.ts`, `src/ui/entreprise.ts`, `src/logoIneo.ts` | logo et nom de l'entreprise (logo INEO par défaut, `src/assets/logo-ineo.png`) sur l'outil et les documents |
 | `src/version.ts`, `scripts/fichier.mjs` | la version (package.json) dans l'interface et dans le nom du fichier livré |
-| `src/genetec.ts`, `src/genetecLecture.ts` | export Genetec : lecture, comparaison avec le réseau, débits |
+| `src/genetec.ts`, `src/genetecLecture.ts` | export vidéo : lecture (Genetec), comparaison avec le réseau, flux et débits |
+| `src/milestone.ts` | lecture d'un export Milestone, alerte sur les mots de passe |
 | `src/positions.ts` | positions GPS : lecture de l'Excel / CSV, rapprochement avec la carte (switch, port, état Genetec), modèle |
 | `src/vueGps.ts`, `src/ui/gps.ts` | la Carte GPS (tous les sites) et son branchement dans l'outil |
 | `src/fonds-carte.json`, `scripts/fonds-carte.mjs` | fond de carte intégré (départements, communes d'Île-de-France) et le script qui le fabrique |

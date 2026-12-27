@@ -1,7 +1,7 @@
 /**
  * Genetec ↔ réseau : ce que dit le logiciel vidéo, comparé à la carte.
  *
- * On importe un export Genetec (inventaire matériel : nom, IP, MAC, modèle,
+ * On importe un export Genetec, ou Milestone (milestone.ts, même forme) (inventaire matériel : nom, IP, MAC, modèle,
  * firmware, archiveur, état ; ou configuration des flux : débit, résolution,
  * images/s). Il est gardé avec la topologie et rapproché des équipements de
  * la carte par adresse MAC, puis IP, puis nom. On sait alors :
@@ -14,28 +14,34 @@
 import type { Equipement, Inventaire } from "./saisie.ts";
 
 export type UniteGenetec = { nom: string; ip: string; mac: string; fabricant: string; modele: string; firmware: string; archiveur: string; etat: string; source: string };
-export type FluxGenetec = { camera: string; flux: string; kbps: number; resolution: string; fps: string; source: string };
+export type FluxGenetec = { camera: string; ip?: string; flux: string; kbps: number; resolution: string; fps: string; codec?: string; source: string };
 export type Genetec = {
-  sources: { nom: string; date: string; type: "inventaire" | "configuration"; lignes: number }[];
+  sources: { nom: string; date: string; type: "inventaire" | "configuration"; lignes: number; logiciel?: "Milestone" }[];
   unites: UniteGenetec[];
   flux: FluxGenetec[];
 };
 
 const plier = (s: string) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
-const macSimple = (s: string) => { const h = String(s ?? "").toLowerCase().replace(/[^0-9a-f]/g, ""); return h.length === 12 ? h : ""; };
+/** « AC-CC-8E-01-00-01 », « accc.8e01.0001 »… → « accc8e010001 » ; vide si ce n'est pas une adresse MAC. */
+export const macSimple = (s: string) => { const h = String(s ?? "").toLowerCase().replace(/[^0-9a-f]/g, ""); return h.length === 12 ? h : ""; };
+
+/** Le logiciel vidéo d'où viennent les exports : « Genetec », « Milestone », ou les deux. */
+export const nomLogiciel = (g?: Genetec | null) => [...new Set((g?.sources ?? []).map((s) => s.logiciel ?? "Genetec"))].sort().join(" / ") || "Genetec";
 
 export type EtatGenetec = "en ligne" | "hors ligne" | "autre" | "inconnu";
 export function etatDe(t: string): EtatGenetec {
   const s = plier(t);
   if (!s) return "inconnu";
-  if (/horsligne|offline|deconnect|disconnect|injoignable|unreachable|perdu|lost|nonconnect|absent|down|panne|erreur|error|failed/.test(s)) return "hors ligne";
-  if (/enligne|online|connecte|connected|actif|active|^ok$|running|enregistr|recording|up$/.test(s)) return "en ligne";
+  if (/desactiv|disabled|inacti/.test(s)) return "autre";
+  if (/horsligne|offline|notrespond|nerepondpas|deconnect|disconnect|injoignable|unreachable|perdu|lost|nonconnect|absent|down|panne|erreur|error|failed/.test(s)) return "hors ligne";
+  if (/enligne|online|respond|repond|connecte|connected|actif|active|^ok$|running|enregistr|recording|up$/.test(s)) return "en ligne";
   return "autre";
 }
 
 export type Rapprochement = {
   unite: UniteGenetec; eq: Equipement | null; par: "mac" | "ip" | "nom" | null;
   etat: EtatGenetec; switch?: string; port?: string;
+  flux: FluxGenetec[];
 };
 export type Comparaison = {
   actif: boolean;
@@ -46,7 +52,8 @@ export type Comparaison = {
   ecartsIp: Rapprochement[];              // même MAC, IP différente
   ecartsNom: Rapprochement[];
   doublonsIp: { ip: string; noms: string[] }[];
-  debitParCamera: Map<string, number>;    // nom carte → kb/s (enregistrement + direct) ; la charge des liens : flux.ts
+  fluxParCamera: Map<string, FluxGenetec[]>;   // nom carte → ses flux (enregistrement, direct…)
+  debitParCamera: Map<string, number>;    // nom carte → kb/s, somme de ses flux ; la charge des liens : flux.ts
 };
 
 const valeur = (e: Equipement, k: string) => e.kv.find(([c]) => c.toLowerCase() === k)?.[1];
@@ -64,7 +71,7 @@ export function branchement(inv: Inventaire): (e: Equipement) => { switch?: stri
 }
 
 export function comparerGenetec(inv: Inventaire, g?: Genetec | null): Comparaison {
-  const vide: Comparaison = { actif: false, rapproches: [], horsLigne: [], absentes: [], nonEnregistrees: [], ecartsIp: [], ecartsNom: [], doublonsIp: [], debitParCamera: new Map() };
+  const vide: Comparaison = { actif: false, rapproches: [], horsLigne: [], absentes: [], nonEnregistrees: [], ecartsIp: [], ecartsNom: [], doublonsIp: [], fluxParCamera: new Map(), debitParCamera: new Map() };
   if (!g || (!g.unites.length && !g.flux.length)) return vide;
   const parMac = new Map<string, Equipement>(), parIp = new Map<string, Equipement>(), parNom = new Map<string, Equipement>();
   inv.equipements.forEach((e) => {
@@ -82,21 +89,24 @@ export function comparerGenetec(inv: Inventaire, g?: Genetec | null): Comparaiso
     if (m && parMac.has(m)) { eq = parMac.get(m)!; par = "mac"; }
     else if (u.ip && parIp.has(u.ip)) { eq = parIp.get(u.ip)!; par = "ip"; }
     else { const n = noms.find((x) => parNom.has(plier(x))); if (n) { eq = parNom.get(plier(n))!; par = "nom"; } }
-    return { unite: u, eq, par, etat: etatDe(u.etat), ...(eq ? brancheDe(eq) : {}) };
+    return { unite: u, eq, par, etat: etatDe(u.etat), flux: [], ...(eq ? brancheDe(eq) : {}) };
   });
   const vus = new Set(rapproches.filter((r) => r.eq).map((r) => r.eq!.nom));
   const ips = new Map<string, string[]>();
   g.unites.forEach((u) => { if (u.ip) ips.set(u.ip, [...(ips.get(u.ip) ?? []), u.nom || u.mac]); });
 
-  // Débits : somme des flux de chaque caméra (enregistrement + direct).
-  const debitParCamera = new Map<string, number>();
-  const nomCarte = (camera: string) => {
-    const r = rapproches.find((x) => x.eq && x.unite.nom.split(/\s*\/\s*/).some((n) => plier(n) === plier(camera)));
-    return r?.eq?.nom ?? parNom.get(plier(camera))?.nom ?? null;
-  };
+  // Les flux de chaque caméra, reconnue par son nom, sinon son IP ; son débit en est la somme.
+  const parCle = new Map<string, Rapprochement>();
+  rapproches.forEach((r) => { if (r.unite.ip) parCle.set(r.unite.ip, r); });
+  rapproches.forEach((r) => [r.unite.nom, ...r.unite.nom.split(/\s*\/\s*/)].filter(Boolean).forEach((n) => parCle.set(plier(n), r)));
+  const fluxParCamera = new Map<string, FluxGenetec[]>(), debitParCamera = new Map<string, number>();
   g.flux.forEach((f) => {
-    const n = nomCarte(f.camera);
-    if (n && f.kbps > 0) debitParCamera.set(n, (debitParCamera.get(n) ?? 0) + f.kbps);
+    const r = (f.camera && parCle.get(plier(f.camera))) || (f.ip && parCle.get(f.ip)) || undefined;
+    r?.flux.push(f);
+    const n = r?.eq?.nom ?? parNom.get(plier(f.camera))?.nom ?? parIp.get(f.ip ?? "")?.nom;
+    if (!n) return;
+    fluxParCamera.set(n, [...(fluxParCamera.get(n) ?? []), f]);
+    if (f.kbps > 0) debitParCamera.set(n, (debitParCamera.get(n) ?? 0) + f.kbps);
   });
   return {
     actif: true,
@@ -107,6 +117,7 @@ export function comparerGenetec(inv: Inventaire, g?: Genetec | null): Comparaiso
     ecartsIp: rapproches.filter((r) => r.eq && r.par === "mac" && r.unite.ip && r.eq.ip && r.eq.ip.split("/")[0] !== r.unite.ip),
     ecartsNom: rapproches.filter((r) => r.eq && r.par !== "nom" && r.unite.nom && !r.unite.nom.split(/\s*\/\s*/).some((n) => plier(n) === plier(r.eq!.nom))),
     doublonsIp: [...ips].filter(([, n]) => n.length > 1).map(([ip, noms]) => ({ ip, noms })),
+    fluxParCamera,
     debitParCamera,
   };
 }

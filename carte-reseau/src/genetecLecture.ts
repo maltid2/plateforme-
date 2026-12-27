@@ -1,12 +1,14 @@
 /**
  * Lecture d'un export Genetec (.csv ou .xlsx), avec le moteur de
- * Cartographie Réseau v3.2 (colonnes reconnues en français ou en anglais).
+ * Cartographie Réseau v3.2 (colonnes reconnues en français ou en anglais),
+ * ou d'un export Milestone (milestone.ts).
  * Inventaire matériel → unités ; configuration des caméras → flux et débits.
  * `date` : celle du fichier exporté, car l'état des caméras vaut à ce moment-là.
  * Un nouvel import du même fichier remplace l'ancien ; un autre fichier s'ajoute.
  */
 import "./releve/carto-core.js";
-import type { Genetec, UniteGenetec } from "./genetec.ts";
+import { macSimple, type FluxGenetec, type Genetec, type UniteGenetec } from "./genetec.ts";
+import { estClasseurMilestone, estExportMilestone, lireMilestone } from "./milestone.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const C = (globalThis as any).CartoCore;
@@ -19,28 +21,44 @@ export function lireGenetec(tableaux: string[][][], source: string, avant?: Gene
     unites: (avant?.unites ?? []).filter((u) => u.source !== source),
     flux: (avant?.flux ?? []).filter((f) => f.source !== source),
   };
-  let unites = 0, flux = 0;
+  const nouveaux: FluxGenetec[] = [];
+  let unites = 0, milestone = false;
+  // Même caméra déjà connue par un autre fichier : la plus récente l'emporte, les champs vides sont complétés
+  // (sauf l'état : repris d'un ancien export, il porterait une date fausse).
+  const ajouter = (n: UniteGenetec) => {
+    unites++;
+    const i = g.unites.findIndex((x) => (macSimple(n.mac) && macSimple(x.mac) === macSimple(n.mac)) || (!macSimple(n.mac) && n.ip && x.ip === n.ip));
+    if (i < 0) { g.unites.push(n); return; }
+    const o = g.unites[i];
+    (Object.keys(n) as (keyof UniteGenetec)[]).forEach((k) => { if (k !== "etat" && !n[k] && o[k]) n[k] = o[k]; });
+    g.unites[i] = n;
+  };
   for (const rows of tableaux) {
     if (!rows.length) continue;
-    if (C.classifyGenetec(rows) === "cfg") {
+    if (estExportMilestone(rows)) {
+      const r = lireMilestone(rows, source);
+      milestone = true;
+      r.unites.forEach(ajouter);
+      nouveaux.push(...r.flux);
+    } else if (C.classifyGenetec(rows) === "cfg") {
       const r = C.parseGenetecConfig(rows, source);
       if (r.error) continue;
-      r.rows.forEach((x: any) => g.flux.push({ camera: x.name || x.unit || "", flux: x.stream || "", kbps: x.kbps || 0, resolution: x.resolution || "", fps: x.fps || "", source }));
-      flux += r.rows.length;
+      r.rows.forEach((x: any) => nouveaux.push({ camera: x.name || x.unit || "", ip: x.ip || "", flux: x.stream || "", kbps: x.kbps || 0, resolution: x.resolution || "", fps: x.fps || "", codec: x.codec || "", source }));
     } else {
       const r = C.parseGenetecRows(rows, source);
       if (r.error) continue;
-      r.units.forEach((u: any) => {
-        const n: UniteGenetec = { nom: u.name || "", ip: u.ip || "", mac: u.mac || "", fabricant: u.manufacturer || "", modele: u.model || "", firmware: u.firmware || "", archiveur: u.archiver || "", etat: u.status || "", source };
-        // Même caméra déjà connue par un autre fichier : la plus récente l'emporte, les champs vides sont complétés
-        // (sauf l'état : repris d'un ancien export, il porterait une date fausse).
-        const i = g.unites.findIndex((x) => (n.mac && x.mac === n.mac) || (!n.mac && n.ip && x.ip === n.ip));
-        if (i >= 0) { const o = g.unites[i]; (Object.keys(n) as (keyof UniteGenetec)[]).forEach((k) => { if (k !== "etat" && !n[k] && o[k]) n[k] = o[k]; }); g.unites[i] = n; } else g.unites.push(n);
-      });
-      unites += r.units.length;
+      r.units.forEach((u: any) => ajouter({ nom: u.name || "", ip: u.ip || "", mac: u.mac || "", fabricant: u.manufacturer || "", modele: u.model || "", firmware: u.firmware || "", archiveur: u.archiver || "", etat: u.status || "", source }));
     }
   }
-  if (!unites && !flux) throw new Error(`« ${source} » : colonnes Genetec non reconnues (il faut au moins l'adresse IP ou MAC, ou le débit des flux).`);
-  g.sources.push({ nom: source, date, type: unites ? "inventaire" : "configuration", lignes: unites || flux });
-  return { genetec: g, msg: unites ? `${unites} caméras / unités` : `${flux} flux (débits)` };
+  if (!unites && !nouveaux.length) {
+    throw new Error(estClasseurMilestone(tableaux)
+      ? `« ${source} » : c'est le classeur Excel détaillé de Milestone. Prenez plutôt le rapport des caméras en .csv (voir l'aide).`
+      : `« ${source} » : colonnes non reconnues (il faut au moins l'adresse IP ou MAC, ou le débit des flux).`);
+  }
+  // Les flux d'une caméra viennent du dernier fichier qui les donne : jamais comptés deux fois.
+  const cles = (f: FluxGenetec) => [f.camera.trim().toLowerCase(), f.ip ?? ""].filter(Boolean);
+  const revus = new Set(nouveaux.flatMap(cles));
+  g.flux = [...g.flux.filter((f) => !cles(f).some((c) => revus.has(c))), ...nouveaux];
+  g.sources.push({ nom: source, date, type: unites ? "inventaire" : "configuration", lignes: unites || nouveaux.length, ...(milestone ? { logiciel: "Milestone" as const } : {}) });
+  return { genetec: g, msg: unites ? `${unites} caméras / unités${nouveaux.length ? `, ${nouveaux.length} flux` : ""}` : `${nouveaux.length} flux (débits)` };
 }

@@ -58,7 +58,7 @@ const COL = {
   lat: /^(lat|latitude|gpslat|latitudegps|latitudedd|y)$/,
   lon: /^(lon|lng|long|longitude|gpslon|gpslong|longitudegps|longitudedd|x)$/,
   // Une seule colonne pour les deux : « GPS », « Coordonnées », ou tout en-tête qui nomme latitude ET longitude (« LATITUDE ET LONGITUDE », « Lat/Long »).
-  paire: /^(gps|pointgps|coord|coordonnee|coordonnees|coordonneegps|coordonneesgps|coordinates|position|positiongps|localisationgps)$|^(?=.*lat)(?=.*(lon|lng)).+$/,
+  paire: /^(gps|pointgps|coord|coordonnee|coordonnees|coordonneegps|coordonneesgps|coordinates|gpscoordinates|position|positiongps|localisationgps)$|^(?=.*lat)(?=.*(lon|lng)).+$/,
   info: /^(emplacement|zone|localisation|lieu|batiment|commentaire|commentaires|remarque|description|site)$/,
 };
 

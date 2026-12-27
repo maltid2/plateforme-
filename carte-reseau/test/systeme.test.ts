@@ -12,12 +12,12 @@ const fichier = (nom: string) => readFileSync(new URL(`./fixtures/inventaire/Inv
 const srv = lireInventaire(fichier("SRV-VIDEO")), pc = lireInventaire(fichier("PC-GARDE"));
 const LE = new Date("2026-12-27T12:00:00Z");
 const titres = (s: Systeme) => controlerSysteme(s, LE).map((c) => c.titre);
-const sain: Systeme = { ...pc, windows: "Windows 11 Entreprise", build: "26200", edition: "Enterprise", volumes: [{ lettre: "C:", nom: "", total: 500, libre: 300, systeme: true }] };
+const sain: Systeme = { ...pc, materiel: null, windows: "Windows 11 Entreprise", build: "26200", edition: "Enterprise", volumes: [{ lettre: "C:", nom: "", total: 500, libre: 300, systeme: true }] };
 
 test("Inventaire PC : lecture du fichier du script, et refus des autres", () => {
   assert.deepEqual([srv.nom, srv.genre, srv.windows, srv.memoire, srv.cartes[0].mac, srv.cartes[0].ips[0]], ["SRV-VIDEO", "serveur", "Windows Server 2016 Standard", 32, "d4ae52010100", "10.20.5.1"]);
   assert.equal(srv.modele, 'PowerEdge "R740" \\x');
-  assert.equal(srv.serie, "", "« To be filled by O.E.M. » n'est pas un numéro");
+  assert.equal(pc.serie, "", "« To be filled by O.E.M. » n'est pas un numéro");
   assert.equal(pc.genre, "poste");
   assert.throws(() => lireInventaire("{\"nom\":\"X\"}"), /Inventaire du PC/);
   assert.throws(() => lireInventaire("{\"format\":"), /abîmé/);
@@ -69,7 +69,7 @@ test("Inventaire PC : un nom choisi à la main est gardé, un type faux corrigé
 
 test("Inventaire PC : points à contrôler", () => {
   assert.deepEqual(titres(srv), ["Disque fatigué : DELL PERC H730", "Service arrêté : Genetec Server", "Disque Windows C: presque plein : 9 Go libres sur 240 Go",
-    "Carte réseau « LAN Video » à 100 Mb/s", "Heure non synchronisée", "Windows Server 2016 Standard : fin des correctifs le 12/01/2027"]);
+    "Carte réseau « LAN Video » à 100 Mb/s", "Heure non synchronisée", "Disque SSD usé à 85 % : Samsung PM883", "Windows Server 2016 Standard : fin des correctifs le 12/01/2027"]);
   assert.match(controlerSysteme(srv, LE).find((c) => /Heure/.test(c.titre))!.conseil, /time\.windows\.com, injoignable/);
   assert.deepEqual(titres(sain), []);
   assert.ok(titres(pc).includes("Windows 10 Professionnel n'est plus suivi depuis le 14/10/2025"));
@@ -95,7 +95,23 @@ test("Inventaire PC : une VM et son hôte, et le tableau Excel laissé de côté
   assert.ok(!ficheSysteme(srv).some(([k]) => k === "Machine virtuelle"));
   assert.match(rapportSecurite(analyserSecurite(analyser("site S\nserveur VM-10 | ip 10.30.0.10"), null, [vm]), { titre: "S" }), /VM Hyper-V · HOTE-01/);
   // Sinon ce tableau (Machine, IP, MAC) serait pris pour une liste de caméras, et la liste des machines pour un relevé.
-  for (const nom of ["Inventaire materiel - Site.csv", "machines.txt"]) assert.match(aIgnorer({ nom }) ?? "", /script/);
+  for (const nom of ["Inventaire materiel - Site.csv", "Composants - Site.csv", "machines.txt"]) assert.match(aIgnorer({ nom }) ?? "", /script/);
+});
+
+test("Inventaire PC : le matériel d'une machine physique", () => {
+  const f = Object.fromEntries(ficheSysteme(srv)), p = Object.fromEntries(ficheSysteme(pc));
+  assert.deepEqual([f["Matériel"], f["Barrettes"], f["BIOS"], f["N° de série"]], ['Dell Inc. PowerEdge "R740" \\x · rack', "2 × 16 Go DDR4, 14 emplacements libres", "2.12.2 du 15/03/2021", "0012345"]);
+  assert.deepEqual([f["VM hébergées"], p["Écran"], p["Barrettes"]], ["VM-10, VM-VIEILLE (arrêtée)", "DELL P2419H · n° 7LWT · 2019", "2 × 16 Go DDR4"]);
+  assert.match(f["Carte RAID"], /PERC H730.*iDRAC/);
+  assert.ok(srv.disques.every((d) => !/SanDisk/.test(d.modele)), "la clé USB du script n'est pas du matériel");
+  assert.ok(titres(srv).some((x) => /usé à 85 %/.test(x)) && titres(pc).includes("Pilote de la carte graphique absent"));
+  const avec = (d: object) => titres({ ...sain, disques: [{ modele: "WD", type: "HDD", bus: "SATA", serie: "", taille: 4000, etat: "ok", usure: 0, heures: 0, ...d }] });
+  assert.deepEqual(avec({}), titres({ ...sain, disques: [] }));
+  assert.ok(avec({ heures: 50000 }).includes("Disque en marche depuis 5 ans : WD"));
+  // Un fichier de la version 1.1 du script (sans « materiel ») se lit toujours.
+  const { materiel, ...ancien } = JSON.parse(fichier("SRV-VIDEO"));
+  assert.ok(materiel && lireInventaire(JSON.stringify(ancien)).materiel === null);
+  assert.equal(lireInventaire(fichier("VM-10")).materiel, null, "rien pour une VM");
 });
 
 test("Inventaire PC : jours d'enregistrement, fiche et rapport", () => {

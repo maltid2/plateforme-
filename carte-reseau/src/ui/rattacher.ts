@@ -16,7 +16,7 @@ import { informer } from "../boites.ts";
 import { lireTexte, pl } from "./outils.ts";
 import type { Classeur, Topologie } from "../projets.ts";
 import { PLACE_A_LA_MAIN } from "../positions.ts";
-import { ajouterSysteme, controlerSysteme, lireInventaire, rapprocherSystemes } from "../systeme.ts";
+import { ajouterSysteme, controlerSysteme, estTableauDuScript, lireInventaire, rapprocherSystemes } from "../systeme.ts";
 import { ajouterCameras, estExportGenetec, fichesGenetec, lireCameras, rapprocher, resume } from "../rapprochement.ts";
 
 export type ContexteRattacher = {
@@ -128,7 +128,10 @@ export function creerRattachement(ctx: ContexteRattacher) {
   return {
     lireSystemes, rangerSystemes,
     /** Inventaire des PC et serveurs choisi dans le menu. */
-    async importerSystemes(fichiers: File[]) {
+    async importerSystemes(choisis: File[]) {
+      // Tout le dossier choisi d'un coup : les tableaux pour Excel sont laissés de côté.
+      const fichiers = choisis.filter((f) => !estTableauDuScript(f.name));
+      if (!fichiers.length) return void informer("Rien à importer", "Ce sont les tableaux pour Excel. Choisissez les fichiers « Inventaire PC - … .json » du même dossier.");
       void informer("Serveurs et PC importés", `${(await rangerSystemes(fichiers)).join("\n\n")}\n\nLe détail est sur la fiche de chaque machine, et dans « Préconisations ».`);
     },
     /**

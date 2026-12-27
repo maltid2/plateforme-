@@ -26,7 +26,7 @@ switch, sans pare-feu ni onduleur.
 
 ## Installer : un seul fichier, rien d'autre
 
-**`topologie-reseau-v3.1.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
+**`topologie-reseau-v3.2.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
 l'ouvre en double-cliquant (Edge, Chrome ou Firefox). Pas d'installation, pas
 de compte, pas de serveur.
 
@@ -36,10 +36,10 @@ de compte, pas de serveur.
   sécurité (`connect-src 'none'`, aucune ressource externe) ; le navigateur
   bloque toute tentative d'envoi. Vérifié : zéro requête réseau en usage.
 - **Les données restent sur le poste**, dans le navigateur qui ouvre le fichier.
-- **Intégrité** : `topologie-reseau-v3.1.html.sha256` donne l'empreinte du fichier
+- **Intégrité** : `topologie-reseau-v3.2.html.sha256` donne l'empreinte du fichier
   livré. Avant de le déployer, vérifiez-la :
   ```powershell
-  Get-FileHash .\topologie-reseau-v3.1.html -Algorithm SHA256
+  Get-FileHash .\topologie-reseau-v3.2.html -Algorithm SHA256
   ```
 - **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
   une courte fenêtre rappelle que le fichier est réservé à la cellule
@@ -623,6 +623,8 @@ sans rien changer, et écrit dans `Sites/<site>/Inventaire PC/` :
 - `Inventaire PC - <NOM>.json`, un par machine, pour l'outil ;
 - `Inventaire materiel - <SITE>.csv`, un tableau pour Excel, mis à jour à chaque passage.
   Pour un simple inventaire, sans carte, il suffit.
+- `Composants - <SITE>.csv`, une ligne par composant des machines physiques (processeur,
+  barrette, disque, cartes, écran), avec son numéro de série.
 
 Deux modes :
 
@@ -634,6 +636,10 @@ Deux modes :
   propose d'en essayer un autre. Le mot de passe n'est jamais écrit. Les machines
   injoignables sont listées dans le tableau, colonne « Remarque ».
 
+L'usure et les heures de marche des disques demandent les droits administrateur. Les clés et
+disques USB sont laissés de côté. Derrière une carte RAID, Windows ne voit que le volume :
+l'état et le numéro de chaque disque se lisent dans l'outil du fabricant (iDRAC, iLO…).
+
 Les VM sont reconnues (VMware, Hyper-V, Proxmox…). Seul Hyper-V dit à la VM le nom de
 son hôte. Les machines Linux et les hôtes ESXi ne sont pas lus.
 
@@ -643,7 +649,7 @@ son hôte. Les machines Linux et les hôtes ESXi ne sont pas lus.
   MAC, modèle), ni dans la visionneuse.
 - **Rattachement** : par MAC, sinon IP, sinon nom. Un nom inventé par le relevé
   (« SRV-5-1 ») devient le nom Windows ; un nom choisi à la main est gardé.
-- **Contrôles** : disque en panne ou plein, service vidéo arrêté, carte à 100 Mb/s,
+- **Contrôles** : disque en panne, usé ou plein, pilote graphique absent, service vidéo arrêté, carte à 100 Mb/s,
   heure non synchronisée, Windows plus suivi. Les dates de fin de suivi sont dans
   `src/systeme.ts` (`FIN_…`) : à compléter quand Microsoft sort une version.
 - **Jours d'enregistrement** : place hors disque Windows ÷ débit des caméras de
@@ -652,12 +658,14 @@ son hôte. Les machines Linux et les hôtes ESXi ne sont pas lus.
 ## Versions
 
 Une seule source : `version` dans `package.json`. Elle s'affiche dans l'outil
-(« Topologie réseau v3.1 ») et donne son nom au fichier livré :
+(« Topologie réseau v3.2 ») et donne son nom au fichier livré :
 `npm run fichier` produit `topologie-reseau-v<majeur.mineur>.html` et son
 empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
+- **v3.2** — machines physiques : barrettes, disques (usure, heures), carte RAID, carte
+  graphique, écrans, BIOS, VM d'un hôte Hyper-V ; tableau des composants
 - **v3.1** — inventaire de plusieurs machines ou VM Windows depuis un seul PC, tableau
   matériel pour Excel, machines virtuelles reconnues
 - **v3.0** — inventaire des serveurs et PC (« Inventaire du PC.bat ») : fiche, switch et

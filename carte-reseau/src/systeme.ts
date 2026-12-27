@@ -10,7 +10,14 @@ import type { ChargeArchiveur } from "./flux.ts";
 import { analyser, type Equipement, type Inventaire } from "./saisie.ts";
 
 export type Volume = { lettre: string; nom: string; total: number; libre: number; systeme: boolean };
-export type Disque = { modele: string; type: string; taille: number; etat: string };
+export type Disque = { modele: string; type: string; bus: string; serie: string; taille: number; etat: string; /** % */ usure: number; /** Heures de marche. */ heures: number };
+/** Ce qui n'existe que sur une machine physique. */
+export type Materiel = {
+  format: string; bios: string; biosDate: string;
+  barrettes: { taille: number; type: string }[]; emplacements: number;
+  graphiques: string[]; ecrans: { modele: string; serie: string; annee: number }[]; raid: string[];
+  /** Machines virtuelles d'un hôte Hyper-V. */ vms: { nom: string; marche: boolean }[];
+};
 export type Carte = { nom: string; modele: string; mac: string; ips: string[]; branchee: boolean; vitesse: number };
 export type Systeme = {
   nom: string; site: string; /** Date de l'inventaire (ISO). */ date: string;
@@ -20,7 +27,7 @@ export type Systeme = {
   fabricant: string; modele: string; serie: string;
   windows: string; build: string; edition: string; demarre: string; correctif: string;
   processeur: string; processeurs: number; coeurs: number; /** Go */ memoire: number;
-  volumes: Volume[]; disques: Disque[]; cartes: Carte[];
+  volumes: Volume[]; disques: Disque[]; cartes: Carte[]; materiel: Materiel | null;
   heure: { serveur: string; source: string; synchro: string };
   video: { nom: string; marche: boolean; auto: boolean }[];
 };
@@ -29,12 +36,26 @@ export type ConstatSysteme = { gravite: Gravite; titre: string; conseil: string 
 
 /** Le nom donné par le script : sert à le reconnaître dans un dossier de relevés. */
 export const estFichierInventaire = (nom: string) => /^inventaire pc - .+\.json$/i.test(nom);
+/** Les tableaux et la liste que le script range à côté, pour Excel et pour lui-même. */
+export const estTableauDuScript = (nom: string) => /^(inventaire materiel|composants) - .*\.csv$|^machines\.txt$/i.test(nom);
 
 const plier = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 const t = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v).trim() : "");
 const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 type Brut = Record<string, unknown>;
 const l = (v: unknown): Brut[] => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
+
+function lireMateriel(b: Brut | null | undefined): Materiel | null {
+  if (!b || typeof b !== "object") return null;   // machine virtuelle, ou script d'avant la version 1.2
+  return {
+    format: t(b.format), bios: t(b.bios), biosDate: t(b.biosDate), emplacements: n(b.emplacements),
+    barrettes: l(b.barrettes).map((x) => ({ taille: n(x.taille), type: t(x.type) })),
+    graphiques: l(b.graphiques).map((x) => t(x.modele)).filter(Boolean),
+    ecrans: l(b.ecrans).map((x) => ({ modele: t(x.modele) || t(x.fabricant), serie: t(x.serie), annee: n(x.annee) })),
+    raid: Array.isArray(b.raid) ? b.raid.map(t).filter(Boolean) : [],
+    vms: l(b.vms).map((x) => ({ nom: t(x.nom), marche: x.marche === true })),
+  };
+}
 
 /** Un fichier du script → la fiche de la machine (seuls les champs connus sont repris). */
 export function lireInventaire(texte: string): Systeme {
@@ -52,7 +73,8 @@ export function lireInventaire(texte: string): Systeme {
     windows: t(b.windows).replace(/^Microsoft\s+/i, ""), build: t(b.build), edition: t(b.edition), demarre: t(b.demarre), correctif: t(b.correctif),
     processeur: t(b.processeur).replace(/\((R|TM)\)/gi, "").replace(/\s+/g, " "), processeurs: n(b.processeurs) || 1, coeurs: n(b.coeurs), memoire: n(b.memoire),
     volumes: l(b.volumes).map((v) => ({ lettre: t(v.lettre), nom: t(v.nom), total: n(v.total), libre: n(v.libre), systeme: v.systeme === true })),
-    disques: l(b.disques).map((d) => ({ modele: t(d.modele), type: t(d.type), taille: n(d.taille), etat: t(d.etat) })),
+    disques: l(b.disques).map((d) => ({ modele: t(d.modele), type: t(d.type), bus: t(d.bus), serie: t(d.serie), taille: n(d.taille), etat: t(d.etat), usure: n(d.usure), heures: n(d.heures) })),
+    materiel: lireMateriel(b.materiel as Brut),
     cartes: l(b.cartes).map((c) => ({ nom: t(c.nom), modele: t(c.modele), mac: macSimple(t(c.mac)), ips: Array.isArray(c.ips) ? c.ips.map(t).filter(Boolean) : [], branchee: c.branchee === true, vitesse: n(c.vitesse) })),
     heure: { serveur: t(h.serveur), source: t(h.source), synchro: t(h.synchro) },
     video,
@@ -169,6 +191,8 @@ const jour = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.g
 /** « 240 Go », « 16 To ». */
 export const taille = (go: number) => (go >= 1000 ? `${(go / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} To` : `${Math.round(go).toLocaleString("fr-FR")} Go`);
 const debit = (mb: number) => (mb >= 1000 ? `${(mb / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Gb/s` : `${mb} Mb/s`);
+const HEURES_AN = 8766, ANS_DISQUE = 5;
+const PILOTE_DE_BASE = /microsoft basic display|carte (vidéo|d'affichage) de base microsoft|standard vga/i;
 const SANS_FIL = /wi-?fi|wireless|802\.11|sans fil/i;
 
 /** Ce qu'il y a à contrôler sur une machine, du plus grave au moins grave. */
@@ -177,6 +201,8 @@ export function controlerSysteme(s: Systeme, maintenant = new Date()): ConstatSy
   for (const d of s.disques) {
     if (d.etat === "panne") ajouter("critique", `Disque en panne : ${d.modele || "modèle inconnu"}`, "Sauvegarder ce qui peut l'être et remplacer le disque.");
     else if (d.etat === "attention") ajouter("critique", `Disque fatigué : ${d.modele || "modèle inconnu"}`, "Windows annonce une panne probable : préparer un disque de remplacement.");
+    if (d.usure >= 80) ajouter(d.usure >= 90 ? "importante" : "a-verifier", `Disque SSD usé à ${d.usure} % : ${d.modele}`, "À 100 %, la durée de vie prévue par le fabricant est atteinte : prévoir le remplacement.");
+    if (d.type === "HDD" && d.heures >= ANS_DISQUE * HEURES_AN) ajouter("a-verifier", `Disque en marche depuis ${Math.floor(d.heures / HEURES_AN)} ans : ${d.modele}`, "Le risque de panne augmente avec l'âge : prévoir un disque d'avance.");
   }
   for (const v of s.video) if (v.auto && !v.marche) ajouter("importante", `Service arrêté : ${v.nom}`, "Il devrait démarrer seul : le relancer, puis lire le journal d'événements de Windows.");
   for (const v of s.volumes) {
@@ -192,6 +218,7 @@ export function controlerSysteme(s: Systeme, maintenant = new Date()): ConstatSy
       ajouter(s.genre === "serveur" ? "importante" : "a-verifier", `Carte réseau « ${k.nom || k.modele} » à ${debit(k.vitesse)}`, "Câble abîmé, port du switch ou réglage forcé : une carte récente doit monter à 1 Gb/s.");
     }
   }
+  if (s.genre === "poste" && s.materiel?.graphiques.some((g) => PILOTE_DE_BASE.test(g))) ajouter("a-verifier", "Pilote de la carte graphique absent", "Windows utilise son pilote de base : l'affichage des caméras sera lent. Installer le pilote du fabricant.");
   if (s.heure.synchro === "non") {
     ajouter(s.genre === "serveur" ? "importante" : "a-verifier", "Heure non synchronisée",
       `${/time\.windows\.com|pool\.ntp\.org/i.test(s.heure.serveur) ? `Réglée sur ${s.heure.serveur.split(/\s/)[0]}, injoignable sans Internet. ` : ""}La régler sur le serveur de temps du site : sans la bonne heure, les images ne sont pas exploitables.`);
@@ -212,6 +239,28 @@ export function joursEnregistrement(s: Systeme, a: ChargeArchiveur | undefined):
   return place && a?.kbps && s.video.length ? (place * 8e6) / a.kbps / 86400 : null;
 }
 
+/** « 2 × 16 Go DDR4, 14 emplacements libres ». */
+function barrettesDe(m: Materiel): string {
+  const groupes = new Map<string, number>();
+  for (const b of m.barrettes) { const k = `${b.taille} Go ${b.type}`.trim(); groupes.set(k, (groupes.get(k) ?? 0) + 1); }
+  const libres = m.emplacements - m.barrettes.length;
+  return [...groupes].map(([k, x]) => `${x} × ${k}`).join(" + ") + (groupes.size && libres > 0 ? `, ${libres} emplacement${libres > 1 ? "s" : ""} libre${libres > 1 ? "s" : ""}` : "");
+}
+/** Ce que la fiche ajoute pour une machine physique. */
+function ficheMateriel(s: Systeme): [string, string | false][] {
+  const m = s.materiel;
+  if (!m) return [];
+  return [
+    ["Barrettes", barrettesDe(m)],
+    ...s.disques.map((d): [string, string] => ["Disque physique", [d.modele, [d.type, d.bus].filter(Boolean).join(" "), d.taille && taille(d.taille), d.usure && `usé à ${d.usure} %`, d.serie && `n° ${d.serie}`].filter(Boolean).join(" · ")]),
+    ["Carte RAID", m.raid.length > 0 && `${m.raid.join(", ")} : l'état de chaque disque se lit dans l'outil du fabricant (iDRAC, iLO…)`],
+    ["Carte graphique", m.graphiques.join(", ")],
+    ...m.ecrans.map((e): [string, string] => ["Écran", [e.modele, e.serie && `n° ${e.serie}`, e.annee && String(e.annee)].filter(Boolean).join(" · ")]),
+    ["BIOS", [m.bios, jour(m.biosDate) && `du ${jour(m.biosDate)}`].filter(Boolean).join(" ")],
+    ["VM hébergées", m.vms.map((v) => `${v.nom}${v.marche ? "" : " (arrêtée)"}`).join(", ")],
+  ];
+}
+
 /** Les lignes de la fiche d'un équipement. */
 export function ficheSysteme(s: Systeme): [string, string][] {
   const f: [string, string | false][] = [
@@ -220,10 +269,11 @@ export function ficheSysteme(s: Systeme): [string, string][] {
     ["Nom Windows", s.nom],
     ["Windows", [s.windows, s.build && `build ${s.build}`].filter(Boolean).join(" · ")],
     ["Machine virtuelle", s.virtuel && `${s.virtuel}${s.hote ? `, sur ${s.hote}` : ""}`],
-    ["Matériel", [s.fabricant, s.modele].filter(Boolean).join(" ")],
+    ["Matériel", [[s.fabricant, s.modele].filter(Boolean).join(" "), s.materiel?.format.toLowerCase()].filter(Boolean).join(" · ")],
     ["N° de série", s.serie],
     ["Processeur", s.processeur && `${s.processeurs > 1 ? `${s.processeurs} × ` : ""}${s.processeur}${s.coeurs ? ` · ${s.coeurs} cœurs` : ""}`],
     ["Mémoire", !!s.memoire && `${s.memoire} Go`],
+    ...ficheMateriel(s),
     ...s.volumes.map((v): [string, string] => [`Disque ${v.lettre}`, `${taille(v.libre)} libres sur ${taille(v.total)}${v.nom ? ` (${v.nom})` : ""}`]),
     ...s.cartes.filter((c) => c.branchee || c.ips.length).map((c): [string, string] => ["Carte réseau", [c.nom || c.modele, c.ips.join(", "), c.branchee ? c.vitesse && debit(c.vitesse) : "débranchée"].filter(Boolean).join(" · ")]),
     ["Heure", s.heure.synchro === "oui" ? `synchronisée sur ${s.heure.source}` : s.heure.synchro === "non" ? "non synchronisée" : ""],

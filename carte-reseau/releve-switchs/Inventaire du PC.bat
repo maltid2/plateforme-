@@ -21,8 +21,11 @@ exit /b
 #   - il LIT la fiche de chaque machine : nom, physique ou virtuelle, modèle, numéro de
 #     série, Windows, processeur, mémoire, disques, cartes réseau (IP, MAC, vitesse),
 #     réglage de l'heure, et l'état des services Genetec / Milestone ;
+#   - sur une machine PHYSIQUE, en plus : barrettes de mémoire, disques (usure, heures de
+#     marche), carte RAID, carte graphique, écrans, BIOS, et les VM d'un hôte Hyper-V ;
 #   - il écrit, dans « Sites › votre site › Inventaire PC » : un fichier .json par machine
-#     (pour l'outil) et un tableau « Inventaire materiel - SITE.csv » (pour Excel).
+#     (pour l'outil) et deux tableaux pour Excel, « Inventaire materiel - SITE.csv » (une
+#     ligne par machine) et « Composants - SITE.csv » (une ligne par composant physique).
 #
 # Il ne change aucun réglage, n'installe rien et n'envoie rien. Il ne se connecte qu'aux
 # machines que vous indiquez (mode 2, par WMI : RPC chiffré, sinon WinRM). Le mot de passe
@@ -34,7 +37,7 @@ try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 
 $Racine = if ($env:CARTO_ICI) { $env:CARTO_ICI.TrimEnd('\', '/') } else { (Get-Location).Path }
 $Sites  = Join-Path $Racine 'Sites'
-$Version = '1.1'
+$Version = '1.2'
 $Inv = [Globalization.CultureInfo]::InvariantCulture
 
 function Titre($t) { Write-Host ''; Write-Host $t -ForegroundColor Cyan }
@@ -75,21 +78,62 @@ function Json($v) {
     return ([double]$v).ToString($Inv)
 }
 
-function Lire-Disques {
+# L'usure et les heures de marche d'un disque (administrateur, si le disque les donne).
+function Lire-Usure($disque) {
+    try {
+        $r = if ($script:Session) { Get-CimAssociatedInstance -CimSession $script:Session -InputObject $disque -ResultClassName 'MSFT_StorageReliabilityCounter' -ErrorAction Stop }
+             else { $disque.GetRelated('MSFT_StorageReliabilityCounter') }
+        return @($r)[0]
+    } catch { return $null }
+}
+# Les disques, sans les clés et disques USB (la clé qui porte ce script n'est pas du matériel du site).
+function Lire-Disques([bool]$physique) {
     # Windows 8 / 2012 et plus : la santé vue par Windows. Avant : l'état donné par le disque.
     $l = @(Lire 'MSFT_PhysicalDisk' 'root\Microsoft\Windows\Storage')
     if ($l.Count) {
         foreach ($d in $l) {
+            if ([int]$d.BusType -eq 7) { continue }
             $type = switch ([int]$d.MediaType) { 3 { 'HDD' } 4 { 'SSD' } default { '' } }
+            $bus = switch ([int]$d.BusType) { 8 { 'RAID' } 9 { 'iSCSI' } 10 { 'SAS' } 11 { 'SATA' } 17 { 'NVMe' } default { '' } }
             $etat = switch ([int]$d.HealthStatus) { 0 { 'ok' } 1 { 'attention' } 2 { 'panne' } default { '' } }
-            @{ modele = (Texte $d.FriendlyName); type = $type; taille = (Go $d.Size); etat = $etat }
+            $u = if ($physique) { Lire-Usure $d } else { $null }
+            @{ modele = (Texte $d.FriendlyName); type = $type; bus = $bus; serie = (Utile $d.SerialNumber); taille = (Go $d.Size); etat = $etat
+               usure = $(if ($u) { [int]$u.Wear } else { 0 }); heures = $(if ($u) { [int]$u.PowerOnHours } else { 0 }) }
         }
         return
     }
-    foreach ($d in (Lire 'Win32_DiskDrive')) {
+    foreach ($d in @(Lire 'Win32_DiskDrive')) {
+        if ($d.InterfaceType -eq 'USB') { continue }
         $etat = switch -regex ([string]$d.Status) { '^OK$' { 'ok' } '^(Pred Fail|Degraded|Stressed)$' { 'attention' } '^(Error|NonRecover)' { 'panne' } default { '' } }
-        @{ modele = (Texte $d.Model); type = ''; taille = (Go $d.Size); etat = $etat }
+        @{ modele = (Texte $d.Model); type = ''; bus = ''; serie = (Utile $d.SerialNumber); taille = (Go $d.Size); etat = $etat; usure = 0; heures = 0 }
     }
+}
+
+# Ce qui n'existe que sur une vraie machine. Sur une VM, ces valeurs sont inventées par l'hyperviseur.
+function Lire-Materiel($bios, $services) {
+    $chassis = [int](@(Lire 'Win32_SystemEnclosure' | ForEach-Object { $_.ChassisTypes })[0])
+    $format = switch ($chassis) {
+        { 3, 4, 5, 15, 16, 24, 35 -contains $_ } { 'Bureau'; break } { 6, 7 -contains $_ } { 'Tour'; break } { 17, 23 -contains $_ } { 'Rack'; break }
+        { 8, 9, 10, 14, 30, 31, 32 -contains $_ } { 'Portable'; break } 13 { 'Tout-en-un' } 28 { 'Lame' } default { '' }
+    }
+    $barrettes = @(Lire 'Win32_PhysicalMemory' | Where-Object { $_.Capacity } | ForEach-Object {
+        $type = switch ([int]$_.SMBIOSMemoryType) { 24 { 'DDR3' } 26 { 'DDR4' } 34 { 'DDR5' } default { '' } }
+        @{ emplacement = (Texte $_.DeviceLocator); taille = [Math]::Round([double]$_.Capacity / 1GB); type = $type; mhz = [int]$_.ConfiguredClockSpeed
+           fabricant = (Utile $_.Manufacturer); modele = (Utile $_.PartNumber); serie = (Utile $_.SerialNumber) } })
+    $emplacements = 0; foreach ($m in @(Lire 'Win32_PhysicalMemoryArray')) { if ($m -and [int]$m.Use -eq 3) { $emplacements += [int]$m.MemoryDevices } }
+    $graphiques = @(Lire 'Win32_VideoController' | Where-Object { $_.Name -and $_.Name -notmatch 'Remote|Mirror|Citrix|DameWare|LogMeIn|TeamViewer' } | ForEach-Object { @{ modele = (Texte $_.Name); pilote = (Texte $_.DriverVersion) } })
+    # Le nom et le numéro de l'écran sont donnés lettre par lettre, en nombres.
+    $lettres = { param($codes) Texte (-join @(@($codes) | Where-Object { $_ } | ForEach-Object { [char][int]$_ })) }
+    $ecrans = @(Lire 'WmiMonitorID' 'root\wmi' | ForEach-Object {
+        @{ modele = (& $lettres $_.UserFriendlyName); fabricant = (& $lettres $_.ManufacturerName); serie = (Utile (& $lettres $_.SerialNumberID)); annee = [int]$_.YearOfManufacture } })
+    $raid = @(Lire 'Win32_SCSIController' | Where-Object { $_.Name -match 'RAID|PERC|Smart Array|ServeRAID|Adaptec|\bBOSS\b' } | ForEach-Object { Texte $_.Name })
+    # Un hôte Hyper-V : ses VM (administrateur). Leur « Name » est un identifiant, celui de l'hôte est son nom.
+    $vms = @()
+    if (@($services | Where-Object { $_.Name -eq 'vmms' }).Count) {
+        $vms = @(Lire 'Msvm_ComputerSystem' 'root\virtualization\v2' | Where-Object { $_.Name -match '^[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}$' } | ForEach-Object { @{ nom = (Texte $_.ElementName); marche = ([int]$_.EnabledState -eq 2) } })
+    }
+    return @{ format = $format; bios = (Texte $bios.SMBIOSBIOSVersion); biosDate = (DateWmi $bios.ReleaseDate); barrettes = $barrettes; emplacements = $emplacements
+              graphiques = $graphiques; ecrans = $ecrans; raid = $raid; vms = $vms }
 }
 
 function Lire-Cartes {
@@ -165,6 +209,7 @@ function Lire-Machine([string]$site) {
         @{ nom = (Texte $_.DisplayName); marche = ($_.State -eq 'Running'); auto = ($_.StartMode -eq 'Auto') } })
     $correctif = ''
     foreach ($q in (Lire 'Win32_QuickFixEngineering')) { try { $d = ([datetime]$q.InstalledOn).ToString('yyyy-MM-dd'); if ($d -gt $correctif) { $correctif = $d } } catch {} }
+    $materiel = if ($virtuel) { $null } else { Lire-Materiel $bios $services }
     return @{
         format = 'topologie-inventaire-pc'; version = 1; site = $site; date = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
         nom = [string]$pc.Name; virtuel = $virtuel; hote = $hote
@@ -173,13 +218,19 @@ function Lire-Machine([string]$site) {
         edition = (Lire-Registre 'SOFTWARE\Microsoft\Windows NT\CurrentVersion' 'EditionID')
         installe = (DateWmi $os.InstallDate); demarre = (DateWmi $os.LastBootUpTime); correctif = $correctif
         processeur = (Texte ($cpu | Select-Object -First 1).Name); processeurs = $cpu.Count; coeurs = $coeurs; memoire = [Math]::Round([double]$pc.TotalPhysicalMemory / 1GB)
-        volumes = $volumes; disques = @(Lire-Disques); cartes = @(Lire-Cartes); heure = (Lire-Heure $services); video = $video
+        volumes = $volumes; disques = @(Lire-Disques (-not $virtuel)); materiel = $materiel; cartes = @(Lire-Cartes); heure = (Lire-Heure $services); video = $video
     }
 }
 
-# ---------- le tableau pour Excel : une ligne par machine, mise à jour à chaque passage ----------
+# ---------- les tableaux pour Excel, mis à jour à chaque passage ----------
+# Une ligne par machine.
 $Colonnes = 'Machine', 'Adresse', 'Type', 'Physique ou virtuelle', 'Hôte', 'Fabricant', 'Modèle', 'N° de série', 'Windows', 'Build', 'Processeur', 'Processeurs', 'Coeurs', 'Mémoire (Go)',
+    'Format', 'BIOS', 'Barrettes', 'Carte graphique', 'Écrans', 'Carte RAID', 'VM hébergées',
     'Disques', 'Disques total (Go)', 'Disques libre (Go)', 'IP', 'MAC', 'Vitesse (Mb/s)', 'Services vidéo', 'Démarré le', 'Dernier correctif', 'Inventaire du', 'Remarque'
+# Une ligne par composant d'une machine physique.
+$ColonnesComposants = 'Machine', 'N° de série machine', 'Composant', 'Emplacement', 'Fabricant', 'Modèle', 'N° de série', 'Capacité (Go)', 'Détail', 'État', 'Inventaire du'
+# Excel abîme un numéro fait de chiffres (« 0012 » → 12, « 12E45 » → 1,2E+46) : on lui dit que c'est du texte.
+function Numero([string]$n) { if ($n -match '^[\d\s.,+-]+(E\d+)?$') { '="' + $n + '"' } else { $n } }
 function Jour($iso) { if ($iso -match '^(\d{4})-(\d\d)-(\d\d)') { "$($Matches[3])/$($Matches[2])/$($Matches[1])" } else { '' } }
 function Somme($liste, $champ) { $t = 0.0; foreach ($x in $liste) { $t += [double]$x[$champ] }; [Math]::Round($t) }
 function Ligne-Tableau($f, [string]$adresse, [string]$remarque) {
@@ -189,8 +240,19 @@ function Ligne-Tableau($f, [string]$adresse, [string]$remarque) {
     $actives = @($f.cartes | Where-Object { $_.branchee -or $_.ips.Count })
     $l.Machine = $f.nom; $l.Type = if ($f.serveur) { 'Serveur' } else { 'Poste' }
     $l.'Physique ou virtuelle' = if ($f.virtuel) { "Virtuelle ($($f.virtuel))" } else { 'Physique' }
-    $l.'Hôte' = $f.hote; $l.Fabricant = $f.fabricant; $l.'Modèle' = $f.modele; $l.'N° de série' = $f.serie; $l.Windows = $f.windows; $l.Build = $f.build
+    $l.'Hôte' = $f.hote; $l.Fabricant = $f.fabricant; $l.'Modèle' = $f.modele; $l.'N° de série' = Numero $f.serie; $l.Windows = $f.windows; $l.Build = $f.build
     $l.Processeur = $f.processeur; $l.Processeurs = $f.processeurs; $l.Coeurs = $f.coeurs; $l.'Mémoire (Go)' = $f.memoire
+    $m = $f.materiel
+    if ($m) {
+        $l.Format = $m.format; $l.BIOS = (@($m.bios, (Jour $m.biosDate) | Where-Object { $_ }) -join ' du ')
+        if ($m.barrettes.Count) {
+            $l.Barrettes = (@($m.barrettes | Group-Object { "$($_.taille) Go $($_.type)".Trim() } | ForEach-Object { "$($_.Count) x $($_.Name)" }) -join ' + ')
+            if ($m.emplacements -gt $m.barrettes.Count) { $l.Barrettes += " ($($m.emplacements - $m.barrettes.Count) emplacement(s) libre(s))" }
+        }
+        $l.'Carte graphique' = (@($m.graphiques | ForEach-Object { $_.modele }) -join ' | ')
+        $l.'Écrans' = (@($m.ecrans | ForEach-Object { if ($_.modele) { $_.modele } else { $_.fabricant } }) -join ' | ')
+        $l.'Carte RAID' = ($m.raid -join ' | '); $l.'VM hébergées' = (@($m.vms | ForEach-Object { $_.nom }) -join ' | ')
+    }
     $l.Disques = (@($f.volumes | ForEach-Object { "$($_.lettre) $([Math]::Round($_.libre)) Go libres sur $([Math]::Round($_.total))" }) -join ' | ')
     $l.'Disques total (Go)' = Somme $f.volumes 'total'; $l.'Disques libre (Go)' = Somme $f.volumes 'libre'
     $l.IP = (@($actives | ForEach-Object { $_.ips }) -join ' | '); $l.MAC = (@($actives | ForEach-Object { $_.mac }) -join ' | ')
@@ -211,12 +273,32 @@ function Fusionner($avant, $nouvelles) {
     }
     return $table
 }
-function Ecrire-Tableau([string]$chemin, $nouvelles) {
+function Lignes-Composants($f) {
+    $m = $f.materiel; if (-not $m) { return }
+    $ligne = { param($quoi, $ou, $marque, $modele, $serie, $taille, $detail, $etat)
+        $l = '' | Select-Object $ColonnesComposants
+        $l.Machine = $f.nom; $l.'N° de série machine' = Numero $f.serie; $l.Composant = $quoi; $l.Emplacement = $ou; $l.Fabricant = $marque; $l.'Modèle' = $modele
+        $l.'N° de série' = Numero $serie; $l.'Capacité (Go)' = $taille; $l.'Détail' = $detail; $l.'État' = $etat; $l.'Inventaire du' = (Get-Date).ToString('dd/MM/yyyy'); $l }
+    for ($i = 0; $i -lt $f.processeurs; $i++) { & $ligne 'Processeur' "$($i + 1)" '' $f.processeur '' '' '' '' }
+    foreach ($b in $m.barrettes) { & $ligne 'Mémoire' $b.emplacement $b.fabricant $b.modele $b.serie $b.taille "$($b.type)$(if ($b.mhz) { " $($b.mhz) MHz" })".Trim() '' }
+    foreach ($d in $f.disques) {
+        $detail = @("$($d.type) $($d.bus)".Trim(), $(if ($d.heures) { "$($d.heures) h de marche" }), $(if ($d.usure) { "usé à $($d.usure) %" }) | Where-Object { $_ }) -join ', '
+        & $ligne 'Disque' '' '' $d.modele $d.serie $d.taille $detail $(switch ($d.etat) { 'ok' { 'Bon' } 'attention' { 'Fatigué' } 'panne' { 'En panne' } default { 'Non lu' } })
+    }
+    foreach ($r in $m.raid) { & $ligne 'Carte RAID' '' '' $r '' '' '' '' }
+    foreach ($c in $f.cartes) { & $ligne 'Carte réseau' $c.nom '' $c.modele $c.mac '' $(if ($c.branchee) { "$($c.vitesse) Mb/s" } else { 'débranchée' }) '' }
+    foreach ($g in $m.graphiques) { & $ligne 'Carte graphique' '' '' $g.modele '' '' $(if ($g.pilote) { "pilote $($g.pilote)" }) '' }
+    foreach ($e in $m.ecrans) { & $ligne 'Écran' '' $e.fabricant $e.modele $e.serie '' $(if ($e.annee) { "fabriqué en $($e.annee)" }) '' }
+}
+# $fusion : ce que devient le tableau d'avant.
+function Ecrire-Tableau([string]$chemin, $colonnesTableau, [scriptblock]$fusion) {
     $utf8 = New-Object Text.UTF8Encoding($true)
+    # Réenregistré par Excel, le tableau peut avoir perdu l'UTF-8 (et la marque du début qui le dit).
+    $lire = { $o = [IO.File]::ReadAllBytes($chemin); $e = if ($o.Length -gt 2 -and $o[0] -eq 0xEF -and $o[1] -eq 0xBB) { $utf8 } else { [Text.Encoding]::GetEncoding(1252) }; $e.GetString($o).TrimStart([char]0xFEFF) -split "`r?`n" }
     while ($true) {
         try {
-            $avant = @(); if (Test-Path -LiteralPath $chemin) { $avant = @([IO.File]::ReadAllLines($chemin, $utf8) | ConvertFrom-Csv -Delimiter ';' | Select-Object $Colonnes) }
-            $texte = @(Fusionner $avant $nouvelles | Where-Object { $_ } | Sort-Object Machine | ConvertTo-Csv -Delimiter ';' -NoTypeInformation) -join "`r`n"
+            $avant = @(); if (Test-Path -LiteralPath $chemin) { $avant = @(& $lire | Where-Object { $_ } | ConvertFrom-Csv -Delimiter ';' | Select-Object $colonnesTableau) }
+            $texte = @(@(& $fusion $avant) | Where-Object { $_ } | ConvertTo-Csv -Delimiter ';' -NoTypeInformation) -join "`r`n"
             [IO.File]::WriteAllText($chemin, "$texte`r`n", $utf8)
             return
         } catch [IO.IOException] {
@@ -264,7 +346,9 @@ function Ouvrir-Session([string]$adresse, $compte, [bool]$rpc, [bool]$winrm) {
     return New-CimSession @p
 }
 
+$script:Fiches = @()
 function Enregistrer($f, [string]$dossier) {
+    $script:Fiches += $f
     [IO.File]::WriteAllText((Join-Path $dossier "Inventaire PC - $($f.nom).json"), (Json $f), (New-Object Text.UTF8Encoding($false)))
 }
 
@@ -310,7 +394,7 @@ function Inventorier-Reseau([string]$site, [string]$dossier) {
                 Enregistrer $f $dossier
                 $lignes += Ligne-Tableau $f $a ''
                 $reussies++; $lues++
-                Write-Host ("  [{0}/{1}] {2} : {3}, {4}, {5} Go" -f ($i + 1), $file.Count, $f.nom, $f.windows, $(if ($f.virtuel) { "VM $($f.virtuel)" } else { "$($f.fabricant) $($f.modele)" }), $f.memoire)
+                Write-Host ("  [{0}/{1}] {2} : {3}, {4}, {5} Go" -f ($i + 1), $file.Count, $f.nom, $f.windows, $(if ($f.virtuel) { "VM $($f.virtuel)" } else { "$($f.fabricant) $($f.modele)".Trim() }), $f.memoire)
             } catch {
                 if (Est-Refus $_) { $refusees += $a; Write-Host "  [$($i + 1)/$($file.Count)] $a : accès refusé" -ForegroundColor Yellow }
                 else { $lignes += Ligne-Tableau $null $a "Non lue : $(Texte $_.Exception.Message)"; Write-Host "  [$($i + 1)/$($file.Count)] $a : $($_.Exception.Message)" -ForegroundColor Yellow }
@@ -350,7 +434,7 @@ $tableau = Join-Path $dossier "Inventaire materiel - $site.csv"
 
 Titre 'Que lire ?'
 Write-Host '  1. Ce PC'
-Write-Host '  2. Plusieurs machines ou VM Windows, depuis ce PC (compte administrateur)'
+Write-Host '  2. Plusieurs machines Windows, physiques ou VM, depuis ce PC (compte administrateur)'
 if (([string](Read-Host 'Choix (Entrée = 1)')).Trim() -eq '2') {
     $lignes = @(Inventorier-Reseau $site $dossier)
 } else {
@@ -358,6 +442,11 @@ if (([string](Read-Host 'Choix (Entrée = 1)')).Trim() -eq '2') {
     $f = Lire-Machine $site
     Write-Host "  $($f.nom) : $(if ($f.virtuel) { "machine virtuelle $($f.virtuel)" } else { "$($f.fabricant) $($f.modele)" })"
     Write-Host "  $($f.windows) (build $($f.build)), $($f.memoire) Go de mémoire"
+    if ($f.materiel) {
+        $ligne = Ligne-Tableau $f '' ''
+        if ($f.serie) { Write-Host "  N° de série : $($f.serie)" }
+        foreach ($c in 'BIOS', 'Barrettes', 'Carte graphique', 'Écrans', 'Carte RAID', 'VM hébergées') { if ($ligne.$c) { Write-Host "  $c : $($ligne.$c)" } }
+    }
     foreach ($v in $f.volumes) { Write-Host ("  Disque {0} {1} Go libres sur {2} Go" -f $v.lettre, $v.libre, $v.total) }
     foreach ($c in $f.cartes) { if ($c.branchee) { Write-Host ("  Réseau {0} : {1}, {2} Mb/s, {3}" -f $c.nom, ($c.ips -join ', '), $c.vitesse, $c.mac) } }
     foreach ($v in $f.video) { Write-Host ("  Vidéo : {0} ({1})" -f $v.nom, $(if ($v.marche) { 'en marche' } else { 'arrêté' })) }
@@ -365,10 +454,15 @@ if (([string](Read-Host 'Choix (Entrée = 1)')).Trim() -eq '2') {
     Enregistrer $f $dossier
     $lignes = @(Ligne-Tableau $f '' '')
 }
-Ecrire-Tableau $tableau $lignes
+Ecrire-Tableau $tableau $Colonnes { param($avant) Fusionner $avant $lignes | Sort-Object Machine }
+# Les composants des machines relues remplacent les leurs, les autres restent.
+$relues = @($script:Fiches | ForEach-Object { $_.nom }); $pieces = @($script:Fiches | ForEach-Object { Lignes-Composants $_ })
+$composants = Join-Path $dossier "Composants - $site.csv"
+if ($pieces.Count) { Ecrire-Tableau $composants $ColonnesComposants { param($avant) @($avant | Where-Object { $relues -notcontains $_.Machine }) + $pieces | Sort-Object Machine, Composant, Emplacement } }
 
 Titre 'Terminé'
 Write-Host "  Tableau pour Excel : $tableau" -ForegroundColor Green
+if ($pieces.Count) { Write-Host "  Détail des composants : $composants" -ForegroundColor Green }
 Write-Host '  Pour la carte et les préconisations : dans l''outil, Importer › Inventaire des PC et serveurs (fichiers .json du même dossier).'
 Write-Host '  Ces fichiers décrivent le site : gardez-les en local, ne les partagez pas.' -ForegroundColor Yellow
 Write-Host ''

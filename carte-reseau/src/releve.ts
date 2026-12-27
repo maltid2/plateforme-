@@ -34,6 +34,18 @@ export function siteDuReleve(t: string): string {
   return m ? m[1].trim() : "";
 }
 
+/** Date de l'en-tête (« … - 25/11/2026 12:02 - site : … ») → « 2026-11-25 12:02 ». */
+function dateDuReleve(t: string): string {
+  const m = t.slice(0, 400).match(/^\uFEFF?#\s*Relev[^\n]*?\b(\d\d)\/(\d\d)\/(\d{4}) (\d\d:\d\d)/);
+  return m ? `${m[3]}-${m[2]}-${m[1]} ${m[4]}` : "";
+}
+
+/** Noms donnés aux ports d'un switch HP (« show name »), que son tableau des ports ne montre pas. */
+function nomsDePorts(t: string): Map<string, string> {
+  const bloc = t.match(/^ *Port Names *\r?\n[\s\S]*?-{5}[^\n]*\n((?: +\S[^\n]*\n)*)/m)?.[1] ?? "";
+  return new Map([...bloc.matchAll(/^ +(\S+) +\S+ +(\S.*?)\s*$/gm)].map((m) => [m[1], m[2]]));
+}
+
 /** Fichiers à laisser de côté : configurations sauvegardées, journaux, anciens relevés. */
 export function aIgnorer(f: { nom: string; chemin?: string }): string | null {
   const c = `${f.chemin ?? ""}/${f.nom}`.replace(/\\/g, "/");
@@ -52,7 +64,7 @@ export function aIgnorer(f: { nom: string; chemin?: string }): string | null {
 
 export function relevesVersTexte(fichiers: FichierReleve[]): ResultatReleve {
   const S: any = { version: 2, siteName: "", switches: [], decouverte: null, manualLinks: [], exclusions: [], genetec: null, gconfig: null, positions: {}, opts: {}, cfg: { ...V.DEF_CFG } };
-  const lus: { nom: string; lu: string }[] = [];
+  const lus: { nom: string; lu: string }[] = [], dates = new Map<string, string>(), noms = new Map<string, Map<string, string>>();
   for (const f of fichiers) {
     const raison = aIgnorer(f);
     if (raison) { lus.push({ nom: f.nom, lu: `ignoré : ${raison}` }); continue; }
@@ -73,6 +85,7 @@ export function relevesVersTexte(fichiers: FichierReleve[]): ResultatReleve {
         const site = siteDuReleve(texte);
         if (site && !S.siteName) S.siteName = site;
         const s = V.parseReleveV2(texte, f.nom);
+        dates.set(s.name, dateDuReleve(texte)); noms.set(s.name, nomsDePorts(texte));
         const i = S.switches.findIndex((x: any) => x.name.toLowerCase() === s.name.toLowerCase() && (!x.mgmtIp || !s.mgmtIp || x.mgmtIp === s.mgmtIp));
         if (i >= 0) S.switches[i] = s; else S.switches.push(s);
         lus.push({ nom: f.nom, lu: `${s.name} (${V.VENDOR_LABEL[s.vendor] || s.vendor || "marque ?"})${site && S.siteName && site !== S.siteName ? ` — site « ${site} »` : ""}` });
@@ -119,6 +132,16 @@ export function relevesVersTexte(fichiers: FichierReleve[]): ResultatReleve {
     const vlan1 = acces.filter((p) => String(p.vlan) === "1");
     const multi = acces.filter((p) => (p.macCount || 0) > 2);
     const ext = phys.filter((p) => p.cls === "externe");
+    // Pour « Où brancher » : les ports libres mais désactivés, et ceux qui fournissent le PoE.
+    const eteints = phys.filter((p) => p.status !== "Connecté" && /disab|d[ée]sactiv|shut|admin/i.test(p.statusRaw || "") && !/err/i.test(p.statusRaw));
+    const alimentes = new Set(Object.keys(SV.switches.find((s: any) => s.name === sw)?.ext?.poe?.ports ?? {}));
+    if (eteints.length) ajouter(sw, `ports-libres-désactivés=${liste(eteints.map((p) => p.port))}`);
+    const poeLibres = [...libres, ...eteints].filter((p) => alimentes.has(p.port));
+    if (poeLibres.length) ajouter(sw, `ports-libres-poe=${liste(poeLibres.map((p) => p.port))}`);
+    // Un port éteint qui porte un nom attend sans doute son équipement (caméra en panne) : il n'est pas à prendre.
+    const nommes = [...libres, ...eteints].map((p) => ({ port: p.port, desc: String(p.desc || noms.get(sw)?.get(p.port) || "").trim() }))
+      .filter((p) => p.desc && !/^(libre|dispo\w*|unused|free|spare|reserve|shut\w*|vide|none|-+)$/i.test(p.desc));
+    if (nommes.length) ajouter(sw, `ports-libres-nommés=${liste(nommes.map((p) => `${p.port} (${p.desc.replace(/[|,()]+/g, " ").trim()})`))}`);
     if (phys.length) ajouter(sw, `ports-relevés=${phys.length}`);
     if (libres.length) ajouter(sw, `ports-libres-actifs=${liste(libres.map((p) => p.port))}`);
     if (vlan1.length) ajouter(sw, `acces-vlan1=${liste(vlan1.map((p) => p.port))}`);
@@ -132,8 +155,10 @@ export function relevesVersTexte(fichiers: FichierReleve[]): ResultatReleve {
     const tous = tr.filter((t) => /all|1-4094|1-4095/i.test(String(t.allowed ?? "")) || nbVlan(t) > 1000);
     if (natif1.length) ajouter(s.name, `trunk-natif-vlan1=${liste(natif1.map((t) => t.port))}`);
     if (tous.length) ajouter(s.name, `trunk-tous-vlan=${liste(tous.map((t) => t.port))}`);
-    const date = s.ext?.releve?.date;
-    if (date) ajouter(s.name, `releve-date=${String(date).slice(0, 10)}`);
+    const date = s.ext?.releve?.date || dates.get(s.name);
+    if (date) ajouter(s.name, `releve-date=${String(date).slice(0, 16).replace("T", " ")}`);
+    const poe = s.ext?.poe;
+    if (poe?.budget) ajouter(s.name, `poe=${poe.used} W sur ${poe.budget} W`.replaceAll(".", ","));
   });
 
   const anomalies: Anomalie[] = A.map((a) => ({

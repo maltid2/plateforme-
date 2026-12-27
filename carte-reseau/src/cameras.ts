@@ -9,6 +9,7 @@
  *
  * Que des calculs ici ; l'affichage est dans ui/cameras.ts.
  */
+import { versCsv } from "./csv.ts";
 import { branchement, comparerGenetec, type EtatGenetec, type FluxGenetec, type Genetec, type SuiviVideo } from "./genetec.ts";
 import { controler, libelleConstat, type Constat } from "./controles.ts";
 import { mbps } from "./flux.ts";
@@ -126,12 +127,8 @@ export const LIBELLE_ETAT: Record<EtatGenetec, string> = { "en ligne": "En ligne
 
 /** La liste en CSV, pour Excel français (« ; », accents). */
 export function camerasCsv(lignes: LigneCamera[]): string {
-  const c = (v: string) => {
-    const s = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;   // jamais une formule à l'ouverture dans Excel
-    return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
   const entete = ["Nom", "IP", "MAC", "Modèle", "Firmware", "Lieu", "Switch", "Port", "Archiveur", "Débit (Mb/s)", "Flux", "État à l'export", "Date de l'état", "À contrôler", "Vue sur le réseau", "Dans l'export vidéo"];
   const corps = lignes.map((l) => [l.nom, l.ip, l.mac, l.modele, l.firmware, l.lieu, l.switch, l.port, l.archiveur, l.kbps ? (l.kbps / 1000).toFixed(1).replace(".", ",") : "", l.flux.map(libelleFlux).join(" + "),
     l.etat === "inconnu" ? "" : LIBELLE_ETAT[l.etat], l.date ? dateEtat(l.date).slice(3) : "", l.constats.map(libelleConstat).join(" + "), l.carte ? "oui" : "non", l.genetec ? "oui" : "non"]);
-  return `\uFEFF${[entete, ...corps].map((r) => r.map(c).join(";")).join("\r\n")}\r\n`;
+  return versCsv([entete, ...corps]);
 }

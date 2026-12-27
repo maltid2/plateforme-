@@ -22,6 +22,7 @@ import { dessinerFiche } from "./ui/fiche.ts";
 import { dateEtat, LIBELLE_ETAT, libelleFlux, listerCameras, portsEnDirect, type LigneCamera } from "./cameras.ts";
 import { $, dateDuJour, fermerMenu, nomFichier, pl, surFichiers, telecharger } from "./ui/outils.ts";
 import { creerPreconisations } from "./ui/preconisations.ts";
+import { creerSuivi } from "./ui/suivi.ts";
 import { creerCarteGps, tableauxDe } from "./ui/gps.ts";
 import { libelleConstat } from "./controles.ts";
 import { nomLogiciel } from "./genetec.ts";
@@ -176,7 +177,9 @@ $("m-texte").addEventListener("click", () => mode("texte"));
 
 function enregistrer() {
   if (EMBARQUE) return;
-  if (!projets.sauver(classeur)) etat.dataset.alerte = "Le navigateur refuse l'enregistrement local : pensez à « Sauvegarder (.json) ».";
+  const garde = projets.sauver(classeur);
+  if (garde === "refus") etat.dataset.alerte = "Le navigateur refuse l'enregistrement local : pensez à « Sauvegarder (.json) ».";
+  if (garde === "allege") notifier("Place limitée dans le navigateur : pour chaque site, seuls le premier et le dernier état du suivi sont gardés.");
 }
 
 /* ---------------- topologies ---------------- */
@@ -372,6 +375,13 @@ const preconisations = creerPreconisations({
   auteur: () => auteur(),
 });
 $("a-precos").addEventListener("click", () => { fermerMenu(); preconisations.ouvrir(); });
+
+/* ---------------- suivi : tous les sites, changements, où brancher, à remplacer ---------------- */
+const suivi = creerSuivi({
+  classeur: () => classeur, active, inv: () => inv, ouvrir: ouvrirTopologie,
+  voir: (nom) => { void montrer(vue === "3d" ? "3d" : "2d").then(() => choisir(nom, true)); },
+});
+$("a-suivi").addEventListener("click", () => { fermerMenu(); suivi.ouvrir(); });
 
 /* ---------------- caméras : état Genetec (figé à l'export) et port en direct (relais) ---------------- */
 let portsDirect: Map<string, boolean> | null = null;

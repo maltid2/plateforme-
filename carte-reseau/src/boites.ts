@@ -4,7 +4,7 @@
  * un vrai titre, des boutons qui disent ce qu'ils font. Tout reste dans
  * la page : rien n'est envoyé nulle part.
  */
-const echap = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export const echap = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** Ouvre la fenêtre ; rend le bouton choisi (« » si on ferme avec Échap). */
 function ouvrir(corps: string, boutons: string, apres: (d: HTMLDialogElement) => void): Promise<string> {

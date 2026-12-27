@@ -6,7 +6,8 @@
  *   sont réappliqués à chaque nouveau relevé : vrais noms, IP, modèles, et les
  *   caméras que le réseau ne montre pas sont ajoutées sans câble ;
  * - les positions GPS, le fond de carte et l'inventaire des serveurs et PC
- *   restent attachés eux aussi.
+ *   restent attachés eux aussi ;
+ * - à chaque relevé ou inventaire, l'état du site est gardé, pour dire ce qui a changé.
  */
 import { analyser } from "../saisie.ts";
 import { ALERTE_MOTS_DE_PASSE, contientMotsDePasse } from "../milestone.ts";
@@ -17,6 +18,7 @@ import { lireTexte, pl } from "./outils.ts";
 import type { Classeur, Topologie } from "../projets.ts";
 import { PLACE_A_LA_MAIN } from "../positions.ts";
 import { ajouterSysteme, controlerSysteme, estTableauDuScript, lireInventaire, rapprocherSystemes } from "../systeme.ts";
+import { ajouterPhoto, aUnReleve, comparer, dateLisible, photographier, resumer } from "../historique.ts";
 import { ajouterCameras, estExportGenetec, fichesGenetec, lireCameras, rapprocher, resume } from "../rapprochement.ts";
 
 export type ContexteRattacher = {
@@ -78,6 +80,21 @@ export function creerRattachement(ctx: ContexteRattacher) {
     return resume({ ...c, renommees, completees: g.completees + c.completees });
   }
 
+  /** Garde l'état du site après un import, et dit ce qui a changé depuis le précédent. */
+  function garderEtat(): string {
+    const t = ctx.active(), photo = photographier(analyser(t.texte), t.systemes, new Date());
+    if (!photo.reseau && !photo.machines.length) return "";
+    const h = t.historique = ajouterPhoto(t.historique, photo);
+    if (h.length < 2 || h.at(-1) !== photo) return "";
+    const { changements, nonCompares } = comparer(h.at(-2)!, photo);
+    return `Depuis le ${dateLisible(h.at(-2)!.date)} : ${changements.length ? resumer(changements) : "aucun changement"}.${nonCompares.length ? ` ${nonCompares.join(" ")}` : ""} Détail : bouton « Suivi », onglet « Changements ».`;
+  }
+  /** Avant de remplacer le texte d'une carte faite avec une version sans historique : son état d'alors est gardé. */
+  function garderAncien(t: Topologie) {
+    const inv = analyser(t.texte);
+    if (!t.historique?.length && aUnReleve(inv)) t.historique = [photographier(inv, t.systemes, new Date(t.modifie))];
+  }
+
   /** La topologie de ce site : même nom, ou un site du même nom dans son texte. */
   function duSite(site: string): Topologie | undefined {
     const s = plier(site);
@@ -118,15 +135,16 @@ export function creerRattachement(ctx: ContexteRattacher) {
     const bilans: string[] = [];
     for (const [site, liste] of parSite) {
       ouvrirSite(site, plusieursSites || [...parSite.keys()].filter(Boolean).length > 1);
-      const lus = await lireSystemes(liste), liens = relier();
-      bilans.push(`Site « ${ctx.active().nom} »\n${lus.join("\n")}${liens ? `\nRattachement : ${liens}.` : ""}`);
+      garderAncien(ctx.active());
+      const lus = await lireSystemes(liste), liens = relier(), suite = garderEtat();
+      bilans.push(`Site « ${ctx.active().nom} »\n${lus.join("\n")}${liens ? `\nRattachement : ${liens}.` : ""}${suite ? `\n${suite}` : ""}`);
     }
     ctx.enregistrer();
     return bilans;
   }
 
   return {
-    lireSystemes, rangerSystemes,
+    lireSystemes, rangerSystemes, garderEtat,
     /** Inventaire des PC et serveurs choisi dans le menu. */
     async importerSystemes(choisis: File[]) {
       // Tout le dossier choisi d'un coup : les tableaux pour Excel sont laissés de côté.
@@ -144,6 +162,7 @@ export function creerRattachement(ctx: ContexteRattacher) {
       const t = duSite(site) ?? (!plusieursSites && !analyser(a.texte).equipements.some((e) => e.genre === "switch") ? a : undefined);
       if (!t) { ctx.creer(site, texte); return `nouvelle topologie « ${site} »`; }
       const vide = !t.texte.trim();
+      garderAncien(t);
       // Une topologie encore vide (« Nouvelle topologie ») prend le nom du site.
       if ((vide || /^(nouvelle topologie|ma carte)$/i.test(t.nom.trim())) && site) t.nom = site;
       ctx.ouvrir(t.id);

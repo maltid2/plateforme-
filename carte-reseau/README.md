@@ -26,7 +26,7 @@ switch, sans pare-feu ni onduleur.
 
 ## Installer : un seul fichier, rien d'autre
 
-**`topologie-reseau-v3.4.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
+**`topologie-reseau-v3.5.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
 l'ouvre en double-cliquant (Edge, Chrome ou Firefox). Pas d'installation, pas
 de compte, pas de serveur.
 
@@ -36,10 +36,10 @@ de compte, pas de serveur.
   sécurité (`connect-src 'none'`, aucune ressource externe) ; le navigateur
   bloque toute tentative d'envoi. Vérifié : zéro requête réseau en usage.
 - **Les données restent sur le poste**, dans le navigateur qui ouvre le fichier.
-- **Intégrité** : `topologie-reseau-v3.4.html.sha256` donne l'empreinte du fichier
+- **Intégrité** : `topologie-reseau-v3.5.html.sha256` donne l'empreinte du fichier
   livré. Avant de le déployer, vérifiez-la :
   ```powershell
-  Get-FileHash .\topologie-reseau-v3.4.html -Algorithm SHA256
+  Get-FileHash .\topologie-reseau-v3.5.html -Algorithm SHA256
   ```
 - **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
   une courte fenêtre rappelle que le fichier est réservé à la cellule
@@ -341,6 +341,28 @@ Chaque import va dans la topologie du site, quel que soit l'ordre :
   autre chose).
 - **Positions GPS** : retrouvées par le nom ou l'IP, donc aussi après qu'une
   caméra a été renommée ; les points posés à la main suivent le nouveau nom.
+
+## Suivi : sites, changements, où brancher, à remplacer
+
+Le bouton **Suivi** ouvre quatre listes, chacune exportable pour Excel :
+
+- **Sites** (`src/tableauBord.ts`) : une ligne par topologie, la plus urgente en
+  haut. Tout est recalculé à l'ouverture.
+- **Changements** (`src/historique.ts`) : à chaque import d'un relevé ou d'un
+  inventaire de PC, l'état du site est gardé dans `Topologie.historique` (le
+  premier et les 4 plus récents ; le premier et le dernier si le navigateur
+  manque de place). Deux états se comparent par MAC, puis nom, puis IP.
+  **Règle à garder** : si un switch n'a pas été relevé une des deux fois, ses
+  équipements ne sont pas comparés, et c'est écrit. Jamais une fausse disparition.
+- **Où brancher** (`src/places.ts`) : port libre, PoE restant, charge du câble
+  montant, VLAN et IP. Le port d'un équipement éteint (nommé sur le switch, ou
+  occupé à un relevé d'avant) n'est pas proposé. Une donnée absente donne
+  « à vérifier », jamais « oui ».
+- **À remplacer** (`src/remplacement.ts`) : disques et Windows suivent les règles
+  de `controlerSysteme` (champ `remplacer`) ; s'y ajoutent les machines de 7 ans
+  et les écrans de 8 ans.
+
+L'historique est dans la sauvegarde .json, jamais dans la visionneuse.
 
 ## Préconisations : sécurité et Genetec
 
@@ -659,12 +681,14 @@ son hôte. Les machines Linux et les hôtes ESXi ne sont pas lus.
 ## Versions
 
 Une seule source : `version` dans `package.json`. Elle s'affiche dans l'outil
-(« Topologie réseau v3.4 ») et donne son nom au fichier livré :
+(« Topologie réseau v3.5 ») et donne son nom au fichier livré :
 `npm run fichier` produit `topologie-reseau-v<majeur.mineur>.html` et son
 empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
+- **v3.5** — bouton « Suivi » : tableau de bord des sites, changements entre deux relevés,
+  où brancher une caméra (port, PoE, IP), matériel à remplacer
 - **v3.4** — nettoyage du code, essais automatiques des scripts Windows, fins de ligne du
   relais corrigées
 - **v3.3** — inventaire depuis un partage réseau : plusieurs postes peuvent écrire en même
@@ -803,6 +827,8 @@ npm run fichier    # reconstruit topologie-reseau-v<version>.html et son emprein
 | `src/main.ts` | l'état de l'application et l'orchestration : rendu, vues, recherche, topologies, annulation |
 | `src/ui/fiche.ts` | la fiche d'un équipement (chemin de dépannage, ports, câbles, actions) |
 | `src/ui/preconisations.ts` | la fenêtre des préconisations, l'import et la comparaison Genetec |
+| `src/ui/suivi.ts` | la fenêtre « Suivi » et ses quatre listes (calculs : `src/tableauBord.ts`, `src/historique.ts`, `src/places.ts`, `src/remplacement.ts`) |
+| `src/csv.ts` | écriture des listes pour Excel |
 | `src/ui/releves.ts` | import des relevés des switchs, téléchargement du script |
 | `src/ui/exports.ts` | exports SVG, PNG, PDF, GLB et visionneuse |
 | `src/ui/couleurs.ts`, `src/ui/colonnes.ts` | fenêtres « Couleurs » et « Ce que l'outil a compris de votre tableau » |

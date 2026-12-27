@@ -18,6 +18,8 @@ export type ContexteReleves = {
   lireTableau: (tableaux: string[][][], source: string) => "genetec" | number | null;
   /** Rattache les caméras (Excel, Genetec) au réseau relevé ; "" s'il n'y avait rien à faire. */
   relier: () => string;
+  /** Garde l'état du site après l'import ; renvoie ce qui a changé depuis le précédent. */
+  garderEtat: () => string;
   /** Ajoute un export Genetec à la topologie affichée. */
   ajouterGenetec: (f: File) => Promise<string>;
   /** Ajoute un Excel / CSV de positions GPS à la topologie affichée. */
@@ -86,7 +88,7 @@ export async function importerReleves(liste: File[], ctx: ContexteReleves) {
           else if (sorte) cams.push(`${f.name} (${pl(sorte, "caméra")})`);
         }
         const systemes = machines.length ? await ctx.lireSystemes(machines) : [];
-        const liens = ctx.relier();
+        const liens = ctx.relier(), suite = ctx.garderEtat();
         // Fond IGN : celui du dossier de ce site (ou le seul du lot).
         const fond = carte.filter((f) => groupes.length === 1 || cheminDe(f).match(/(?:^|\/)Sites\/([^/]+)/i)?.[1] === g.site);
         let msgFond = "";
@@ -96,6 +98,7 @@ export async function importerReleves(liste: File[], ctx: ContexteReleves) {
         const crit = r.anomalies.filter((a) => a.gravite === "critique").length;
         const nonPlaces = r.onglets.find((o) => o.nom === "Équipements" && /non placés/.test(o.lu));
         bilans.push(`Site « ${r.site} » : ${nSw} relevés, ${pl(r.equipements, "équipement")}, ${pl(r.liaisons, "câble")}, dans la ${ou}.`
+          + (suite ? `\n${suite}` : "")
           + (r.anomalies.length ? `\n${pl(r.anomalies.length, "anomalie")}${crit ? ` dont ${pl(crit, "critique")}` : ""} : sur la fiche des switchs et à la fin du texte.` : "")
           + (nonPlaces ? `\n${nonPlaces.lu}.` : "")
           + (cams.length ? `\nCaméras : ${cams.join(", ")}.` : "")

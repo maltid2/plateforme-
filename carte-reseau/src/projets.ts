@@ -7,6 +7,7 @@
  * classer avec vos documents.
  */
 import type { Genetec } from "./genetec.ts";
+import type { Photo } from "./historique.ts";
 import type { Positions } from "./positions.ts";
 import type { Cameras } from "./rapprochement.ts";
 import type { Systeme } from "./systeme.ts";
@@ -14,8 +15,8 @@ import type { Systeme } from "./systeme.ts";
  * `genetec` : le dernier export Genetec importé pour cette carte (comparaison vidéo ↔ réseau).
  * `positions` : les positions GPS des équipements (vue « Carte GPS ») ; sensibles, jamais dans la visionneuse.
  */
-/** `cameras` : l'inventaire des caméras du client (Excel) : noms, IP, MAC, rapprochés du relevé. `systemes` : l'inventaire des serveurs et PC ; sensible, jamais dans la visionneuse. */
-export type Topologie = { id: string; nom: string; texte: string; modifie: number; genetec?: Genetec; positions?: Positions; cameras?: Cameras; systemes?: Systeme[] };
+/** `cameras` : l'inventaire des caméras du client (Excel) : noms, IP, MAC, rapprochés du relevé. `systemes` : l'inventaire des serveurs et PC ; sensible, jamais dans la visionneuse. `historique` : l'état du site à chaque relevé, du plus ancien au plus récent (historique.ts). */
+export type Topologie = { id: string; nom: string; texte: string; modifie: number; genetec?: Genetec; positions?: Positions; cameras?: Cameras; systemes?: Systeme[]; historique?: Photo[] };
 export type Classeur = { version: 1; active: string; topologies: Topologie[] };
 
 const CLE = "carte-reseau:classeur";
@@ -53,8 +54,16 @@ export function charger(): Classeur {
   return { version: 1, active: t.id, topologies: [t] };
 }
 
-export function sauver(c: Classeur): boolean {
-  return ecrire(CLE, JSON.stringify(c));
+/**
+ * Enregistre sur ce poste. Si la place manque, les relevés intermédiaires des sites sont retirés
+ * (le premier et le dernier restent) plutôt que de perdre le travail en cours.
+ */
+export function sauver(c: Classeur): "ok" | "allege" | "refus" {
+  if (ecrire(CLE, JSON.stringify(c))) return "ok";
+  const longs = c.topologies.filter((t) => (t.historique?.length ?? 0) > 2);
+  if (!longs.length) return "refus";
+  longs.forEach((t) => { t.historique = [t.historique![0], t.historique!.at(-1)!]; });
+  return ecrire(CLE, JSON.stringify(c)) ? "allege" : "refus";
 }
 
 /** La signature des documents produits : gardée sur ce poste, modifiable. */

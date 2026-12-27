@@ -32,7 +32,8 @@ export type Systeme = {
   video: { nom: string; marche: boolean; auto: boolean }[];
 };
 export type Gravite = "critique" | "importante" | "a-verifier";
-export type ConstatSysteme = { gravite: Gravite; titre: string; conseil: string };
+/** `remplacer` : ce constat demande un achat (liste « À remplacer »). */
+export type ConstatSysteme = { gravite: Gravite; titre: string; conseil: string; remplacer?: { quoi: "Disque" | "Windows"; modele: string } };
 
 /** Le nom donné par le script : sert à le reconnaître dans un dossier de relevés. */
 export const estFichierInventaire = (nom: string) => /^inventaire pc - .+\.json$/i.test(nom);
@@ -197,12 +198,13 @@ const SANS_FIL = /wi-?fi|wireless|802\.11|sans fil/i;
 
 /** Ce qu'il y a à contrôler sur une machine, du plus grave au moins grave. */
 export function controlerSysteme(s: Systeme, maintenant = new Date()): ConstatSysteme[] {
-  const c: ConstatSysteme[] = [], ajouter = (gravite: Gravite, titre: string, conseil: string) => c.push({ gravite, titre, conseil });
+  const c: ConstatSysteme[] = [], ajouter = (gravite: Gravite, titre: string, conseil: string, remplacer?: ConstatSysteme["remplacer"]) => c.push({ gravite, titre, conseil, ...(remplacer ? { remplacer } : {}) });
   for (const d of s.disques) {
-    if (d.etat === "panne") ajouter("critique", `Disque en panne : ${d.modele || "modèle inconnu"}`, "Sauvegarder ce qui peut l'être et remplacer le disque.");
-    else if (d.etat === "attention") ajouter("critique", `Disque fatigué : ${d.modele || "modèle inconnu"}`, "Windows annonce une panne probable : préparer un disque de remplacement.");
-    if (d.usure >= 80) ajouter(d.usure >= 90 ? "importante" : "a-verifier", `Disque SSD usé à ${d.usure} % : ${d.modele}`, "À 100 %, la durée de vie prévue par le fabricant est atteinte : prévoir le remplacement.");
-    if (d.type === "HDD" && d.heures >= ANS_DISQUE * HEURES_AN) ajouter("a-verifier", `Disque en marche depuis ${Math.floor(d.heures / HEURES_AN)} ans : ${d.modele}`, "Le risque de panne augmente avec l'âge : prévoir un disque d'avance.");
+    const disque = { quoi: "Disque" as const, modele: [d.modele || "modèle inconnu", d.taille ? taille(d.taille) : ""].filter(Boolean).join(" · ") };
+    if (d.etat === "panne") ajouter("critique", `Disque en panne : ${d.modele || "modèle inconnu"}`, "Sauvegarder ce qui peut l'être et remplacer le disque.", disque);
+    else if (d.etat === "attention") ajouter("critique", `Disque fatigué : ${d.modele || "modèle inconnu"}`, "Windows annonce une panne probable : préparer un disque de remplacement.", disque);
+    if (d.usure >= 80) ajouter(d.usure >= 90 ? "importante" : "a-verifier", `Disque SSD usé à ${d.usure} % : ${d.modele}`, "À 100 %, la durée de vie prévue par le fabricant est atteinte : prévoir le remplacement.", disque);
+    if (d.type === "HDD" && d.heures >= ANS_DISQUE * HEURES_AN) ajouter("a-verifier", `Disque en marche depuis ${Math.floor(d.heures / HEURES_AN)} ans : ${d.modele}`, "Le risque de panne augmente avec l'âge : prévoir un disque d'avance.", disque);
   }
   for (const v of s.video) if (v.auto && !v.marche) ajouter("importante", `Service arrêté : ${v.nom}`, "Il devrait démarrer seul : le relancer, puis lire le journal d'événements de Windows.");
   for (const v of s.volumes) {
@@ -226,8 +228,8 @@ export function controlerSysteme(s: Systeme, maintenant = new Date()): ConstatSy
   const fin = finDeSuivi(s);
   if (fin) {
     const reste = (new Date(`${fin}T23:59:59Z`).getTime() - maintenant.getTime()) / 86400000;
-    if (reste < 0) ajouter("importante", `${s.windows} n'est plus suivi depuis le ${jour(fin)}`, "Plus de correctifs de sécurité, sauf prolongation payante : prévoir le remplacement ; d'ici là, garder la machine isolée.");
-    else if (reste < 365) ajouter("a-verifier", `${s.windows} : fin des correctifs le ${jour(fin)}`, "Prévoir la mise à niveau dans le prochain budget.");
+    if (reste < 0) ajouter("importante", `${s.windows} n'est plus suivi depuis le ${jour(fin)}`, "Plus de correctifs de sécurité, sauf prolongation payante : prévoir le remplacement ; d'ici là, garder la machine isolée.", { quoi: "Windows", modele: s.windows });
+    else if (reste < 365) ajouter("a-verifier", `${s.windows} : fin des correctifs le ${jour(fin)}`, "Prévoir la mise à niveau dans le prochain budget.", { quoi: "Windows", modele: s.windows });
   }
   const ordre: Gravite[] = ["critique", "importante", "a-verifier"];
   return c.sort((a, b) => ordre.indexOf(a.gravite) - ordre.indexOf(b.gravite));
@@ -240,7 +242,7 @@ export function joursEnregistrement(s: Systeme, a: ChargeArchiveur | undefined):
 }
 
 /** « 2 × 16 Go DDR4, 14 emplacements libres ». */
-function barrettesDe(m: Materiel): string {
+export function barrettesDe(m: Materiel): string {
   const groupes = new Map<string, number>();
   for (const b of m.barrettes) { const k = `${b.taille} Go ${b.type}`.trim(); groupes.set(k, (groupes.get(k) ?? 0) + 1); }
   const libres = m.emplacements - m.barrettes.length;

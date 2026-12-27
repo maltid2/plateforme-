@@ -93,6 +93,8 @@ kbd { border: 1px solid var(--trait); }
   #b-saisie { font-size: 0; gap: 0; width: var(--h-cmd); padding: 0; }
   .topos select { width: 170px; }
 }
+/* Petit écran : les vues gardent leur nom, sans icône */
+@media (max-width: 1240px) { .commandes .onglets .ic { display: none; } }
 #b-saisie[aria-expanded="true"] { background: rgba(var(--acc-rgb), 0.16); border-color: rgba(var(--acc-rgb), 0.45); }
 #b-saisie[aria-expanded="true"] .ic, #a-precos .ic { color: var(--acc); }
 summary.primaire { background: var(--acc); border-color: var(--acc); color: var(--acc-texte); }
@@ -367,7 +369,7 @@ button.primaire:hover { background: var(--acc-clair); }
 /* ---------- visionneuse (lecture seule) ---------- */
 /* On regarde, on cherche, on exporte ; on ne modifie rien. */
 body.lecture .saisie, body.lecture .separateur, body.lecture .menu-topo, body.lecture .menu-scripts, body.lecture .menu-importer,
-body.lecture #b-saisie, body.lecture #a-equipement, body.lecture #a-cable, body.lecture #a-precos, body.lecture #v-gps, body.lecture #v-cameras, body.lecture .pied,
+body.lecture #b-saisie, body.lecture #a-equipement, body.lecture #a-cable, body.lecture #a-precos, body.lecture #a-suivi, body.lecture #v-gps, body.lecture #v-cameras, body.lecture .pied,
 body.lecture #b-sauvegarde, body.lecture #b-enregistrer, body.lecture #b-visionneuse, body.lecture #b-signature,
 body.lecture .menu-corps hr, body.lecture .menu-corps .edition, body.lecture .fiche .modifier { display: none; }
 body.lecture .atelier { grid-template-columns: 1fr; }
@@ -1118,3 +1120,17 @@ svg.machine { flex: none; display: block; }
 .theme-clair .legende i.r-fige { border-color: #b45309; }
 .legende i.r-ok { background: #34d399; }
 .legende i.r-coupe { background: #f87171; }
+
+/* ================================================================
+   Suivi : sites, changements, où brancher, à remplacer
+   ================================================================ */
+.suivi { color: var(--encre); font-size: 14px; }
+dialog.rapport .suivi h2 { margin: 0 0 10px; padding: 0; font-size: 21px; }
+.suivi .c-filtres [data-u] { display: inline-flex; align-items: center; gap: 7px; }
+.suivi .s-note { margin-top: 12px; }
+.suivi .onglets { display: inline-flex; margin-bottom: 14px; }
+.suivi .c-filtres label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.suivi #u-nombre { width: 64px; }
+.suivi .s-alerte { margin: 0 0 10px; }
+.u-cadre { overflow-x: auto; }
+.u-pastille { display: inline-block; padding: 2px 9px; border-radius: 999px; border: 1px solid; font-size: 12px; font-weight: 700; white-space: nowrap; }

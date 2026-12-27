@@ -70,7 +70,7 @@
 
 /* Rideau de lamelles entre deux étapes de la réservation. */
 .rideau { position: fixed; inset: 0; z-index: 40; display: flex; pointer-events: none; }
-.rideau span { flex: 1; margin-inline: -0.5px; background: url(/leopard.webp) calc(var(--i) * -17vw) 0 / 620px; border-inline: 2px solid #f8eef2; transform-origin: top; animation: lever 0.55s cubic-bezier(0.7, 0, 0.2, 1) calc(var(--i) * 55ms) both; }
+.rideau span { flex: 1; margin-inline: -0.5px; background: url(/leopard.webp) calc(var(--i) * -17vw) 0 / 620px; border-inline: 1px solid rgb(58 8 20 / 0.45); transform-origin: top; animation: lever 0.55s cubic-bezier(0.7, 0, 0.2, 1) calc(var(--i) * 55ms) both; }
 .rideau span:nth-child(even) { transform-origin: bottom; }
 @keyframes lever { to { transform: scaleY(0); } }
 @media (prefers-reduced-motion: reduce) { .rideau { display: none; } }

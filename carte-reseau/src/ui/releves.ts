@@ -127,8 +127,8 @@ export async function telechargerScript() {
 export async function telechargerInventaire() {
   const { default: script } = await import("../../releve-switchs/Inventaire du PC.bat?raw");
   telecharger("Inventaire du PC.bat", script.replace(/\r?\n/g, "\r\n"), "application/octet-stream");
-  void informer("Inventaire des serveurs et PC", "1. Mettez « Inventaire du PC.bat » dans le dossier « Carto Réseau », à côté du dossier « Sites » (sur une clé USB, par exemple).\n"
-    + "2. Double-cliquez dessus et choisissez le site, puis « Ce PC » (à refaire sur chaque machine), ou « Plusieurs machines » : toutes les VM et les serveurs Windows d'un coup, depuis un seul PC, avec un compte administrateur.\n"
+  void informer("Inventaire des serveurs et PC", "1. Mettez « Inventaire du PC.bat » dans le dossier « Carto Réseau », à côté du dossier « Sites ». Ce dossier peut être sur le PC, sur un partage réseau ou sur une clé USB.\n"
+    + "2. Double-cliquez dessus et choisissez le site, puis « Plusieurs machines » : tous les postes, serveurs et VM Windows d'un coup, depuis un seul PC, avec un compte administrateur du domaine. Sans domaine : « Ce PC », à lancer sur chaque machine.\n"
     + "Le tableau « Inventaire materiel - SITE.csv » s'ouvre dans Excel : pour un simple inventaire, vous pouvez vous arrêter là.\n"
     + "3. Ici : Importer › Inventaire des PC et serveurs, et choisissez les fichiers de « Sites › votre site › Inventaire PC ». Ou réimportez le dossier du site : tout est lu ensemble.\n\n"
     + "Chaque machine retrouve son switch et son port par son adresse MAC. Sa fiche donne Windows, disques, mémoire, cartes réseau et heure ; ce qui ne va pas est dans « Préconisations ».\n\n"

@@ -14,7 +14,8 @@ exit /b
 # Inventaire matériel pour Topologie réseau (lancé par « Inventaire du PC.bat »).
 #
 # Deux façons de faire :
-#   1. ce PC : à lancer sur chaque serveur, archiveur ou poste ;
+#   1. ce PC : à lancer sur chaque serveur, archiveur ou poste, depuis un dossier partagé
+#      ou une clé USB : tous s'ajoutent au même tableau ;
 #   2. plusieurs machines ou VM Windows depuis ce PC, avec un compte administrateur.
 #
 # Ce qu'il fait, et seulement cela :
@@ -37,7 +38,7 @@ try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 
 $Racine = if ($env:CARTO_ICI) { $env:CARTO_ICI.TrimEnd('\', '/') } else { (Get-Location).Path }
 $Sites  = Join-Path $Racine 'Sites'
-$Version = '1.2'
+$Version = '1.3'
 $Inv = [Globalization.CultureInfo]::InvariantCulture
 
 function Titre($t) { Write-Host ''; Write-Host $t -ForegroundColor Cyan }
@@ -290,21 +291,30 @@ function Lignes-Composants($f) {
     foreach ($g in $m.graphiques) { & $ligne 'Carte graphique' '' '' $g.modele '' '' $(if ($g.pilote) { "pilote $($g.pilote)" }) '' }
     foreach ($e in $m.ecrans) { & $ligne 'Écran' '' $e.fabricant $e.modele $e.serie '' $(if ($e.annee) { "fabriqué en $($e.annee)" }) '' }
 }
-# $fusion : ce que devient le tableau d'avant.
+# $fusion : ce que devient le tableau d'avant. Le fichier est réservé le temps de le relire et de
+# l'écrire : plusieurs postes peuvent partager le même dossier, chacun attend son tour.
 function Ecrire-Tableau([string]$chemin, $colonnesTableau, [scriptblock]$fusion) {
     $utf8 = New-Object Text.UTF8Encoding($true)
-    # Réenregistré par Excel, le tableau peut avoir perdu l'UTF-8 (et la marque du début qui le dit).
-    $lire = { $o = [IO.File]::ReadAllBytes($chemin); $e = if ($o.Length -gt 2 -and $o[0] -eq 0xEF -and $o[1] -eq 0xBB) { $utf8 } else { [Text.Encoding]::GetEncoding(1252) }; $e.GetString($o).TrimStart([char]0xFEFF) -split "`r?`n" }
+    $essais = 0
     while ($true) {
+        $flux = $null
         try {
-            $avant = @(); if (Test-Path -LiteralPath $chemin) { $avant = @(& $lire | Where-Object { $_ } | ConvertFrom-Csv -Delimiter ';' | Select-Object $colonnesTableau) }
+            $flux = [IO.File]::Open($chemin, 'OpenOrCreate', 'ReadWrite', 'None')
+            $o = New-Object byte[] $flux.Length; [void]$flux.Read($o, 0, $o.Length)
+            # Réenregistré par Excel, le tableau peut avoir perdu l'UTF-8 (et la marque du début qui le dit).
+            $codage = if ($o.Length -gt 2 -and $o[0] -eq 0xEF -and $o[1] -eq 0xBB) { $utf8 } else { [Text.Encoding]::GetEncoding(1252) }
+            $avant = @($codage.GetString($o).TrimStart([char]0xFEFF) -split "`r?`n" | Where-Object { $_ } | ConvertFrom-Csv -Delimiter ';' | Select-Object $colonnesTableau)
             $texte = @(@(& $fusion $avant) | Where-Object { $_ } | ConvertTo-Csv -Delimiter ';' -NoTypeInformation) -join "`r`n"
-            [IO.File]::WriteAllText($chemin, "$texte`r`n", $utf8)
+            $o = $utf8.GetPreamble() + $utf8.GetBytes("$texte`r`n")
+            $flux.SetLength(0); $flux.Write($o, 0, $o.Length)
             return
         } catch [IO.IOException] {
-            Write-Host '  Le tableau est ouvert dans Excel : fermez-le.' -ForegroundColor Yellow
+            # Un autre poste écrit : c'est l'affaire d'un instant. Au-delà, le tableau est ouvert dans Excel.
+            if (++$essais -le 40) { Start-Sleep -Milliseconds (Get-Random -Minimum 150 -Maximum 400); continue }
+            $essais = 0
+            Write-Host '  Le tableau est ouvert dans Excel, ici ou sur un autre poste : fermez-le.' -ForegroundColor Yellow
             if ((Read-Host '  Entrée pour réessayer, ou N pour ne pas l''écrire') -match '^\s*n') { return }
-        }
+        } finally { if ($flux) { $flux.Close() } }
     }
 }
 
@@ -407,7 +417,7 @@ function Inventorier-Reseau([string]$site, [string]$dossier) {
         if ($refusees.Count) {
             if ($arret) { Write-Host '  Deux refus de suite : arrêt avec ce compte, pour ne pas le bloquer.' -ForegroundColor Yellow }
             if (([string](Read-Host "$($refusees.Count) machine(s) pas encore lue(s) avec ce compte. Essayer un autre compte ? (o/N)")) -match '^\s*o') { $file = @($refusees) }
-            else { foreach ($a in $refusees) { $lignes += Ligne-Tableau $null $a 'Accès refusé : compte non administrateur de cette machine' } }
+            else { foreach ($a in $refusees) { $lignes += Ligne-Tableau $null $a 'Accès refusé : compte non administrateur, ou poste sans domaine (lancer le script sur ce poste, choix 1)' } }
         }
     }
     Write-Host "  $lues machine(s) lue(s), $(@($lignes | Where-Object { $_.Remarque }).Count) à revoir (colonne « Remarque » du tableau)."

@@ -26,7 +26,7 @@ switch, sans pare-feu ni onduleur.
 
 ## Installer : un seul fichier, rien d'autre
 
-**`topologie-reseau-v3.2.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
+**`topologie-reseau-v3.3.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
 l'ouvre en double-cliquant (Edge, Chrome ou Firefox). Pas d'installation, pas
 de compte, pas de serveur.
 
@@ -36,10 +36,10 @@ de compte, pas de serveur.
   sécurité (`connect-src 'none'`, aucune ressource externe) ; le navigateur
   bloque toute tentative d'envoi. Vérifié : zéro requête réseau en usage.
 - **Les données restent sur le poste**, dans le navigateur qui ouvre le fichier.
-- **Intégrité** : `topologie-reseau-v3.2.html.sha256` donne l'empreinte du fichier
+- **Intégrité** : `topologie-reseau-v3.3.html.sha256` donne l'empreinte du fichier
   livré. Avant de le déployer, vérifiez-la :
   ```powershell
-  Get-FileHash .\topologie-reseau-v3.2.html -Algorithm SHA256
+  Get-FileHash .\topologie-reseau-v3.3.html -Algorithm SHA256
   ```
 - **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
   une courte fenêtre rappelle que le fichier est réservé à la cellule
@@ -628,7 +628,8 @@ sans rien changer, et écrit dans `Sites/<site>/Inventaire PC/` :
 
 Deux modes :
 
-- **Ce PC** : à lancer sur chaque machine. Sans droits administrateur, il marche aussi
+- **Ce PC** : à lancer sur chaque machine, depuis un partage réseau ou une clé USB (tous
+  s'ajoutent au même tableau). Seul moyen, en général, pour les postes sans domaine. Sans droits administrateur, il marche aussi
   (la santé des disques peut manquer).
 - **Plusieurs machines** : noms, adresses, plages (`10.0.0.10-60`) ou fichier .txt, avec
   un compte administrateur. WMI par RPC chiffré (ports 135 et dynamiques), sinon WinRM
@@ -658,12 +659,14 @@ son hôte. Les machines Linux et les hôtes ESXi ne sont pas lus.
 ## Versions
 
 Une seule source : `version` dans `package.json`. Elle s'affiche dans l'outil
-(« Topologie réseau v3.2 ») et donne son nom au fichier livré :
+(« Topologie réseau v3.3 ») et donne son nom au fichier livré :
 `npm run fichier` produit `topologie-reseau-v<majeur.mineur>.html` et son
 empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
+- **v3.3** — inventaire depuis un partage réseau : plusieurs postes peuvent écrire en même
+  temps dans le même tableau
 - **v3.2** — machines physiques : barrettes, disques (usure, heures), carte RAID, carte
   graphique, écrans, BIOS, VM d'un hôte Hyper-V ; tableau des composants
 - **v3.1** — inventaire de plusieurs machines ou VM Windows depuis un seul PC, tableau

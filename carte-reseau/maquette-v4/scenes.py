@@ -17,10 +17,10 @@ ob = obturateur(); pose(ob, B+5, .004); srv = serveur(); pose(srv, B+2, .67); co
 for n in [B+4, B+1, B-2, *range(1, B-4), *range(B+14, 43)]: copie(ob, (0, YF-.001, u(n)), 0, b)
 def cordons(n, liste, pc, br):
     for i in liste:
-        q = pos_port(i); x, z = q.x, u(n)+q.z; y0 = YF-.006; k = (i*7) % 24; xb = -.196+k*.0165+(k//6)*.004; m = 'orange' if i == 17 else 'bleu'
+        q = pos_port(i); x, z = q.x, u(n)+q.z; y0 = YF-.006; k = (i*7) % 24; xb = -.196+k*.0165+(k//6)*.004; m = 'bleu'
         pl = Piece('rj45'); pl.boite('blanc' if m == 'bleu' else 'gris', x, y0-.008, z-.0048, .0112, .02, .0088); pl.boite(m, x, y0-.021, z-.005, .0108, .014, .009, .003); pl.objet(parent=b)
         zc = u(pc)+.012+random.random()*.018; dy = .036+random.random()*.018
-        cable([(x, y0-.024, z), (x, y0-dy, z), (x, y0-dy, zc), (xb, y0-dy+.004, zc), (xb, y0-dy, u(br)+.02), (xb, y0-.004, u(br)+.02)], .0027, m, b, .017).data.bevel_resolution = 1
+        k1 = cable([(x, y0-.024, z), (x, y0-dy, z), (x, y0-dy, zc), (xb, y0-dy+.004, zc), (xb, y0-dy, u(br)+.02), (xb, y0-.004, u(br)+.02)], .0027, m, b, .017); k1.data.bevel_resolution = 1; k1.name = f"k:{'1' if n == B+11 else '2'}-{i}"
 cordons(B+11, act[1], B+10, B+9); cordons(B+6, act[2], B+7, B+8)
 for j, n in enumerate((B+11, B+6)):
     z = u(n)+.0315; y0 = YF-.006; x = .176; pl = Piece('sfp'); pl.boite('acier', x, y0-.012, z-.004, .0128, .03, .008); pl.boite('blanc', x, y0-.03, z-.0035, .011, .012, .007); pl.objet(parent=b)
@@ -77,14 +77,17 @@ cam = camera_tube(); cam.location = (0, 0, -50); K = {'Hall-nord': (-4.6, 8.32, 
 for n, (x, y, rz) in K.items(): copie(cam, (x, y-.12, 1.25), rz, None, 3); repere(n, (x, y-.4, 1.5))
 for n, x, y, rz in (('Park-1', -7.9, -2.0, .75), ('Park-2', 7.9, -2.0, -.75), ('Park-3', 7.9, -7.2, -2.3), ('Portail', -9.4, -7.2, .3)): mat_camera(cam, (x, y, 0), rz, 2.7, 3.4); repere(n, (x, y, 3.0))
 # câbles : le long des murs, puis en tranchée
-def c(m, *pts, r=.05): cable([(x, y, z) for x, y, z in pts], r, m, None, .35)
-z = .1; c('bleu', (-.75, 6.7, z), (-.75, 5, z), (-9.9, 5, z), (-9.9, 7, z), (-15.9, 7, z), r=.06); c('bleu', (-.3, 6.7, z), (-.3, 4.7, z), (-8, 4.7, z), (-8, -1.0+-.0, z), (-9.9, -2.4, z), (-15.6, -2.4, z), r=.06)
-c('orange', (.1, 6.7, z), (.1, 5.6, z), (.55, 5.6, z), (.55, 6.7, z), r=.05); c('bleu', (.5, 6.7, z), (.5, 4.9, z), (8, 4.9, z), (8, 7.3, z), (15.2, 7.3, z), r=.06); c('bleu', (.7, 6.7, z), (.7, 5.1, z), (7.6, 5.1, z), (7.6, -1.4, z), (16.2, -1.4, z), r=.06)
-for n, bx, by in (('Hall-nord', -.9, 6.8), ('Couloir-A', .3, 6.8)): x, y, _ = K[n]; c('bleu', (x, y-.1, 1.2), (x, y-.1, .14), (bx, y-.1, .14), (bx, by+.4, .14), r=.028)
-for n, bx in (('Entree', -15.6), ('Escalier', -15.9), ('Tech', -15.4), ('Quai', 16.0)): x, y, _ = K[n]; c('bleu', (x, y-.1, 1.2), (x, y-.1, .14), (bx, y-.1, .14), r=.028)
-c('bleu', (-7.9, -2, z), (-7.9, -1.3, z), (.2, -1.3, z), (.2, 6.7, z), r=.03); c('bleu', (7.9, -2, z), (7.9, -1.6, z), (.35, -1.6, z), (.35, 6.7, z), r=.03); c('bleu', (7.9, -7.2, z), (8.3, -7.2, z), (8.3, -1.8, z), (.45, -1.8, z), r=.03); c('bleu', (-9.4, -7.2, z), (-9.4, -1.1, z), (.05, -1.1, z), (.05, 6.7, z), r=.03)
+def c(nom, m, *pts, r=.05): cable(pts, r, m, None, .35).name = 'l:'+nom
+z = .1
+c('bata', 'bleu', (-.75, 6.7, z), (-.75, 5, z), (-9.9, 5, z), (-9.9, 7, z), (-15.9, 7, z), r=.07); c('tech', 'bleu', (-.3, 6.7, z), (-.3, 4.7, z), (-8, 4.7, z), (-8, -1, z), (-9.9, -2.4, z), (-15.6, -2.4, z), r=.07)
+c('s2', 'orange', (.1, 6.7, z), (.1, 5.6, z), (.55, 5.6, z), (.55, 6.7, z)); c('garde', 'bleu', (.5, 6.7, z), (.5, 4.9, z), (8, 4.9, z), (8, 7.3, z), (15.2, 7.3, z), r=.07); c('quai', 'bleu', (.7, 6.7, z), (.7, 5.1, z), (7.6, 5.1, z), (7.6, -1.4, z), (16.2, -1.4, z), r=.07)
+c('park', 'bleu', (-8.7, -4.4, z), (-8.7, -.8, z), (-.05, -.8, z), (-.05, 6.7, z), r=.07)
+for n, bx, by in (('Hall-nord', -.9, 6.8), ('Couloir-A', .3, 6.8)): x, y, _ = K[n]; c(n, 'bleu', (x, y-.1, 1.2), (x, y-.1, .14), (bx, y-.1, .14), (bx, by+.4, .14), r=.035)
+for n, bx in (('Entree', -15.6), ('Escalier', -15.9), ('Tech', -15.4), ('Quai', 16.0)): x, y, _ = K[n]; c(n, 'bleu', (x, y-.1, 1.2), (x, y-.1, .14), (bx, y-.1, .14), r=.035)
+c('Park-1', 'bleu', (-7.9, -2, z), (-7.9, -4.3, z), (-8.4, -4.3, z), r=.04); c('Portail', 'bleu', (-9.4, -7.2, z), (-9.4, -4.8, z), (-9, -4.8, z), r=.04)
+c('Park-2', 'bleu', (7.9, -2, z), (7.9, -1.5, z), (-8.3, -1.5, z), (-8.3, -4.1, z), r=.04); c('Park-3', 'bleu', (7.9, -7.2, z), (8.3, -7.2, z), (8.3, -1.75, z), (-8.15, -1.75, z), (-8.15, -4.2, z), r=.04)
+hb = Piece('herbe'); hb.boite('herbe', 0, -12.35, 0, 39.4, .95, .03); hb.boite('herbe', -13.6, -6.75, 0, 9.5, .95, .03); hb.boite('herbe', 13.6, -6.45, 0, 11, 1.3, .03); hb.boite('herbe', 0, 10.9, 0, 39.4, 2.6, .03); hb.objet()
+co = Piece('coffret'); co.boite('gris', -8.7, -4.6, 0, .75, .5, .12); co.boite('blanc', -8.7, -4.6, .12, .8, .55, 1.35, .02); co.boite('gris', -8.45, -4.885, .7, .04, .03, .2); co.objet(); repere('r-park', (-8.7, -4.6, 1.55))
 for n, (x, y, l, w) in bat.items(): repere('b-'+n, (x+{'central': -4, 'quai': -1.4, 'garde': .3, 'bata': .6, 'tech': .9}[n], y-w/2+{'central': 1.2, 'garde': .95}.get(n, 1.1), .08))
 for n, x, y in (('r-central', -.12, 7.2), ('r-bata', -15.9, 7.6), ('r-garde', 15.2, 8.1), ('r-tech', -15.6, -1.7), ('r-quai', 16.2, -.6)): repere(n, (x, y, 2.25))
-co = Piece('coffret'); co.boite('gris', -8.7, -4.6, 0, .75, .5, .12); co.boite('blanc', -8.7, -4.6, .12, .8, .55, 1.35, .02); co.boite('gris', -8.45, -4.885, .7, .04, .03, .2); co.objet(); repere('r-park', (-8.7, -4.6, 1.55))
-c('bleu', (-8.7, -4.4, z), (-8.7, -.8, z), (-.05, -.8, z), (-.05, 6.7, z), r=.06)
-hb = Piece('herbe'); hb.boite('herbe', 0, -12.35, 0, 39.4, .95, .03); hb.boite('herbe', -13.6, -6.75, 0, 9.5, .95, .03); hb.boite('herbe', 13.6, -6.45, 0, 11, 1.3, .03); hb.boite('herbe', 0, 10.9, 0, 39.4, 2.6, .03); hb.objet(); sortir('site')
+sortir('site')

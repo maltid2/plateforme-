@@ -1,0 +1,34 @@
+// Parcours complet de la maquette, à la souris puis au clavier.
+const { chromium } = require("playwright");
+(async () => {
+  const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  const p = await b.newPage({ viewport: { width: 1280, height: 760 } });
+  p.setDefaultTimeout(12000);
+  let err = 0, res = 0;
+  p.on("pageerror", (e) => { err++; console.log(e.message); });
+  p.on("request", (r) => /^(file|data|blob)/.test(r.url()) || res++);
+  const ok = (n, v) => console.log(v ? "ok" : "KO", n), h = () => p.textContent("#fiche h2");
+  await p.goto("file://" + __dirname + "/proto/dist/index.html");
+  await p.waitForFunction("window.pret", null, { timeout: 50000 });
+  ok("fiche caméra", (await h()) === "CAM-PARK-1");
+  ok("chemin", (await p.textContent(".chemin")).includes("SW-PARKING") && (await p.textContent(".chemin")).includes("Gi1/0/17"));
+  await p.click(".et.cam[data-id=Quai]"); ok("clic caméra 3D", (await h()) === "Quai-porte-1");
+  const t = () => p.$eval(".et.baie", (e) => e.style.transform);
+  let a = await t(); await p.focus("#c"); await p.keyboard.press("ArrowRight"); await p.waitForTimeout(200); ok("rotation au clavier", a !== (await t()));
+  a = await t(); await p.mouse.move(600, 660); await p.mouse.down(); await p.mouse.move(680, 660, { steps: 2 }); await p.mouse.up(); await p.waitForTimeout(300); ok("rotation souris", a !== (await t()));
+  await p.click("[data-f=baie]"); await p.waitForSelector(".et.port b"); ok("port dans la baie", (await p.textContent(".et.port")) === "Gi1/0/5, vers SW-QUAI");
+  await p.click(".et.app[data-id=srv1]"); ok("clic serveur", (await h()) === "SRV-VIDEO");
+  await p.click("[data-e=plan]"); await p.click("#plan [data-id=Tech]"); ok("chemin sur le plan", (await p.$$eval("#plan .l.actif", (l) => l.map((x) => x.dataset.l).sort().join())) === "Tech,s1,tech");
+  await p.focus("#plan [data-id=quai]"); await p.keyboard.press("Enter"); ok("plan au clavier", (await h()) === "SW-QUAI");
+  await p.click("#filtres button:nth-child(4)"); ok("filtre hors ligne", (await p.$eval("#plan [data-id=quai]", (e) => e.style.opacity)) === "0.2");
+  await p.keyboard.press("Escape"); ok("Échap ferme la fiche", !(await p.isVisible("#fiche")));
+  await p.keyboard.press("Control+k"); await p.keyboard.type("10.20.1.5"); ok("recherche par IP", (await p.$$("#res [data-r]")).length === 4);
+  await p.keyboard.press("ArrowDown"); await p.keyboard.press("Enter"); ok("résultat au clavier", (await h()) === "CAM-PARK-2");
+  await p.keyboard.press("Control+k"); await p.keyboard.type("zzz"); ok("aucun résultat", (await p.textContent("#res")).includes("Aucun")); await p.keyboard.press("Escape");
+  await p.click("#rail [data-e=cam]"); ok("liste des caméras", (await p.$$("#cam tbody tr")).length === 10); await p.click("#cam .panne button"); ok("panne vers switch", (await h()) === "SW-PARKING");
+  await p.click("[data-e=carte]"); await p.click(".pt[data-id=Entree] button"); ok("chemin sur la carte", (await p.$$eval("#carte .l.actif", (l) => l.map((x) => x.dataset.l).join())) === "bata");
+  await p.click("[data-menu=importer]"); ok("menu Importer", (await p.$$("#menu button")).length === 5); await p.keyboard.press("Escape"); ok("Échap ferme le menu", !(await p.isVisible("#menu")));
+  await p.click("[data-f=site]"); await p.waitForSelector(".et.cam.sel"); ok("situer", (await h()) === "Entrée-principale");
+  await p.click("[data-e=suivi]"); ok("écran absent expliqué", (await p.textContent("#avis")).includes("contenu actuel"));
+  console.log("erreurs", err, "réseau", res); await b.close();
+})().catch((e) => { console.log("KO", e.message.slice(0, 400)); process.exit(1); });

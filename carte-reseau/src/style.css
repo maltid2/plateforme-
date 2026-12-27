@@ -89,7 +89,7 @@ kbd { border: 1px solid var(--trait); }
   .commandes { gap: 6px; padding: 8px 10px; }
   .commandes > button, .commandes > .menu > summary { padding: 0 9px; }
   .commandes .onglets { margin: 0; }
-  .commandes .onglets button { padding: 4px 8px; }
+  .commandes .onglets button { padding: 4px 6px; gap: 5px; }
   #b-saisie { font-size: 0; gap: 0; width: var(--h-cmd); padding: 0; }
   .topos select { width: 170px; }
 }
@@ -367,7 +367,7 @@ button.primaire:hover { background: var(--acc-clair); }
 /* ---------- visionneuse (lecture seule) ---------- */
 /* On regarde, on cherche, on exporte ; on ne modifie rien. */
 body.lecture .saisie, body.lecture .separateur, body.lecture .menu-topo, body.lecture .menu-scripts, body.lecture .menu-importer,
-body.lecture #b-saisie, body.lecture #a-equipement, body.lecture #a-cable, body.lecture #a-precos, body.lecture #v-gps, body.lecture .pied,
+body.lecture #b-saisie, body.lecture #a-equipement, body.lecture #a-cable, body.lecture #a-precos, body.lecture #v-gps, body.lecture #v-cameras, body.lecture .pied,
 body.lecture #b-sauvegarde, body.lecture #b-enregistrer, body.lecture #b-visionneuse, body.lecture #b-signature,
 body.lecture .menu-corps hr, body.lecture .menu-corps .edition, body.lecture .fiche .modifier { display: none; }
 body.lecture .atelier { grid-template-columns: 1fr; }
@@ -963,7 +963,7 @@ body.lecture .bouton-entreprise { pointer-events: none; }
 .gps-communes path { fill: none; stroke: color-mix(in srgb, var(--sourd) 28%, transparent); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
 .gps-nom-zone { fill: var(--sourd); opacity: 0.75; font-size: 10.5px; text-anchor: middle; pointer-events: none; }
 .gps-site circle { fill: rgba(var(--acc-rgb), 0.85); stroke: var(--bg); stroke-width: 2; cursor: pointer; }
-.gps-site.a-hs circle { fill: var(--erreur); }
+.gps-site.a-hs circle { fill: var(--attention); }
 .gps-site.actif circle { stroke: var(--encre); stroke-width: 2.5; }
 .gps-compte { fill: var(--acc-texte); font-size: 11px; font-weight: 800; text-anchor: middle; pointer-events: none; }
 .gps-nom-site { fill: var(--encre); font-size: 12px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; pointer-events: none; }
@@ -973,7 +973,7 @@ body.lecture .bouton-entreprise { pointer-events: none; }
 .gps-cam.choisi circle { stroke: var(--encre); stroke-width: 2.5; }
 .g-ok circle, i.g-ok { fill: var(--ok); background: var(--ok); }
 .g-hs circle, i.g-hs { fill: var(--erreur); background: var(--erreur); }
-.g-autre circle, i.g-autre { fill: var(--attention); background: var(--attention); }
+.g-fige circle, i.g-fige { fill: var(--attention); background: var(--attention); }
 .g-inconnu circle, i.g-inconnu { fill: var(--acc); background: var(--acc); }
 .g-absent circle { fill: var(--bg); stroke: var(--sourd); stroke-width: 2; }
 i.g-absent { background: transparent; border: 2px solid var(--sourd); }
@@ -1074,3 +1074,46 @@ i.g-batiment { clip-path: polygon(50% 0, 100% 45%, 100% 100%, 0 100%, 0 45%); bo
 
 /* ---------- machines (machines.ts) ---------- */
 svg.machine { flex: none; display: block; }
+
+/* ---------- vue Caméras : état figé (Genetec), port en direct (relais) ---------- */
+.cameras { overflow: auto; padding: 18px 20px 24px; background: var(--bg); font-size: 13px; }
+.c-tete { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.c-tete > div { flex: 1; min-width: 0; }
+.c-tete h2 { margin: 0 0 3px; font-size: 18px; }
+.c-tete > button { display: inline-flex; align-items: center; gap: 7px; }
+.c-tete p { margin: 0; color: var(--sourd); }
+.c-ancien, .c-hors { color: var(--attention); font-weight: 600; }
+.c-pannes h3 { margin: 0 0 6px; font-size: 13px; }
+.c-pannes ul { list-style: none; margin: 0 0 16px; padding: 0; border: 1px solid var(--trait); border-radius: var(--r); background: var(--carte); max-height: 210px; overflow: auto; }
+.c-pannes li { display: grid; grid-template-columns: minmax(130px, 200px) 74px 1fr; gap: 12px; align-items: center; padding: 6px 12px; }
+.c-pannes li + li { border-top: 1px solid var(--trait); }
+.c-pannes li span { color: var(--sourd); }
+.c-pannes li button, .c-lien { height: auto; min-height: 0; padding: 2px 0; border: 0; background: none; color: var(--acc-lien); font: inherit; font-weight: 600; text-align: left; justify-content: flex-start; cursor: pointer; }
+.c-pannes li button:hover, .c-lien:hover { background: none; text-decoration: underline; }
+.c-filtres { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.c-filtres .chercher { flex: 0 1 260px; margin: 0; }
+.c-nombre { color: var(--sourd); margin-left: auto; }
+.c-table { border: 1px solid var(--trait); border-radius: var(--r); overflow-x: auto; background: var(--carte); }
+.c-table table { width: 100%; border-collapse: collapse; }
+.c-table th, .c-table td { padding: 7px 12px; text-align: left; white-space: nowrap; }
+.c-table td { border-top: 1px solid var(--trait); }
+.c-table th { color: var(--sourd); font-size: 12px; font-weight: 600; }
+.c-table th button { height: auto; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+.c-table th[aria-sort="ascending"] button::after { content: " ↑"; }
+.c-table th[aria-sort="descending"] button::after { content: " ↓"; }
+.c-table .m { font-family: var(--mono); font-size: 12px; }
+.c-note { color: var(--sourd); font-size: 12px; }
+.c-direct { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.c-direct i { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+.d-ok { color: var(--ok); }
+.d-coupe { color: var(--erreur); }
+/* Sur le plan : figé = rond creux ambre ; en direct = plein, vert ou rouge */
+.repere { stroke-width: 0.07; }
+.r-fige { fill: #0d1118; stroke: #ffd166; }
+.r-ok { fill: #34d399; stroke: #0d1118; }
+.r-coupe { fill: #f87171; stroke: #0d1118; }
+.legende .leg-etat i { border-radius: 50%; border: 2px solid transparent; box-sizing: border-box; }
+.legende i.r-fige { border-color: #ffd166; }
+.theme-clair .legende i.r-fige { border-color: #b45309; }
+.legende i.r-ok { background: #34d399; }
+.legende i.r-coupe { background: #f87171; }

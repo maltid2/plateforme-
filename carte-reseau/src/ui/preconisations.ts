@@ -105,7 +105,7 @@ export function creerPreconisations(ctx: ContextePreconisations) {
     const tableaux = /\.xlsx$/i.test(f.name)
       ? (await lireTableur(f.name, await f.arrayBuffer())).map((x) => x.lignes)
       : [lignesCsv(await lireTexte(f))];
-    const r = lireGenetec(tableaux, f.name, ctx.topologie().genetec);
+    const r = lireGenetec(tableaux, f.name, ctx.topologie().genetec, new Date(f.lastModified).toISOString());
     ctx.topologie().genetec = r.genetec;
     return r.msg;
   }
@@ -117,7 +117,7 @@ export function creerPreconisations(ctx: ContextePreconisations) {
     }
     ctx.enregistrer();
     if (fenetre?.open) remplir();
-    else notifier(`Genetec : ${msgs.join(" · ")}. Comparaison dans « Préconisations ».`);
+    else notifier(`Genetec : ${msgs.join(" · ")}. Voir l'onglet « Caméras » et « Préconisations ».`);
   }
 
   return {

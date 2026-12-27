@@ -52,6 +52,17 @@ export type Comparaison = {
 const valeur = (e: Equipement, k: string) => e.kv.find(([c]) => c.toLowerCase() === k)?.[1];
 const RESEAU = ["switch", "passerelle", "parefeu", "borne"];
 
+/** Où est branché un équipement : le switch (ou la borne, le routeur…) et son port. */
+export function branchement(inv: Inventaire): (e: Equipement) => { switch?: string; port?: string } {
+  const genre = new Map(inv.equipements.map((e) => [e.nom, e.genre]));
+  const m = new Map<string, { switch: string; port?: string }>();
+  for (const l of inv.liaisons) {
+    if (RESEAU.includes(genre.get(l.b) ?? "") && !m.has(l.a)) m.set(l.a, { switch: l.b, port: l.portB });
+    if (RESEAU.includes(genre.get(l.a) ?? "") && !m.has(l.b)) m.set(l.b, { switch: l.a, port: l.portA });
+  }
+  return (e) => m.get(e.nom) ?? {};
+}
+
 export function comparerGenetec(inv: Inventaire, g?: Genetec | null): Comparaison {
   const vide: Comparaison = { actif: false, rapproches: [], horsLigne: [], absentes: [], nonEnregistrees: [], ecartsIp: [], ecartsNom: [], doublonsIp: [], debitParCamera: new Map() };
   if (!g || (!g.unites.length && !g.flux.length)) return vide;
@@ -63,11 +74,7 @@ export function comparerGenetec(inv: Inventaire, g?: Genetec | null): Comparaiso
     parNom.set(plier(e.nom), e);
     const lldp = valeur(e, "lldp"); if (lldp) parNom.set(plier(lldp), e);
   });
-  const parEq = new Map(inv.equipements.map((e) => [e.nom, e]));
-  const brancheDe = (e: Equipement) => {
-    const l = inv.liaisons.find((x) => (x.a === e.nom || x.b === e.nom) && RESEAU.includes(parEq.get(x.a === e.nom ? x.b : x.a)?.genre ?? ""));
-    return l ? (l.a === e.nom ? { switch: l.b, port: l.portB } : { switch: l.a, port: l.portA }) : {};
-  };
+  const brancheDe = branchement(inv);
   const rapproches: Rapprochement[] = g.unites.map((u) => {
     const noms = u.nom.split(/\s*\/\s*/).filter(Boolean);
     let eq: Equipement | null = null, par: Rapprochement["par"] = null;

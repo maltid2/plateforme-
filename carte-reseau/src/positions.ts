@@ -8,7 +8,7 @@
  * ce poste (stockage local, sauvegarde .json) et ne part jamais dans la
  * visionneuse exportée.
  */
-import { etatDe, type EtatGenetec, type Genetec } from "./genetec.ts";
+import { branchement, etatDe, type EtatGenetec, type Genetec } from "./genetec.ts";
 import type { Equipement, Inventaire } from "./saisie.ts";
 
 export type PointGps = { nom: string; ip: string; lat: number; lon: number; info: string; source: string };
@@ -123,7 +123,6 @@ export type PointPlace = PointGps & {
   etat: EtatGenetec;
 };
 
-const RESEAU = ["switch", "passerelle", "parefeu", "borne"];
 
 const sansAccents = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const MOT_BATIMENT: Record<string, string> = {
@@ -194,11 +193,10 @@ function lieuxParNom(inv: Inventaire): (nom: string) => string | undefined {
 /** Rapproche les positions des équipements de la carte : switch et port de chaque caméra, état Genetec. */
 export function placer(inv: Inventaire, pos?: Positions | null, g?: Genetec | null): PointPlace[] {
   if (!pos?.points.length) return [];
-  const parIp = new Map<string, Equipement>(), parNom = new Map<string, Equipement>(), parEq = new Map<string, Equipement>();
+  const parIp = new Map<string, Equipement>(), parNom = new Map<string, Equipement>(), brancheDe = branchement(inv);
   inv.equipements.forEach((e) => {
     if (e.ip) parIp.set(e.ip.split("/")[0], e);
     parNom.set(plier(e.nom), e);
-    parEq.set(e.nom, e);
   });
   const etatPar = new Map<string, string>();
   g?.unites.forEach((u) => { if (u.ip) etatPar.set(u.ip, u.etat); u.nom.split(/\s*\/\s*/).forEach((n) => n && etatPar.set(plier(n), u.etat)); });
@@ -207,10 +205,8 @@ export function placer(inv: Inventaire, pos?: Positions | null, g?: Genetec | nu
     const eq = (p.ip && parIp.get(p.ip)) || parNom.get(plier(p.nom)) || null;
     const lieu = !eq && !p.ip ? lieuPar(p.nom) : undefined;
     if (lieu) return { ...p, eq: null, lieu, membres: membres.get(lieu) ?? [], etat: "inconnu" as EtatGenetec };
-    const l = eq && inv.liaisons.find((x) => (x.a === eq.nom || x.b === eq.nom) && RESEAU.includes(parEq.get(x.a === eq.nom ? x.b : x.a)?.genre ?? ""));
-    const branche = l ? (l.a === eq!.nom ? { switch: l.b, port: l.portB } : { switch: l.a, port: l.portA }) : {};
     const etat = etatDe(etatPar.get(eq?.ip?.split("/")[0] ?? p.ip) ?? etatPar.get(plier(eq?.nom ?? p.nom)) ?? "");
-    return { ...p, eq, etat, ...branche };
+    return { ...p, eq, etat, ...(eq ? brancheDe(eq) : {}) };
   });
 }
 

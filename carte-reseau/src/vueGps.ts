@@ -18,6 +18,10 @@ import { COUCHES, coinTuile, coteTuile, tuilesAVoir, type Couche, type Manifeste
 /** `aPlacer` : les équipements du site qu'on peut poser sur la carte. */
 export type SiteGps = {
   id: string; nom: string; points: PointPlace[];
+  /** Date de l'export Genetec (« le … à … ») : l'état des caméras vaut à ce moment-là. */
+  dateEtat: string;
+  /** En direct (relais) : port de chaque caméra allumé ou coupé ; null hors temps réel. */
+  direct: Map<string, boolean> | null;
   aPlacer: { nom: string; genre: string }[];
   /** Les bâtiments, chacun avec ses switchs et autres équipements réseau. */
   lieux: { nom: string; membres: string[] }[];
@@ -77,13 +81,16 @@ function zones(couche: { q: number; zones: { n: string; p: number[][] }[] }): Zo
 
 const echap = (s: string) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const ETATS: Record<string, [string, string]> = {
-  "en ligne": ["g-ok", "En ligne (Genetec)"], "hors ligne": ["g-hs", "Hors ligne (Genetec)"],
-  autre: ["g-autre", "État Genetec à vérifier"], inconnu: ["g-inconnu", "Sans état Genetec"],
+  "hors ligne": ["g-fige", "Hors ligne à l'export Genetec"], "en ligne": ["g-inconnu", "En ligne à l'export Genetec"],
+  autre: ["g-fige", "À vérifier à l'export Genetec"], inconnu: ["g-inconnu", "Caméra"],
 };
+/** Vert et rouge : seulement en direct (relais du site), port de la caméra allumé ou coupé. */
+const DIRECT = { allume: ["g-ok", "Port allumé (direct)"], coupe: ["g-hs", "Port coupé (direct)"] };
 const RESEAU = ["switch", "passerelle", "parefeu", "borne"];
 const nomDe = (p: PointPlace) => p.eq?.nom ?? p.lieu ?? (p.nom || p.ip);
 const estReseau = (p: PointPlace) => RESEAU.includes(p.eq?.genre ?? "");
-const classe = (p: PointPlace) => (p.lieu ? "g-batiment" : !p.eq ? "g-absent" : estReseau(p) ? "g-reseau" : ETATS[p.etat][0]);
+const portDirect = (st: SiteGps, p: PointPlace) => { const d = p.eq && st.direct?.get(p.eq.nom); return d === undefined || d === null ? null : d ? DIRECT.allume : DIRECT.coupe; };
+const classe = (st: SiteGps, p: PointPlace) => (p.lieu ? "g-batiment" : !p.eq ? "g-absent" : estReseau(p) ? "g-reseau" : (portDirect(st, p) ?? ETATS[p.etat])[0]);
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
 export function creerVueGps(hote: HTMLElement, ctx: ContexteGps) {
@@ -108,7 +115,7 @@ export function creerVueGps(hote: HTMLElement, ctx: ContexteGps) {
   const commandes = div("gps-commandes", `<button type="button" data-g="plus" title="Zoomer">+</button><button type="button" data-g="moins" title="Dézoomer">−</button>
     <button type="button" data-g="tous" title="Voir tous les sites">Tous les sites</button><button type="button" data-g="placer" title="Poser un équipement sur la carte (clic ou coordonnées)">Placer…</button>
     <span class="gps-couches" role="group" aria-label="Fond de carte" hidden>${(["plan", "photo", "aucun"] as const).map((c) => `<button type="button" data-g="fond-${c}" aria-pressed="false">${c === "aucun" ? "Sans fond" : COUCHES[c]}</button>`).join("")}</span>`);
-  const legende = div("gps-legende", Object.values({ ...ETATS, batiment: ["g-batiment", "Bâtiment (ses switchs)"], reseau: ["g-reseau", "Switch"], absent: ["g-absent", "Pas sur la carte réseau"] })
+  const legende = div("gps-legende", Object.values({ camera: ETATS.inconnu, hors: ETATS["hors ligne"], ...(document.body.classList.contains("temps-reel") ? DIRECT : {}), batiment: ["g-batiment", "Bâtiment (ses switchs)"], reseau: ["g-reseau", "Switch"], absent: ["g-absent", "Pas sur la carte réseau"] })
     .map(([c, t]) => `<span><i class="gps-pt ${c}"></i>${t}</span>`).join("") + `<span><i class="gps-trait"></i>Câble entre bâtiments (orange : fibre)</span><small class="gps-attrib">Contours : IGN / INSEE, Licence Ouverte</small>`);
   const echelle = div("gps-echelle");
   const info = div("gps-info", "", true);
@@ -229,7 +236,7 @@ export function creerVueGps(hote: HTMLElement, ctx: ContexteGps) {
         // Bâtiment : une maison, avec le nombre d'équipements réseau qu'il abrite.
         const forme = p.lieu ? `<path d="M${-k} -1L0 ${-k - 1}L${k} -1V${k}H${-k}Z"/><text class="gps-compte" dy="${k / 2 + 2}">${p.membres?.length ?? 0}</text>`
           : reseau ? `<rect x="${-k}" y="${-k}" width="${2 * k}" height="${2 * k}" rx="2"/>` : `<circle r="${k}"/>`;
-        html += `<g class="gps-cam ${classe(p)}${sel ? " choisi" : ""}" data-site="${st.id}" data-nom="${echap(nomDe(p))}" transform="translate(${x} ${y})">
+        html += `<g class="gps-cam ${classe(st, p)}${sel ? " choisi" : ""}" data-site="${st.id}" data-nom="${echap(nomDe(p))}" transform="translate(${x} ${y})">
           ${forme}${nomVisible ? `<text x="${k + 4}" dy="4">${echap(nomDe(p))}</text>` : ""}</g>`;
       }
     }
@@ -294,7 +301,7 @@ export function creerVueGps(hote: HTMLElement, ctx: ContexteGps) {
     info.innerHTML = `<button type="button" class="gps-fermer" data-g="fermer" aria-label="Fermer">×</button>
       <b>${echap(nomDe(p))}</b><dl>
       ${ligne("Site", st.nom)}${ligne("IP", p.eq?.ip?.split("/")[0] ?? p.ip)}${reseau}
-      ${estReseau(p) || !p.eq ? "" : ligne("État", ETATS[p.etat][1])}${p.lieu ? "" : ligne("Emplacement", p.info)}
+      ${estReseau(p) || !p.eq ? "" : `${ligne("En direct", portDirect(st, p)?.[1])}${p.etat === "inconnu" ? "" : ligne("Genetec", `${ETATS[p.etat][1]}${st.dateEtat ? ` ${st.dateEtat}` : ""}`)}`}${p.lieu ? "" : ligne("Emplacement", p.info)}
       ${ligne("GPS", `${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`)}${ligne("Source", p.source)}</dl>
       ${modifiable ? `<div class="gps-actions"><button type="button" data-g="deplacer">Déplacer</button><button type="button" data-g="retirer">Retirer de la carte</button></div>` : ""}`;
     info.hidden = false;

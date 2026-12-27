@@ -22,6 +22,8 @@ export type ContexteTempsReel = {
   /** Ouvre la topologie de ce site si elle existe déjà sur ce poste. */
   ouvrirSite: (nom: string) => boolean;
   importerReleves: (fichiers: File[]) => Promise<void>;
+  /** Après chaque mesure ; null quand le relais s'arrête. */
+  surMesure: (b: BilanTrafic | null) => void;
   /** Où poser le voyant « Temps réel ». */
   barre: HTMLElement;
 };
@@ -64,6 +66,7 @@ export function creerTempsReel(ctx: ContexteTempsReel) {
       if (m) traits.set(m.cle, allure(m, RESEAU.includes(genre.get(l.a) ?? "") && RESEAU.includes(genre.get(l.b) ?? "")));
     }
     ctx.plan.trafic(traits);
+    ctx.surMesure(b);
     const ok = b.switchs.filter((s) => s.joignable).length;
     voyant.className = `voyant-tr ${ok === b.switchs.length ? "tr-ok" : ok ? "tr-partiel" : "tr-hs"}`;
     voyant.innerHTML = `<i></i>Temps réel · ${ok}/${b.switchs.length} switch${b.switchs.length > 1 ? "s" : ""}${b.coupes.length ? ` · ${pl(b.coupes.length, "port coupé", "ports coupés")}` : ""}`;
@@ -78,7 +81,7 @@ export function creerTempsReel(ctx: ContexteTempsReel) {
       afficher(etat);
     } catch {
       // Relais arrêté (fenêtre fermée) : on le dit, et on efface les débits devenus faux.
-      if (++echecs >= 2) { ctx.plan.trafic(null); dernier = null; voyant.className = "voyant-tr tr-hs"; voyant.innerHTML = "<i></i>Relais arrêté"; }
+      if (++echecs >= 2) { ctx.plan.trafic(null); ctx.surMesure(null); dernier = null; voyant.className = "voyant-tr tr-hs"; voyant.innerHTML = "<i></i>Relais arrêté"; }
     }
     setTimeout(relever, intervalle * 1000);
   }

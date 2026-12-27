@@ -19,6 +19,8 @@ export type ContexteFiche = {
   editerLien: (l: Liaison) => void;
   supprimerLien: (l: Liaison) => void;
   versLigne: (n: number) => void;
+  /** Lignes de plus sous l'emplacement (état Genetec, port en direct). */
+  suivi: [string, string][];
 };
 
 export function dessinerFiche(fiche: HTMLElement, ctx: ContexteFiche) {
@@ -51,6 +53,7 @@ export function dessinerFiche(fiche: HTMLElement, ctx: ContexteFiche) {
   const ligne = (k: string, v: string | Node) => { const dd = h("dd"); dd.append(v); dl.append(h("dt", "", k), dd); };
   ligne("Adresse IP", e.ip ?? "—");
   ligne("Emplacement", [e.site, e.point, e.baie && `baie ${e.baie}`].filter(Boolean).join(" · "));
+  ctx.suivi.forEach(([k, v]) => ligne(k, v));
   const ch = cheminPasserelle(e.nom, inv);
   // Passerelle : une seule ligne (IP de passerelle, et l'équipement qui la porte s'il est sur la carte).
   if (e.passerelleIp || ch) {

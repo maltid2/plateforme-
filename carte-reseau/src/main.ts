@@ -12,13 +12,14 @@ import { creerFormulaire } from "./formulaire.ts";
 import { expliquer } from "./explication.ts";
 import { lireTableur, modeleCsv, tableurVersTexte } from "./tableur.ts";
 import { EXEMPLE_COMPLET, MODELES } from "./modeles.ts";
-import { creerPlan2D } from "./plan2d.ts";
+import { creerPlan2D, type Repere } from "./plan2d.ts";
 import * as projets from "./projets.ts";
 import { analyser, GENRES, MEDIAS, type Genre, type Inventaire, type Liaison, type Media } from "./saisie.ts";
 import type { Vue3D } from "./vue3d.ts";
 import { choisirColonnes, LIBELLE_COLONNE } from "./ui/colonnes.ts";
 import { lireCouleurs, ouvrirCouleurs } from "./ui/couleurs.ts";
 import { dessinerFiche } from "./ui/fiche.ts";
+import { dateEtat, LIBELLE_ETAT, listerCameras, portsEnDirect, type LigneCamera } from "./cameras.ts";
 import { $, dateDuJour, fermerMenu, nomFichier, pl, surFichiers, telecharger } from "./ui/outils.ts";
 import { creerPreconisations } from "./ui/preconisations.ts";
 import { creerCarteGps } from "./ui/gps.ts";
@@ -26,6 +27,7 @@ import { avertirConfidentialite } from "./ui/avertissement.ts";
 import { importerReleves, telechargerCarte, telechargerRelais, telechargerScript } from "./ui/releves.ts";
 import { creerRattachement } from "./ui/rattacher.ts";
 import { supprimerFond } from "./ui/fondsCarte.ts";
+import { creerVueCameras } from "./ui/cameras.ts";
 import { creerTempsReel, serviParRelais } from "./ui/tempsReel.ts";
 import { installerExports } from "./ui/exports.ts";
 import { installerPanneau } from "./ui/panneau.ts";
@@ -65,7 +67,7 @@ let inv: Inventaire = analyser("");
 let disp: Disposition = disposer(inv);
 let site: string | null = null;
 let choisi: string | null = null;
-type Vue = "2d" | "3d" | "baies" | "gps";
+type Vue = "2d" | "3d" | "baies" | "cameras" | "gps";
 let vue: Vue = "2d";
 let v3: Vue3D | null = null;
 
@@ -349,6 +351,7 @@ function dessiner() {
   planPerime = true;
   if (vue === "2d") planAJour();
   if (vue === "baies") dessinerBaies();
+  suivreCameras();
   preconisations.rafraichir();
   gps.rafraichir();
   maj3D();
@@ -366,12 +369,54 @@ const preconisations = creerPreconisations({
 });
 $("a-precos").addEventListener("click", () => { fermerMenu(); preconisations.ouvrir(); });
 
+/* ---------------- caméras : état Genetec (figé à l'export) et port en direct (relais) ---------------- */
+let portsDirect: Map<string, boolean> | null = null;
+const cameras = creerVueCameras($("hote-cameras"), {
+  inv: () => inv, topologie: active, site: () => site, direct: () => portsDirect,
+  voir: (nom) => { void montrer("2d").then(() => choisir(nom, true)); },
+  importer: () => $("f-genetec").click(),
+});
+let lignesCameras = new Map<string, LigneCamera>();
+/** Après un changement de la carte, un import Genetec ou une mesure du relais : plan et tableau suivent. */
+function suivreCameras() {
+  lignesCameras = new Map(listerCameras(inv, active().genetec).filter((l) => l.carte).map((l) => [l.carte!, l]));
+  const reperes = new Map<string, Repere>();
+  lignesCameras.forEach((l, nom) => {
+    const allume = portsDirect?.get(nom);
+    if (allume !== undefined) reperes.set(nom, { classe: allume ? "r-ok" : "r-coupe", titre: `En direct : port ${allume ? "allumé" : "coupé"}` });
+    else if (l.etat === "hors ligne") reperes.set(nom, { classe: "r-fige", titre: `Hors ligne dans Genetec ${dateEtat(l.date)}` });
+  });
+  plan.reperes(reperes);
+  // La légende n'explique que les ronds présents sur le plan.
+  legende.querySelectorAll(".leg-etat").forEach((n) => n.remove());
+  const vus = new Set([...reperes.values()].map((r) => r.classe));
+  for (const [classe, texte] of [["r-fige", "Hors ligne à l'export Genetec"], ["r-ok", "Port allumé (direct)"], ["r-coupe", "Port coupé (direct)"]] as const) {
+    if (!vus.has(classe)) continue;
+    const s = document.createElement("span");
+    s.className = "leg-etat";
+    s.innerHTML = `<i class="${classe}"></i>`;
+    s.append(texte);
+    legende.append(s);
+  }
+  if (vue === "cameras") cameras.afficher();
+}
+/** Ce que la fiche d'une caméra dit de plus : l'état figé, avec sa date, et le direct s'il existe. */
+function suiviDe(nom: string): [string, string][] {
+  const l = lignesCameras.get(nom), allume = portsDirect?.get(nom);
+  return [
+    ...(allume === undefined ? [] : [["Port en direct", allume ? "allumé" : "coupé"] as [string, string]]),
+    ...(l && l.etat !== "inconnu" ? [["État Genetec", `${LIBELLE_ETAT[l.etat]} ${dateEtat(l.date)}`] as [string, string]] : []),
+    ...(l?.archiveur ? [["Archiveur", l.archiveur] as [string, string]] : []),
+  ];
+}
+
 /* ---------------- carte GPS (tous les sites) ---------------- */
 const gps = creerCarteGps($("hote-gps"), {
   classeur: () => classeur, topologie: active, inv: () => inv, enregistrer,
   // Une caméra d'un autre site : on ouvre ce site, puis sa fiche.
   choisir: (id, nom) => { if (id !== classeur.active) ouvrirTopologie(id); choisir(nom); },
   importer: () => $("f-positions").click(),
+  direct: () => portsDirect,
 });
 /* ---------------- rattachement : tout ce qu'on importe va au même site ---------------- */
 const rattachement = creerRattachement({
@@ -397,6 +442,9 @@ surFichiers("f-fond", async (l) => {
 surFichiers("f-genetec", async (l) => {
   await preconisations.importerGenetec(l);
   const liens = rattachement.relier();
+  suivreCameras();
+  remplirFiche();
+  gps.rafraichir();
   if (liens) { enregistrer(); notifier(`Genetec rattaché à « ${active().nom} » : ${liens}.`); }
 });
 
@@ -434,6 +482,7 @@ function remplirFiche() {
     supprimer: (nom) => formulaire.supprimer(nom),
     editerLien: (l) => formulaire.editerLien(l),
     supprimerLien: (l) => formulaire.supprimerLien(l),
+    suivi: choisi ? suiviDe(choisi) : [],
     versLigne: (n) => { saisir("texte"); editeur.allerLigne(n); },
   });
 }
@@ -482,16 +531,20 @@ async function montrer(v: Vue) {
   $("v-2d").setAttribute("aria-selected", String(v === "2d"));
   $("v-3d").setAttribute("aria-selected", String(v === "3d"));
   $("v-baies").setAttribute("aria-selected", String(v === "baies"));
+  $("v-cameras").setAttribute("aria-selected", String(v === "cameras"));
   $("v-gps").setAttribute("aria-selected", String(v === "gps"));
   hote2d.hidden = v !== "2d";
   hote3d.hidden = v !== "3d";
   $("hote-baies").hidden = v !== "baies";
+  $("hote-cameras").hidden = v !== "cameras";
   $("hote-gps").hidden = v !== "gps";
+  if (v === "cameras") { choisir(null); cameras.afficher(); }   // la fiche couvrirait le tableau
   if (v === "gps") { await gps.montrer(); gps.selectionner(choisi, false); }
   if (v === "2d") planAJour();   // rattrape les changements faits pendant que le plan était caché
   if (v === "baies") dessinerBaies();
-  $("l-cams").hidden = v === "2d" || v === "gps";   // où poser les caméras : 3D et baies
-  legende.hidden = v === "baies" || v === "gps";      // ni les baies ni la carte GPS ne dessinent de câbles
+  $("l-cams").hidden = v !== "3d" && v !== "baies";   // où poser les caméras : 3D et baies
+  legende.hidden = v !== "2d" && v !== "3d";      // les autres vues ne dessinent pas de câbles
+  $("b-cadrer").hidden = v === "baies" || v === "cameras";
   $("b-png").querySelector("b")!.textContent = v === "3d" ? "Image de la vue 3D (.png)" : "Image du plan 2D (.png)";
   if (v === "3d" && !v3) {
     const m = await import("./vue3d.ts");
@@ -529,6 +582,7 @@ recherche.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preven
 $("v-2d").addEventListener("click", () => montrer("2d"));
 $("v-3d").addEventListener("click", () => montrer("3d"));
 $("v-baies").addEventListener("click", () => montrer("baies"));
+$("v-cameras").addEventListener("click", () => montrer("cameras"));
 $("v-gps").addEventListener("click", () => montrer("gps"));
 $<HTMLSelectElement>("o-cams").addEventListener("change", () => { if (vue === "baies") dessinerBaies(); });
 $("b-cadrer").addEventListener("click", () => (vue === "2d" ? plan.cadrer(false) : vue === "gps" ? gps.cadrer() : v3?.cadrer()));
@@ -718,5 +772,12 @@ if (enDirect) {
       return !!t;
     },
     importerReleves: (l) => importerReleves(l, contexteReleves),
+    surMesure: (b) => {
+      const avant = choisi && portsDirect?.get(choisi);
+      portsDirect = b && portsEnDirect(inv, b);
+      suivreCameras();
+      if (vue === "gps") gps.rafraichir();
+      if (choisi && avant !== portsDirect?.get(choisi)) remplirFiche();
+    },
   }).demarrer();
 }

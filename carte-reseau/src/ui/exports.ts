@@ -19,7 +19,7 @@ import { notifier } from "./toast.ts";
 export type ContexteExports = {
   plan: Plan2D; planAJour: () => void;
   inv: () => Inventaire; disp: () => Disposition; site: () => string | null;
-  vue: () => "2d" | "3d" | "baies" | "gps"; v3: () => Vue3D | null; montrer3D: () => Promise<void>;
+  vue: () => "2d" | "3d" | "baies" | "cameras" | "gps"; v3: () => Vue3D | null; montrer3D: () => Promise<void>;
   topologie: () => Topologie; texte: () => string; auteur: () => string; couleurs: () => Couleurs;
   /** La page d'origine (avant toute modification), modèle de la visionneuse. */
   modele: { head: string; body: string };

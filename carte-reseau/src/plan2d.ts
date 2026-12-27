@@ -34,7 +34,10 @@ export type Plan2D = {
   exporter: (clair?: boolean, signature?: string, logo?: string) => string;
   /** Trafic en temps réel (relais) : par câble (cleLien), son allure et son débit ; null pour l'effacer. */
   trafic: (t: Map<string, TraficLien> | null) => void;
+  /** Repère posé sur des équipements (état des caméras) : figé à l'export Genetec, ou en direct. */
+  reperes: (r: Map<string, Repere>) => void;
 };
+export type Repere = { classe: "r-fige" | "r-ok" | "r-coupe"; titre: string };
 /** L'allure d'un câble en temps réel : classes CSS (charge, sens), étiquette et infobulle. */
 export type TraficLien = { classes: string[]; texte?: string; titre: string };
 
@@ -218,6 +221,7 @@ export function creerPlan2D(hote: HTMLElement, cb: Rappels): Plan2D {
   // Temps réel : les traits de chaque câble, le milieu où écrire son débit, et le dernier état reçu.
   const traitsDe = new Map<string, SVGElement[]>();
   const milieuDe = new Map<string, Point>();
+  let reperes = new Map<string, Repere>();
   let traficCourant: Map<string, TraficLien> | null = null;
   let gTrafic: SVGGElement | null = null;
   let choisi: string | null = null;
@@ -595,6 +599,18 @@ export function creerPlan2D(hote: HTMLElement, cb: Rappels): Plan2D {
     if (change) cadrer();
     if (choisi) marquer(choisi);
     appliquerTrafic();
+    poserReperes();
+  }
+
+  /** Un rond en haut à droite de la carte de l'équipement (reposé après chaque redessin). */
+  function poserReperes() {
+    monde.querySelectorAll(".repere").forEach((n) => n.remove());
+    reperes.forEach((r, nom) => {
+      const g = noeuds.get(nom);
+      if (!g) return;
+      const c = el("circle", { class: `repere ${r.classe}`, cx: CARTE_W / 2 - 0.32, cy: -CARTE_H / 2 + 0.32, r: 0.15 }, g);
+      el("title", {}, c).textContent = r.titre;
+    });
   }
 
   /** Le dernier état du trafic, reposé sur les câbles (après chaque redessin, et à chaque relevé du relais). */
@@ -696,7 +712,14 @@ export function creerPlan2D(hote: HTMLElement, cb: Rappels): Plan2D {
   });
   svg.addEventListener("pointercancel", () => { glisse = null; svg.classList.remove("saisi"); });
   svg.addEventListener("dblclick", (ev) => zoomer(0.5, ev.clientX, ev.clientY));
-  new ResizeObserver(() => cadrer()).observe(hote);
+  // Recadrer si la place change vraiment ; pas au retour sur l'onglet (taille nulle, puis la même) : le zoom est gardé.
+  let taille = "";
+  new ResizeObserver(() => {
+    const t = `${hote.clientWidth}x${hote.clientHeight}`;
+    if (!hote.clientWidth || t === taille) return;
+    taille = t;
+    cadrer();
+  }).observe(hote);
 
   outils.addEventListener("click", (ev) => {
     const z = (ev.target as HTMLElement).closest<HTMLElement>("[data-z]")?.dataset.z;
@@ -733,6 +756,7 @@ export function creerPlan2D(hote: HTMLElement, cb: Rappels): Plan2D {
     },
     cadrer,
     trafic(t) { traficCourant = t; appliquerTrafic(); },
+    reperes(r) { reperes = r; poserReperes(); },
     exporter(clair = false, signature = "", logo = "") {
       const c = svg.cloneNode(true) as SVGSVGElement;
       // Logo de l'entreprise en bas à gauche (sur fond blanc, lisible sur un plan sombre).
@@ -751,8 +775,8 @@ export function creerPlan2D(hote: HTMLElement, cb: Rappels): Plan2D {
       // ni sélection, ni chemin de dépannage allumé, ni zones de clic.
       c.classList.remove("resume", "saisi", "chemin-actif");
       c.querySelector(".g-resume")?.remove();
-      // Le trafic en temps réel est un état du moment : il ne part pas dans les documents.
-      c.querySelector(".temps-reel")?.remove();
+      // Trafic et état des caméras valent à un moment donné : ils ne partent pas dans les documents.
+      c.querySelectorAll(".temps-reel, .repere").forEach((n) => n.remove());
       c.querySelectorAll(".flux").forEach((n) => n.classList.remove(...CLASSES_TRAFIC));
       c.querySelectorAll(".zone-lien").forEach((n) => n.remove());
       c.querySelectorAll(".sur-chemin, .choisi, .actif").forEach((n) => n.classList.remove("sur-chemin", "choisi", "actif"));

@@ -26,7 +26,7 @@ switch, sans pare-feu ni onduleur.
 
 ## Installer : un seul fichier, rien d'autre
 
-**`topologie-reseau-v2.6.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
+**`topologie-reseau-v2.7.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
 l'ouvre en double-cliquant (Edge, Chrome ou Firefox). Pas d'installation, pas
 de compte, pas de serveur.
 
@@ -36,10 +36,10 @@ de compte, pas de serveur.
   sécurité (`connect-src 'none'`, aucune ressource externe) ; le navigateur
   bloque toute tentative d'envoi. Vérifié : zéro requête réseau en usage.
 - **Les données restent sur le poste**, dans le navigateur qui ouvre le fichier.
-- **Intégrité** : `topologie-reseau-v2.6.html.sha256` donne l'empreinte du fichier
+- **Intégrité** : `topologie-reseau-v2.7.html.sha256` donne l'empreinte du fichier
   livré. Avant de le déployer, vérifiez-la :
   ```powershell
-  Get-FileHash .\topologie-reseau-v2.6.html -Algorithm SHA256
+  Get-FileHash .\topologie-reseau-v2.7.html -Algorithm SHA256
   ```
 - **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
   une courte fenêtre rappelle que le fichier est réservé à la cellule
@@ -436,6 +436,26 @@ vite périmée. Les équipements n'ayant pas Internet, les mises à jour se
 téléchargent chez le constructeur depuis un poste de l'entreprise, puis
 s'installent à la main.
 
+## Caméras : l'état figé et le direct
+
+L'onglet **Caméras** réunit sur une ligne ce que dit le réseau (IP, switch,
+port) et ce que dit l'export Genetec (état, archiveur, firmware, débit). On
+filtre, on trie, un clic montre la caméra sur le plan, et **Liste (.csv)**
+exporte ce qui est affiché.
+
+- **Où regarder d'abord** : les caméras hors ligne sont regroupées par switch.
+  Toutes celles d'un switch : c'est sans doute le switch ou son lien montant.
+  Toutes celles d'un archiveur, sur plusieurs switchs : c'est l'archiveur.
+- **Partie figée (export Genetec, sans SNMP)** : l'état vaut à la date du
+  fichier exporté, toujours écrite à côté. Ni vert ni rouge : une caméra hors
+  ligne porte un rond creux ambre sur le plan. Passé 24 h, l'outil conseille
+  de refaire l'export.
+- **Partie temps réel (relais SNMP)** : vert = port allumé, rouge = port
+  coupé, sur le plan, la carte GPS et dans la colonne « Port en direct ». Un
+  port allumé ne prouve pas que la caméra enregistre : c'est Genetec qui le dit.
+- L'état des caméras ne part ni dans le PDF, ni dans le SVG, ni dans la
+  visionneuse.
+
 ## Carte GPS : tous les sites sur la carte
 
 Onglet **Carte GPS** : tous les sites (toutes les topologies) sur la carte de
@@ -571,12 +591,15 @@ l'accent (*Apparence › Accent* : « INEO » par défaut).
 ## Versions
 
 Une seule source : `version` dans `package.json`. Elle s'affiche dans l'outil
-(« Topologie réseau v2.6 ») et donne son nom au fichier livré :
+(« Topologie réseau v2.7 ») et donne son nom au fichier livré :
 `npm run fichier` produit `topologie-reseau-v<majeur.mineur>.html` et son
 empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
+- **v2.7** — vue Caméras : état Genetec daté, pannes regroupées par switch,
+  liste à exporter ; vert et rouge réservés au direct ; le plan garde son
+  zoom quand on change d'onglet
 - **v2.6** — machines redessinées comme du vrai matériel (métal, plastique,
   verre), sans animation
 - **v2.5** — nouvelle interface : machines dessinées, saisie repliable, barre
@@ -697,6 +720,7 @@ npm run fichier    # reconstruit topologie-reseau-v<version>.html et son emprein
 | `src/ui/exports.ts` | exports SVG, PNG, PDF, GLB et visionneuse |
 | `src/ui/couleurs.ts`, `src/ui/colonnes.ts` | fenêtres « Couleurs » et « Ce que l'outil a compris de votre tableau » |
 | `src/ui/outils.ts`, `src/ui/toast.ts`, `src/ui/panneau.ts` | outils communs, message en bas de l'écran, panneau de saisie (replié, largeur) |
+| `src/cameras.ts`, `src/ui/cameras.ts` | vue Caméras : état Genetec, pannes regroupées, ports en direct |
 | `src/machines.ts`, `src/ui/icones.ts` | dessins des machines, icônes au trait des boutons |
 | `src/explication.ts` | la ligne du curseur expliquée en français (mode Texte) |
 | `src/boites.ts` | petites fenêtres de l'outil (à la place de alert / prompt / confirm) |

@@ -7,6 +7,7 @@
 import { analyser, type Inventaire } from "../saisie.ts";
 import type { Classeur, Topologie } from "../projets.ts";
 import { lieux, lirePositions, modelePositions, ouSont, placer, poserPoint, retirerPoint } from "../positions.ts";
+import { dateGenetec } from "../cameras.ts";
 import { lireCsv, lireTableur } from "../tableur.ts";
 import type { ContexteGps, SiteGps, VueGps } from "../vueGps.ts";
 import { lireTexte, nomFichier, telecharger } from "./outils.ts";
@@ -26,6 +27,8 @@ export type ContexteCarteGps = {
   enregistrer: () => void;
   choisir: ContexteGps["choisir"];
   importer: () => void;
+  /** Ports en direct (relais) du site affiché : caméra → allumé ? null hors temps réel. */
+  direct: () => Map<string, boolean> | null;
 };
 
 export function creerCarteGps(hote: HTMLElement, ctx: ContexteCarteGps) {
@@ -47,7 +50,7 @@ export function creerCarteGps(hote: HTMLElement, ctx: ContexteCarteGps) {
     const inv = invDe(t), points = placer(inv, t.positions, t.genetec);
     const genre = new Map(inv.equipements.map((e) => [e.nom, e.genre]));
     return {
-      id: t.id, nom: t.nom, points, lieux: lieux(inv), ou: ouSont(inv, points),
+      id: t.id, nom: t.nom, dateEtat: dateGenetec(t.genetec), direct: t.id === ctx.topologie().id ? ctx.direct() : null, points, lieux: lieux(inv), ou: ouSont(inv, points),
       cables: inv.liaisons.filter((l) => genre.get(l.a) !== "camera" && genre.get(l.b) !== "camera" && genre.has(l.a) && genre.has(l.b))
         .map((l) => ({ a: l.a, b: l.b, fibre: l.media === "fibre" })),
       cameras: inv.liaisons.reduce((m, l) => {

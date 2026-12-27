@@ -17,12 +17,13 @@ const MAINS = [
   { slug: "deco-1", l: 948, h: 1000 },
 ];
 const LOGO = { l: 1500, h: 858 };
-const VEDETTE = poses.find((p) => p.slug === "deco-1")!;
+/** Les mêmes, une par une au centre, avec leur prix. */
+const VEDETTES = ["deco-1", "french", "duo", "full-deco"].map((slug) => ({ ...MAINS.find((m) => m.slug === slug)!, pose: poses.find((p) => p.slug === slug)! }));
 
 /**
  * L'entrée est un film rendu en 3D : la porte s'ouvre dans les nuages, on la traverse.
  * Ensuite un téléphone sonne. Le défilement (--d, de 0 à 1), ou le bouton « Décrocher », lève le combiné :
- * elle écoute, on zoome sur son visage qui change (perso-visage.webp se fond), on glisse vers ses ongles, les quatre mains entrent, puis une pose est cadrée.
+ * elle écoute, on zoome sur son visage qui change (perso-visage.webp se fond), on glisse vers ses ongles, les quatre mains entrent, puis chaque pose passe au centre.
  * L'entrée ne passe qu'une fois par visite, et jamais si la visiteuse a réduit les animations
  * ou si le téléphone bloque la lecture (économie d'énergie, réseau trop lent).
  */
@@ -31,6 +32,7 @@ export function Accueil() {
   const film = useRef<HTMLVideoElement>(null);
   const [etape, setEtape] = useState<"porte" | "entree" | "ouvert">("porte");
   const [acte, setActe] = useState(0);
+  const [rang, setRang] = useState(0);
   const ouvert = etape === "ouvert";
 
   useEffect(() => {
@@ -72,7 +74,9 @@ export function Accueil() {
       const course = s.offsetHeight - window.innerHeight;
       const d = course > 0 ? Math.min(1, Math.max(0, -s.getBoundingClientRect().top / course)) : 0;
       s.style.setProperty("--d", d.toFixed(4));
-      setActe(d < 0.08 ? 0 : d < 0.5 ? 1 : d < 0.78 ? 2 : 3);
+      s.toggleAttribute("data-parle", d >= 0.163);
+      setActe(d < 0.055 ? 0 : d < 0.35 ? 1 : d < 0.62 ? 2 : 3);
+      setRang(Math.min(3, Math.max(0, Math.floor((d - 0.62) / 0.09))));
     };
     suivre();
     window.addEventListener("scroll", suivre, { passive: true });
@@ -91,7 +95,7 @@ export function Accueil() {
       document.getElementById("poses")?.scrollIntoView();
       return;
     }
-    const but = haut + (s.offsetHeight - window.innerHeight) * 0.72;
+    const but = haut + (s.offsetHeight - window.innerHeight) * 0.57;
     const depart = window.scrollY;
     const stop = new AbortController();
     for (const geste of ["wheel", "touchstart", "keydown", "pointerdown"]) window.addEventListener(geste, () => stop.abort(), { signal: stop.signal, passive: true });
@@ -168,10 +172,18 @@ export function Accueil() {
 
         <div inert={acte !== 3} className="acte acte-vedette">
           <div aria-hidden className="viseur"><i /><i /><i /><i /></div>
-          <div className="legende pointer-events-auto">
-            <h2 className="font-heading text-3xl lg:text-5xl">{VEDETTE.nom}</h2>
-            <Link href={`/reserver/${VEDETTE.slug}/`} className={buttonVariants({ className: "mt-4 h-14 px-9 text-lg!" })}>Réserver, {euros(VEDETTE.prix!)}</Link>
-          </div>
+          {VEDETTES.map((v, i) => (
+            <div key={v.slug} inert={acte !== 3 || i !== rang} data-place={acte < 3 || i > rang ? "apres" : i < rang ? "avant" : "centre"} className="vedette">
+              <Link href={`/reserver/${v.slug}/`} tabIndex={-1} aria-hidden className="vedette-main" style={{ "--masque": `url(/mains/${v.slug}.webp)`, aspectRatio: `${v.l} / ${v.h}` } as React.CSSProperties}>
+                <Image src={`/mains/${v.slug}.webp`} alt="" fill sizes="90vw" loading="eager" draggable={false} />
+              </Link>
+              <div className="legende">
+                <h2 className="font-heading text-3xl lg:text-5xl">{v.pose.nom}</h2>
+                <Link href={`/reserver/${v.slug}/`} className={buttonVariants({ className: "mt-4 h-14 px-9 text-lg!" })}>{v.pose.prix === null ? "Réserver, prix selon le modèle" : `Réserver, ${euros(v.pose.prix)}`}</Link>
+              </div>
+            </div>
+          ))}
+          <div aria-hidden className="etapes">{VEDETTES.map((v, i) => <i key={v.slug} data-ici={i === rang || undefined} />)}</div>
         </div>
       </div>
     </section>

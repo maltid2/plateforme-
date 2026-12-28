@@ -6,7 +6,7 @@ const { version } = require("../package.json");
 const [sortie, fPages] = process.argv.slice(2), pages = fPages && fs.existsSync(fPages) ? JSON.parse(fs.readFileSync(fPages, "utf8")) : {};
 const BLEU = "1F3864", LARGEUR = 9638, police = "Calibri", titres = [];
 /** Date et suivi du document : à compléter à chaque nouvelle version. */
-const DATE = "28/12/2026", SUIVI = [["1.0", "27/12/2026", "", "Création du document"], ["1.1", DATE, "", "Nouvelle interface de l'outil (v4.0)"], ["", "", "", ""]];
+const DATE = "28/12/2026", SUIVI = [["1.0", "27/12/2026", "", "Création du document"], ["1.1", DATE, "", "Nouvelle interface de l'outil (v4.0 et v4.1)"], ["", "", "", ""]];
 
 /** Typographie française : apostrophe courbe, espaces insécables ; les menus s'écrivent avec « > ». */
 const typo = (t) => t.replace(/ › /g, " > ").replace(/« /g, "«\u00A0").replace(/ ([»:;?!])/g, "\u00A0$1").replace(/'/g, "\u2019");

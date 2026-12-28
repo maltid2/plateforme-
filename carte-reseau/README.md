@@ -26,7 +26,7 @@ switch, sans pare-feu ni onduleur.
 
 ## Installer : un seul fichier, rien d'autre
 
-**`topologie-reseau-v4.0.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
+**`topologie-reseau-v4.1.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
 l'ouvre en double-cliquant (Edge, Chrome ou Firefox). Pas d'installation, pas
 de compte, pas de serveur.
 
@@ -36,10 +36,10 @@ de compte, pas de serveur.
   sécurité (`connect-src 'none'`, aucune ressource externe) ; le navigateur
   bloque toute tentative d'envoi. Vérifié : zéro requête réseau en usage.
 - **Les données restent sur le poste**, dans le navigateur qui ouvre le fichier.
-- **Intégrité** : `topologie-reseau-v4.0.html.sha256` donne l'empreinte du fichier
+- **Intégrité** : `topologie-reseau-v4.1.html.sha256` donne l'empreinte du fichier
   livré. Avant de le déployer, vérifiez-la :
   ```powershell
-  Get-FileHash .\topologie-reseau-v4.0.html -Algorithm SHA256
+  Get-FileHash .\topologie-reseau-v4.1.html -Algorithm SHA256
   ```
 - **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
   une courte fenêtre rappelle que le fichier est réservé à la cellule
@@ -698,12 +698,16 @@ son hôte. Les machines Linux et les hôtes ESXi ne sont pas lus.
 ## Versions
 
 Une seule source : `version` dans `package.json`. Elle s'affiche dans l'outil
-(« Topologie réseau v4.0 ») et donne son nom au fichier livré :
+(« Topologie réseau v4.1 ») et donne son nom au fichier livré :
 `npm run fichier` produit `topologie-reseau-v<majeur.mineur>.html` et son
 empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
+- **v4.1** — vue 3D allégée, sans changement d'aspect : plus aucun dessin quand rien ne bouge
+  (les voyants ne clignotent que de près), objets identiques dessinés en une fois
+  (`grouper` dans `src/vue3d.ts`), câbles moins découpés. Sur 240 caméras : 540 appels de
+  dessin par image au lieu de 2 025, et 0,9 million de triangles au lieu de 1,7.
 - **v4.0** — nouvelle interface d'après la maquette : vues à gauche, fiche à droite avec
   « Voir le port », recherche `Ctrl+K`, matériel modélisé dans Blender, plan 2D aux câbles à
   angle droit, bâtiments en 3D, carte à fond neutre et zone filmée (colonne Orientation)

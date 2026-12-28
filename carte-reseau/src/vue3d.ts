@@ -138,8 +138,6 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
   let cliquables: THREE.Object3D[] = [];
   const objets = new Map<string, THREE.Object3D>();
   let surbrillance: THREE.Box3Helper | null = null;
-  // Vue d'ensemble : une pastille par caméra, de taille constante à l'écran,
-  // pour les voir toutes même dézoomé au maximum. Elles s'effacent en zoomant.
   let loin = false;   // vue d'ensemble : un clic sur un bâtiment y plonge
   let sols: THREE.Mesh[] = [];
   const SEUIL_LOIN = 50;
@@ -221,7 +219,7 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
     // Le tube est gardé tant que le tracé ne bouge pas (même points, même épaisseur).
     const cle = `t${rayon}|${points.map((p) => `${p.x.toFixed(3)},${p.y.toFixed(3)},${p.z.toFixed(3)}`).join(";")}`;
     return new THREE.Mesh(geoPartagee(cle, () =>
-      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points, false, "centripetal"), Math.max(32, points.length * 14), rayon, 6, false)), m);
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points, false, "centripetal"), Math.max(24, points.length * 4), rayon, 5, false)), m);
   }
 
   /* ---------- habillage des salles ---------- */
@@ -242,6 +240,40 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
   // baie vive sans que tout clignote en même temps.
   let voyants: THREE.MeshStandardMaterial[] = [];
   const voyant = (k: number) => voyants[k % voyants.length];
+
+  /* ---------- alléger le dessin ---------- */
+  /** Calque des objets regroupés : la caméra ne les dessine plus, mais ils restent cliquables et exportables. */
+  const CALQUE_GROUPE = 1, MIN_GROUPE = 4;
+  let lots = new THREE.Group();
+  /**
+   * Les objets identiques (240 fois la même caméra) sont dessinés en une seule
+   * fois au lieu d'une fois chacun. Les câbles restent à part : leur matière
+   * change quand on montre un chemin.
+   */
+  function grouper() {
+    scene.remove(lots);
+    lots = new THREE.Group();
+    const cables = new Set(cablesDe.values()), pareils = new Map<string, THREE.Mesh[]>();
+    racine.updateMatrixWorld(true);
+    racine.traverse((o) => {
+      if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh || cables.has(o)) return;
+      const ms: THREE.Material[] = Array.isArray(o.material) ? o.material : [o.material];
+      if (ms.some((m) => m.transparent)) return;
+      const cle = [o.geometry.uuid, ...ms.map((m) => m.uuid)].join();
+      const l = pareils.get(cle);
+      if (l) l.push(o); else pareils.set(cle, [o]);
+    });
+    pareils.forEach((l) => {
+      if (l.length < MIN_GROUPE) return;
+      const lot = new THREE.InstancedMesh(l[0].geometry, l[0].material, l.length);
+      l.forEach((o, i) => { lot.setMatrixAt(i, o.matrixWorld); o.layers.set(CALQUE_GROUPE); });
+      lot.castShadow = l[0].castShadow;
+      lot.receiveShadow = l[0].receiveShadow;
+      lots.add(lot);
+      jetables.push(lot);
+    });
+    scene.add(lots);
+  }
 
   /* ---------- la baie ---------- */
   function baie(nbU: number) {
@@ -786,6 +818,7 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
     cam.updateProjectionMatrix();
     // Le soleil couvre toute la scène ; ses ombres sont refaites une fois.
     racine.traverse((o) => { if (o instanceof THREE.Mesh && !sols.includes(o)) o.castShadow = true; if (o instanceof THREE.Mesh) o.receiveShadow = true; });
+    grouper();
     const mi = emprise.getCenter(new THREE.Vector3()), r = diag / 2;
     soleil.target.position.copy(mi);
     soleil.position.set(mi.x - r * 0.5, r * 1.3, mi.z + r * 0.35);
@@ -838,6 +871,7 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
   }
 
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+  ray.layers.enable(CALQUE_GROUPE);
   let depart: { x: number; y: number } | null = null;
   rnd.domElement.addEventListener("pointerdown", (e) => { depart = { x: e.clientX, y: e.clientY }; });
   rnd.domElement.addEventListener("pointerup", (e) => {
@@ -897,8 +931,8 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
     // les noms des baies et des équipements s'ajoutent.
     const dist = cam.position.distanceTo(ctrl.target);
     loin = pxParUnite(dist) < PX_LOIN;
-    if (!loin) {
-      // Les voyants clignotent : une image seulement quand l'un d'eux change.
+    if (pxParUnite(dist) > PX_LOIN * 4) {
+      // Les voyants clignotent, si on est assez près pour les voir : une image seulement quand l'un d'eux change.
       const tps = performance.now() / 1000;
       const allumes = voyants.map((_, i) => Math.sin(tps * (2.1 + i * 1.7) + i * 2) > -0.2);
       const cle = allumes.join();

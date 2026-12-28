@@ -12,6 +12,7 @@ const VERSION = `v${version.split(".").slice(0, 2).join(".")}`;
 // toute connexion sortante.
 export default defineConfig({
   base: "./",
+  assetsInclude: ["**/*.glb"],
   define: { __VERSION__: JSON.stringify(VERSION) },
   plugins: [viteSingleFile(), { name: "version", transformIndexHtml: (html: string) => html.replaceAll("%VERSION%", VERSION) }],
   build: { cssCodeSplit: false, assetsInlineLimit: 100_000_000, chunkSizeWarningLimit: 2000 },

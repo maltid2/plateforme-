@@ -7,9 +7,8 @@
  * tête ; dans un niveau, chacun se range sous son parent pour que les câbles
  * ne se croisent pas.
  *
- * Les sites forment ensuite une grille commune ; le site le plus relié aux
- * autres (le siège, en général) prend la case du centre, pour que les
- * liaisons inter-sites rayonnent au lieu de traverser toute la carte.
+ * Les lieux d'un site, puis les sites, se rangent de la même façon : le plus
+ * relié aux autres (le cœur de réseau, le siège) en haut, les autres dessous.
  *
  * Mêmes coordonnées pour la 2D et la 3D (x vers la droite, y vers le bas → z).
  */
@@ -25,9 +24,9 @@ export type Disposition = {
   cadres: Cadre[]; largeur: number; hauteur: number;
 };
 
-/** Une carte d'équipement simple (caméra, poste…) : boîte + nom dessous. */
-export const CARTE_W = 3.2, CARTE_H = 1.6, NOM_H = 1.0;
-const MARGE = 1.6, ECART_SITES = 7, ENTETE = 1.4, ECART_NOEUDS = 0.7, ECART_RANGS = 3.4, LARGEUR_RANG = 64;
+/** Une carte d'équipement simple (caméra, poste…) : son image, son nom, son IP. */
+export const CARTE_W = 3.4, CARTE_H = 2.9;
+const MARGE = 1.6, ECART_SITES = 7, ENTETE = 1.4, ECART_NOEUDS = 1.4, ECART_RANGS = 3.8, LARGEUR_RANG = 64;
 
 const NIVEAU_DEFAUT: Record<Genre, number> = {
   passerelle: 0, parefeu: 0, switch: 1, nvr: 2, serveur: 2, nas: 2, onduleur: 2,
@@ -39,7 +38,7 @@ type Local = { pos: Map<string, Point>; w: number; h: number };
 /** Dispose un site seul, origine en haut à gauche de son cadre. */
 function disposerSite(eqs: Equipement[], inv: Inventaire, siteDe: Map<string, unknown>, facades: Map<string, Facade>): Local {
   const largeurDe = (e: Equipement) => facades.get(e.nom)?.w ?? CARTE_W;
-  const hauteurDe = (e: Equipement) => (facades.has(e.nom) ? FH + 0.7 : CARTE_H + NOM_H);
+  const hauteurDe = (e: Equipement) => (facades.has(e.nom) ? FH + 0.7 : CARTE_H);
   const noms = new Set(eqs.map((e) => e.nom));
   const voisins = new Map<string, string[]>(eqs.map((e) => [e.nom, []]));
   const versAilleurs = new Map<string, number>(eqs.map((e) => [e.nom, 0]));
@@ -165,45 +164,32 @@ function disposerSite(eqs: Equipement[], inv: Inventaire, siteDe: Map<string, un
 }
 
 /**
- * Range des blocs (sites, ou lieux d'un site) en grille. Le bloc le plus
- * relié aux autres prend la case centrale : les liaisons rayonnent depuis
- * lui au lieu de traverser toute la carte.
+ * Range des blocs (sites, ou lieux d'un site) : le plus relié aux autres seul
+ * en haut, les autres dessous en rangées centrées, à peu près au format de l'écran.
  */
 function ranger(blocs: { cle: string; w: number; h: number }[], liens: Map<string, number>, ecart: number, prefere?: string) {
-  const n = blocs.length;
-  const cols = Math.max(1, Math.min(n, Math.ceil(Math.sqrt(n * 1.3))));
-  const rows = Math.max(1, Math.ceil(n / cols));
-  const cases = Array.from({ length: rows * cols }, (_, k) => ({ r: Math.floor(k / cols), c: k % cols })).slice(0, n);
-  let hub = prefere !== undefined ? blocs.findIndex((b) => b.cle === prefere) : -1;
-  if (hub < 0 && n > 2) {
-    const max = Math.max(...blocs.map((b) => liens.get(b.cle) ?? 0));
-    if (max >= 2) hub = blocs.findIndex((b) => (liens.get(b.cle) ?? 0) === max);
-  }
-  const caseDe: { r: number; c: number }[] = new Array(n);
-  if (hub >= 0 && n > 2) {
-    const cr = (rows - 1) / 2, cc = (cols - 1) / 2;
-    const centre = cases.reduce((m, k) => (Math.hypot(k.r - cr, k.c - cc) < Math.hypot(m.r - cr, m.c - cc) ? k : m));
-    caseDe[hub] = centre;
-    const autres = cases.filter((k) => k !== centre);
-    blocs.forEach((_, i) => { if (i !== hub) caseDe[i] = autres.shift()!; });
-  } else blocs.forEach((_, i) => { caseDe[i] = cases[i]; });
-
-  const largCol = new Array(cols).fill(0), hautRang = new Array(rows).fill(0);
-  blocs.forEach((b, i) => {
-    largCol[caseDe[i].c] = Math.max(largCol[caseDe[i].c], b.w);
-    hautRang[caseDe[i].r] = Math.max(hautRang[caseDe[i].r], b.h);
+  const max = Math.max(0, ...blocs.map((b) => liens.get(b.cle) ?? 0));
+  const tete = blocs.find((b) => b.cle === prefere) ?? (blocs.length > 2 && max >= 2 ? blocs.find((b) => liens.get(b.cle) === max) : undefined);
+  const autres = blocs.filter((b) => b !== tete);
+  const surface = autres.reduce((t, b) => t + (b.w + ecart) * (b.h + ecart), 0);
+  const large = Math.max(tete?.w ?? 0, Math.sqrt(surface * 3.2), ...autres.map((b) => b.w));
+  const rangees: (typeof blocs)[] = tete ? [[tete]] : [];
+  let w = Infinity;
+  autres.forEach((b) => {
+    if (w + ecart + b.w > large) { rangees.push([]); w = -ecart; }
+    rangees[rangees.length - 1].push(b);
+    w += ecart + b.w;
   });
-  const x0 = largCol.map((_, c) => largCol.slice(0, c).reduce((t, v) => t + v + ecart, 0));
-  const y0 = hautRang.map((_, r) => hautRang.slice(0, r).reduce((t, v) => t + v + ecart, 0));
+  const largeurs = rangees.map((r) => r.reduce((t, b) => t + b.w + ecart, -ecart));
+  const total = Math.max(0, ...largeurs);
   const place = new Map<string, Point>();
-  // Centré dans sa case : les colonnes n'ont pas toutes la même largeur.
-  blocs.forEach((b, i) => {
-    const { r, c } = caseDe[i];
-    place.set(b.cle, { x: x0[c] + (largCol[c] - b.w) / 2, y: y0[r] + (hautRang[r] - b.h) / 2 });
+  let y = 0;
+  rangees.forEach((r, i) => {
+    let x = (total - largeurs[i]) / 2;
+    r.forEach((b) => { place.set(b.cle, { x, y }); x += b.w + ecart; });
+    y += Math.max(...r.map((b) => b.h)) + ecart;
   });
-  const w = largCol.reduce((t, v) => t + v, 0) + ecart * (cols - 1);
-  const h = hautRang.reduce((t, v) => t + v, 0) + ecart * (rows - 1);
-  return { place, w, h };
+  return { place, w: total, h: Math.max(0, y - ecart) };
 }
 
 const MARGE_SITE = 1.4, ENTETE_SITE = 2.2, ECART_POINTS = 3;

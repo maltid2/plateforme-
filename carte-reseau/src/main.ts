@@ -1,4 +1,4 @@
-import { APPARENCE, appliquerCouleurs, COULEUR_MEDIA, COULEUR_TRUNK, type Couleurs } from "./apparence.ts";
+import { appliquerCouleurs, COULEUR_MEDIA, COULEUR_TRUNK, type Couleurs } from "./apparence.ts";
 import { ENTREPRISE_DEFAUT, figerEntreprise, marqueEntreprise, type Entreprise } from "./entreprise.ts";
 import { ouvrirEntreprise } from "./ui/entreprise.ts";
 import { NOM_OUTIL } from "./version.ts";
@@ -12,12 +12,12 @@ import { creerFormulaire } from "./formulaire.ts";
 import { expliquer } from "./explication.ts";
 import { lireTableur, modeleCsv, tableurVersTexte } from "./tableur.ts";
 import { EXEMPLE_COMPLET, MODELES } from "./modeles.ts";
-import { creerPlan2D, type Repere } from "./plan2d.ts";
+import { creerPlan2D, type Repere, type FiltrePlan } from "./plan2d.ts";
 import * as projets from "./projets.ts";
-import { analyser, GENRES, MEDIAS, type Genre, type Inventaire, type Liaison, type Media } from "./saisie.ts";
+import { analyser, MEDIAS, type Inventaire, type Liaison, type Media } from "./saisie.ts";
 import type { Vue3D } from "./vue3d.ts";
 import { choisirColonnes, LIBELLE_COLONNE } from "./ui/colonnes.ts";
-import { lireCouleurs, ouvrirCouleurs } from "./ui/couleurs.ts";
+import { basculerTheme, lireCouleurs, ouvrirCouleurs } from "./ui/couleurs.ts";
 import { dessinerFiche } from "./ui/fiche.ts";
 import { dateEtat, LIBELLE_ETAT, libelleFlux, listerCameras, portsEnDirect, type LigneCamera } from "./cameras.ts";
 import { $, dateDuJour, fermerMenu, nomFichier, pl, surFichiers, telecharger } from "./ui/outils.ts";
@@ -36,13 +36,16 @@ import { creerVueCameras } from "./ui/cameras.ts";
 import { creerTempsReel, serviParRelais } from "./ui/tempsReel.ts";
 import { installerExports } from "./ui/exports.ts";
 import { installerPanneau } from "./ui/panneau.ts";
+import { installerRecherche } from "./ui/recherche.ts";
 import { notifier } from "./ui/toast.ts";
+import { vignette, type Materiel } from "./materiel.ts";
 import { icone, poserIcones } from "./ui/icones.ts";
 
 // Le modèle de la page, pris AVANT toute modification : il sert à produire
 // la visionneuse autonome (même fichier, données incluses, lecture seule).
 const MODELE = { head: document.head.innerHTML, body: document.body.innerHTML };
 poserIcones();
+document.querySelectorAll<HTMLElement>("i[data-machine]").forEach((i) => { i.outerHTML = vignette(i.dataset.machine as Materiel); });
 const EMBARQUE = (() => {
   const n = document.getElementById("carte-donnees");
   if (!n) return null;
@@ -59,7 +62,7 @@ const afficherEntreprise = () => { $("entreprise").innerHTML = $("accueil-marque
 afficherEntreprise();
 
 const etat = $("etat"), listeAlertes = $("alertes"), fiche = $("fiche"), legende = $("legende");
-const filtre = $<HTMLSelectElement>("filtre-site"), recherche = $<HTMLInputElement>("recherche");
+const filtre = $<HTMLSelectElement>("filtre-site");
 const selTopo = $<HTMLSelectElement>("topologie");
 const hote2d = $("hote-2d"), hote3d = $("hote-3d");
 
@@ -80,7 +83,6 @@ const active = () => classeur.topologies.find((t) => t.id === classeur.active)!;
 const plan = creerPlan2D(hote2d, {
   choisir,
   lien: (l) => { if (!EMBARQUE) formulaire.editerLien(l); },
-  margeDroite: () => (fiche.hidden ? 0 : fiche.offsetWidth + 24),
 });
 const editeur = creerEditeur($("editeur"), () => ({ inv, disp }), (texte) => {
   const t = active();
@@ -240,7 +242,7 @@ const prefs: { legendeRepliee: boolean } = (() => {
 })();
 let remarquesOuvertes = false;
 const garderPrefs = () => { try { localStorage.setItem(CLE_PREFS, JSON.stringify(prefs)); } catch { /* sans importance */ } };
-const dernieresCles = { sites: "", noms: "", alertes: "\u0000" };
+const dernieresCles = { sites: "", alertes: "\u0000" };
 let formulairePerime = false;
 function recalculer() {
   inv = analyser(editeur.valeur);
@@ -255,11 +257,6 @@ function recalculer() {
     dernieresCles.sites = cleSites;
     filtre.replaceChildren(new Option(`Tous les sites (${inv.sites.length})`, ""),
       ...inv.sites.map((s) => new Option(s.nom, s.nom, false, s.nom === site)));
-  }
-  const cleNoms = inv.equipements.map((e) => e.nom).join("\n");
-  if (cleNoms !== dernieresCles.noms) {
-    dernieresCles.noms = cleNoms;
-    $("noms").replaceChildren(...inv.equipements.map((e) => new Option(e.nom)));
   }
 
   const err = inv.alertes.filter((a) => a.niveau === "erreur").length;
@@ -311,7 +308,6 @@ function recalculer() {
   if ($("formulaire").hidden) formulairePerime = true;
   else { formulairePerime = false; formulaire.actualiser(); }
 
-  const presents = new Set(inv.equipements.map((e) => e.genre));
   // La légende se replie (bouton « Légende ») pour dégager le bas de la carte.
   const titre = document.createElement("button");
   titre.type = "button"; titre.className = "legende-titre";
@@ -319,12 +315,7 @@ function recalculer() {
   titre.setAttribute("aria-expanded", String(!prefs.legendeRepliee));
   titre.onclick = () => { prefs.legendeRepliee = !prefs.legendeRepliee; garderPrefs(); legende.classList.toggle("repliee", prefs.legendeRepliee); titre.setAttribute("aria-expanded", String(!prefs.legendeRepliee)); };
   legende.classList.toggle("repliee", prefs.legendeRepliee);
-  legende.replaceChildren(titre, ...(Object.keys(APPARENCE) as Genre[]).filter((g) => presents.has(g)).map((g) => {
-    const s = document.createElement("span");
-    s.innerHTML = `<i style="background:${APPARENCE[g].couleur}"></i>`;
-    s.append(GENRES[g].libelle);
-    return s;
-  }));
+  legende.replaceChildren(titre);   // le matériel est dessiné : seuls les câbles et les états s'expliquent
   // Les supports présents : fibre, cuivre, radio, VPN.
   (Object.keys(MEDIAS) as Media[]).filter((m) => inv.liaisons.some((l) => l.media === m)).forEach((m) => {
     const s = document.createElement("span");
@@ -335,7 +326,7 @@ function recalculer() {
   if (nTrunk) {
     const s = document.createElement("span");
     s.innerHTML = `<i class="trait epais" style="background:${COULEUR_TRUNK}"></i>`;
-    s.append("Trunk (épais)");
+    s.append("Trunk : trait épais");
     legende.append(s);
   }
   // Page servie par le relais : ce que veulent dire les couleurs du trafic.
@@ -393,7 +384,11 @@ const cameras = creerVueCameras($("hote-cameras"), {
 let lignesCameras = new Map<string, LigneCamera>();
 /** Après un changement de la carte, un import Genetec ou une mesure du relais : plan et tableau suivent. */
 function suivreCameras() {
-  lignesCameras = new Map(listerCameras(inv, active().genetec).filter((l) => l.carte).map((l) => [l.carte!, l]));
+  const toutes = listerCameras(inv, active().genetec), nHors = toutes.filter((l) => l.etat === "hors ligne").length;
+  lignesCameras = new Map(toutes.filter((l) => l.carte).map((l) => [l.carte!, l]));
+  $("n-hors").hidden = !nHors;
+  $("n-hors").textContent = String(nHors);
+  $("v-cameras").title = nHors ? `${pl(nHors, "caméra")} hors ligne à l'export` : "";
   const reperes = new Map<string, Repere>();
   lignesCameras.forEach((l, nom) => {
     const allume = portsDirect?.get(nom);
@@ -413,6 +408,21 @@ function suivreCameras() {
     legende.append(s);
   }
   if (vue === "cameras") cameras.afficher();
+  filtrerPlan();
+}
+/* Au-dessus du plan : n'y garder que les switchs, les caméras, ou celles hors ligne (le reste s'estompe). */
+let filtrePlan: FiltrePlan = "";
+function filtrerPlan() {
+  const hors = !$("n-hors").hidden;
+  if (filtrePlan === "hors" && !hors) filtrePlan = "";
+  plan.filtrer(filtrePlan);
+  const choix: [FiltrePlan, string][] = [["", "Tout"], ["switch", "Switchs"], ["camera", "Caméras"], ...(hors ? [["hors", "Hors ligne"] as [FiltrePlan, string]] : [])];
+  $("filtres-vue").replaceChildren(...(vue === "2d" && inv.equipements.length ? choix : []).map(([f, texte]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = texte; b.setAttribute("aria-pressed", String(f === filtrePlan));
+    b.onclick = () => { filtrePlan = f; filtrerPlan(); };
+    return b;
+  }));
 }
 /** Ce que la fiche dit de plus : l'inventaire d'un PC, ou l'état figé d'une caméra, avec sa date, et le direct s'il existe. */
 function suiviDe(nom: string): [string, string][] {
@@ -421,11 +431,22 @@ function suiviDe(nom: string): [string, string][] {
   const l = lignesCameras.get(nom), allume = portsDirect?.get(nom);
   return [
     ...(allume === undefined ? [] : [["Port en direct", allume ? "allumé" : "coupé"] as [string, string]]),
-    ...(l && l.etat !== "inconnu" ? [[`État ${nomLogiciel(active().genetec)}`, `${LIBELLE_ETAT[l.etat]} ${dateEtat(l.date)}`] as [string, string]] : []),
+    ...(l && l.etat !== "inconnu" && l.etat !== "hors ligne" ? [[`État ${nomLogiciel(active().genetec)}`, `${LIBELLE_ETAT[l.etat]} ${dateEtat(l.date)}`] as [string, string]] : []),
     ...(l?.archiveur ? [["Archiveur", l.archiveur] as [string, string]] : []),
-    ...(l?.constats ?? []).map((c) => ["À contrôler", libelleConstat(c)] as [string, string]),
     ...(l?.flux ?? []).map((f, i, t) => [t.length > 1 ? `Flux ${i + 1}` : "Flux", libelleFlux(f)] as [string, string]),
   ];
+}
+
+/** Ce qui ne va pas sur une caméra ; si ses voisines du même switch sont tombées aussi, c'est lui qu'il faut regarder. */
+function etatDe(nom: string): { titre: string; texte: string } | null {
+  const l = lignesCameras.get(nom);
+  if (!l) return null;
+  if (l.etat !== "hors ligne") return l.constats.length ? { titre: "À contrôler", texte: l.constats.map(libelleConstat).join(" ; ") } : null;
+  const voisines = l.switch ? [...lignesCameras.values()].filter((x) => x.switch === l.switch) : [], hors = voisines.filter((x) => x.etat === "hors ligne").length;
+  return {
+    titre: `Hors ligne dans ${nomLogiciel(active().genetec)} ${dateEtat(l.date)}`,
+    texte: hors > 1 ? `${hors} caméras sur ${voisines.length} de ce switch : regarder d'abord ${l.switch}.` : l.switch ? `Seule caméra hors ligne sur ${l.switch}.` : "",
+  };
 }
 
 /* ---------------- carte GPS (tous les sites) ---------------- */
@@ -491,7 +512,7 @@ function choisir(nom: string | null, centrer = false) {
   choisi = nom;
   const e = nom ? inv.equipements.find((x) => x.nom === nom) : null;
   if (e && site && e.site !== site) { site = null; filtre.value = ""; dessiner(); }
-  remplirFiche();   // d'abord : le centrage tient compte de la place prise par la fiche
+  remplirFiche();   // d'abord : la fiche prend sa place, la vue se centre dans le reste
   plan.selectionner(nom, centrer && vue === "2d");
   v3?.selectionner(nom, centrer && vue === "3d");
   gps.selectionner(nom, centrer && vue === "gps");
@@ -505,7 +526,8 @@ function remplirFiche() {
     supprimer: (nom) => formulaire.supprimer(nom),
     editerLien: (l) => formulaire.editerLien(l),
     supprimerLien: (l) => formulaire.supprimerLien(l),
-    suivi: choisi ? suiviDe(choisi) : [],
+    suivi: choisi ? suiviDe(choisi) : [], etat: choisi ? etatDe(choisi) : null, voirPort,
+    situer: (nom) => { void (vue === "2d" || vue === "3d" || vue === "gps" ? Promise.resolve() : montrer("2d")).then(() => choisir(nom, true)); },
     versLigne: (n) => { saisir("texte"); editeur.allerLigne(n); },
   });
 }
@@ -526,11 +548,38 @@ function marquerBaies() {
     g.classList.toggle("choisi", g.dataset.nom === choisi);
     g.classList.toggle("sur-chemin", chemin.has(g.dataset.nom ?? ""));
   });
+  montrerPort();
 }
 $("hote-baies").addEventListener("click", (e) => {
-  const g = (e.target as Element).closest<SVGElement>(".b-eq");
-  choisir(g?.dataset.nom ?? null);
+  const cible = e.target as Element;
+  portVise = null;
+  // Un port branché mène à ce qui est au bout du câble ; ailleurs, à l'équipement.
+  choisir(cible.closest<SVGElement>("[data-vers]")?.dataset.vers ?? cible.closest<SVGElement>(".b-eq")?.dataset.nom ?? null);
 });
+/** « Voir le port » : la baie, le port encadré, et une étiquette qui dit où il mène. */
+let portVise: { sw: string; port: string; vers: string } | null = null;
+function voirPort(sw: string, port: string, vers: string) {
+  portVise = { sw, port, vers };
+  void montrer("baies").then(() => $("hote-baies").querySelector(".b-port")?.scrollIntoView({ block: "center", inline: "center" }));
+}
+function montrerPort() {
+  const h = $("hote-baies");
+  h.querySelector(".b-port")?.remove();
+  h.querySelector(".port.vise")?.classList.remove("vise");
+  if (!portVise) return;
+  const id = disp.facades.get(portVise.sw)?.parId.get(portVise.port)?.id;
+  const g = [...h.querySelectorAll<SVGElement>(".b-eq")].find((x) => x.dataset.nom === portVise!.sw)?.querySelector(`[data-port="${CSS.escape(id ?? "")}"]`);
+  if (!g) return;
+  g.classList.add("vise");
+  const r = g.getBoundingClientRect(), o = h.getBoundingClientRect(), t = document.createElement("div");
+  t.className = "b-port";
+  t.innerHTML = `<b></b><span></span>`;
+  t.querySelector("b")!.textContent = portVise.port;
+  t.querySelector("span")!.textContent = `vers ${portVise.vers}`;
+  t.style.left = `${r.left + r.width / 2 - o.left + h.scrollLeft}px`;
+  t.style.top = `${g.closest(".b-eq")!.getBoundingClientRect().bottom - o.top + h.scrollTop}px`;
+  h.append(t);
+}
 
 /**
  * La 3D n'est reconstruite que si elle est affichée, et après une courte
@@ -561,13 +610,15 @@ async function montrer(v: Vue) {
   $("hote-baies").hidden = v !== "baies";
   $("hote-cameras").hidden = v !== "cameras";
   $("hote-gps").hidden = v !== "gps";
-  if (v === "cameras") { choisir(null); cameras.afficher(); }   // la fiche couvrirait le tableau
+  if (v === "cameras") cameras.afficher();
   if (v === "gps") { await gps.montrer(); gps.selectionner(choisi, false); }
   if (v === "2d") planAJour();   // rattrape les changements faits pendant que le plan était caché
   if (v === "baies") dessinerBaies();
   $("l-cams").hidden = v !== "3d" && v !== "baies";   // où poser les caméras : 3D et baies
   legende.hidden = v !== "2d" && v !== "3d";      // les autres vues ne dessinent pas de câbles
-  $("b-cadrer").hidden = v === "baies" || v === "cameras";
+  $("outils-vue").hidden = v === "baies" || v === "cameras";
+  $("filtre-site").classList.toggle("absent", v === "gps");   // la carte montre tous les sites
+  filtrerPlan();
   $("b-png").querySelector("b")!.textContent = v === "3d" ? "Image de la vue 3D (.png)" : "Image du plan 2D (.png)";
   if (v === "3d" && !v3) {
     const m = await import("./vue3d.ts");
@@ -585,30 +636,17 @@ async function montrer(v: Vue) {
 /* ---------------- événements ---------------- */
 
 filtre.addEventListener("change", () => { site = filtre.value || null; dessiner(); maj3D(true); cadrerPlan(); v3?.cadrer(); });
-// Recherche : à la validation (Entrée, même pour relancer la même recherche)
-// ou au choix dans la liste ; un message si rien ne correspond.
-let derniereRecherche = "";
-function chercher(forcer: boolean) {
-  const q = recherche.value.trim().toLowerCase();
-  if (!q) return;
-  // « change » arrive aussi quand on quitte la case : on ne relance pas la même
-  // recherche (elle reconstruirait la fiche sous le clic). Entrée, elle, relance toujours.
-  if (!forcer && q === derniereRecherche) return;
-  derniereRecherche = q;
-  const e = inv.equipements.find((x) => x.nom.toLowerCase() === q || x.ip === q)
-    ?? inv.equipements.find((x) => x.nom.toLowerCase().includes(q) || (x.ip ?? "").startsWith(q));
-  if (e) choisir(e.nom, true);
-  else notifier(`Aucun équipement « ${recherche.value.trim()} ».`);
-}
-recherche.addEventListener("change", () => chercher(false));
-recherche.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); chercher(true); } });
+installerRecherche({ equipements: () => inv.equipements, choisir: (nom) => choisir(nom, true) });
 $("v-2d").addEventListener("click", () => montrer("2d"));
 $("v-3d").addEventListener("click", () => montrer("3d"));
 $("v-baies").addEventListener("click", () => montrer("baies"));
 $("v-cameras").addEventListener("click", () => montrer("cameras"));
 $("v-gps").addEventListener("click", () => montrer("gps"));
 $<HTMLSelectElement>("o-cams").addEventListener("change", () => { if (vue === "baies") dessinerBaies(); });
-$("b-cadrer").addEventListener("click", () => (vue === "2d" ? plan.cadrer(false) : vue === "gps" ? gps.cadrer() : v3?.cadrer()));
+const vueZoom = () => (vue === "2d" ? plan : vue === "gps" ? gps : v3);
+$("b-plus").addEventListener("click", () => vueZoom()?.zoomer(1.6));
+$("b-moins").addEventListener("click", () => vueZoom()?.zoomer(1 / 1.6));
+$("b-cadrer").addEventListener("click", () => (vue === "2d" ? plan.cadrer(false) : vueZoom()?.cadrer()));
 /* Aide : une fenêtre, un onglet par usage, ouverte sur le mode en cours. */
 const aide = $<HTMLDialogElement>("aide");
 function ongletAide(k: string) {
@@ -634,7 +672,6 @@ document.addEventListener("keydown", (e) => {
   if ((e.key === "Delete" || e.key === "Backspace") && choisi && !saisie && !EMBARQUE) { e.preventDefault(); formulaire.supprimer(choisi); }
 });
 
-/* ---------------- actions principales (au-dessus de la carte) ---------------- */
 const versAjout = () => {
   saisir("form");
   const f = document.querySelector<HTMLElement>(".f-ajout");
@@ -642,7 +679,7 @@ const versAjout = () => {
   setTimeout(() => f?.querySelector<HTMLInputElement>('[data-f="nom"]')?.focus(), 350);
 };
 // Ces menus se referment dès qu'on a choisi.
-document.querySelectorAll(".menu-topo .menu-corps, .menu-importer .menu-corps").forEach((m) => m.addEventListener("click", () => setTimeout(fermerMenu, 0)));
+document.querySelectorAll(".menu-topo .menu-corps, .menu-importer .menu-corps, .menu-ajouter .menu-corps").forEach((m) => m.addEventListener("click", () => setTimeout(fermerMenu, 0)));
 $("a-equipement").addEventListener("click", versAjout);
 $("a-cable").addEventListener("click", () => formulaire.editerLien({ a: choisi ?? "", b: "" } as unknown as Liaison));
 $("a-excel").addEventListener("click", () => { fermerMenu(); $("f-tableur").click(); });
@@ -750,11 +787,13 @@ $("b-inventaire").addEventListener("click", () => { fermerMenu(); void telecharg
 $("b-carte-script").addEventListener("click", () => { fermerMenu(); void telechargerCarte(); });
 
 /* ---------- couleurs ---------- */
-$("b-couleurs").addEventListener("click", () => ouvrirCouleurs({
+const contexteCouleurs = {
   lire: () => couleurs,
-  ecrire: (c) => { couleurs = c; },
+  ecrire: (c: Couleurs) => { couleurs = c; },
   redessiner: () => { recalculer(); maj3D(true); },
-}));
+};
+$("b-couleurs").addEventListener("click", () => ouvrirCouleurs(contexteCouleurs));
+$("b-theme").addEventListener("click", () => basculerTheme(contexteCouleurs));
 
 installerExports({
   plan, planAJour, inv: () => inv, disp: () => disp, site: () => site, vue: () => vue,
@@ -784,12 +823,12 @@ if (EMBARQUE) {
   const bandeau = document.createElement("span");
   bandeau.className = "bandeau-lecture";
   bandeau.textContent = `Lecture seule · exportée le ${new Date(EMBARQUE.exporte).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" })}${EMBARQUE.auteur ? ` · établie par ${EMBARQUE.auteur}` : ""}`;
-  document.querySelector(".marque")?.append(bandeau);
+  document.querySelector(".topos")?.after(bandeau);
 }
 // Page servie par « Relais temps reel.bat » sur le PC du site : trafic des switchs en direct.
 if (enDirect) {
   void creerTempsReel({
-    inv: () => inv, plan, barre: document.querySelector<HTMLElement>(".commandes")!,
+    inv: () => inv, plan, barre: document.querySelector<HTMLElement>(".topos")!,
     ouvrirSite: (nom) => {
       const t = classeur.topologies.find((x) => x.nom.localeCompare(nom, "fr", { sensitivity: "base" }) === 0);
       if (t && t.id !== classeur.active) ouvrirTopologie(t.id);

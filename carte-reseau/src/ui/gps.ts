@@ -109,6 +109,7 @@ export function creerCarteGps(hote: HTMLElement, ctx: ContexteCarteGps) {
     },
     rafraichir() { if (vue && !hote.hidden) vue.afficher(sites(), ctx.topologie().id); },
     cadrer() { vue?.cadrer(); },
+    zoomer(f: number) { vue?.zoomer(f); },
     selectionner(nom: string | null, centrer: boolean) { vue?.selectionner(ctx.topologie().id, nom, centrer); },
   };
 }

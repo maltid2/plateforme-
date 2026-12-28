@@ -161,3 +161,46 @@ def voiture(m='voiture'):
     return p.objet()
 def mat_camera(cam, loc, rz=0, h=2.6, ech=2):
     p = Piece('mat'); p.cyl('acier', 0, 0, h/2, .045, h, 'Z', 18); p.cyl('acier', 0, 0, .02, .13, .04, 'Z', 18); o = p.objet(loc); copie(cam, (math.sin(rz)*.18, -math.cos(rz)*.18, h-.12), rz, o, ech); return o
+def nvr():
+    p = Piece('nvr'); h = .0868; y = -.22; p.boite('gris', 0, 0, 0, .436, .44, h, .002); p.boite('noir', 0, y, .001, .436, .012, h-.002, .002); oreilles(p, h, .45)
+    for c in range(4):
+        x = -.158+c*.064; p.boite('noir2', x, y-.0065, .008, .06, .003, .071, .001); p.boite('gris', x, y-.0085, .012, .05, .003, .063, .0015); p.boite('trou', x, y-.0102, .05, .034, .001, .018); p.cyl('vert', x-.018, y-.0102, .02, .0016, .002, 'Y', 8)
+    p.boite('gris', .13, y-.0065, .012, .13, .003, .063, .002); p.boite('ecran', .13, y-.0085, .034, .112, .002, .034); p.cyl('acier', .083, y-.0095, .022, .004, .003, 'Y', 14); p.boite('noir2', .15, y-.0085, .0195, .066, .002, .005); return p.objet()
+def passerelle():
+    p = Piece('passerelle'); h = .0432; y = -.12; p.boite('gris', 0, 0, 0, .436, .24, h, .002); p.boite('noir', 0, y-.001, .004, .43, .003, h-.008, .001); oreilles(p, h, .25)
+    p.boite('blanc', -.17, y-.0025, .012, .07, .002, .02, .001)
+    for i in range(3): p.cyl('vert' if i < 2 else 'gris', -.118+i*.012, y-.003, .0215, .0022, .002, 'Y', 10)
+    for i in range(5): port(p, -.05+i*.022, y-.003, .0215, 1 if i < 3 else 0, .0142, .0098)
+    p.boite('orange', .0955, y-.0022, .009, .0235, .001, .025, .001); port(p, .0955, y-.0036, .0215, 1, .0142, .0098)
+    for i in range(6): p.boite('trou', .135+i*.0125, y-.003, .012, .007, .002, .02, .001)
+    return p.objet()
+def nas():
+    p = Piece('nas'); l, h, y = .23, .2, -.11; p.boite('noir', 0, 0, .012, l, .22, h, .008); p.boite('noir2', 0, y-.001, .02, l-.012, .004, h-.016, .003)
+    for c in range(4):
+        x = -.078+c*.044; p.boite('gris', x, y-.0055, .058, .039, .005, .142, .002); p.boite('trou', x, y-.0082, .168, .026, .001, .02); p.cyl('vert', x-.011, y-.0084, .072, .0018, .002, 'Y', 8)
+        for k in range(5): p.boite('trou', x, y-.0082, .088+k*.0145, .026, .001, .006)
+    p.cyl('acier', .092, y-.0045, .04, .0075, .003, 'Y', 20); p.boite('ecran', -.06, y-.0045, .03, .07, .002, .018)
+    for sx in (-1, 1):
+        for sy in (-1, 1): p.cyl('noir2', sx*.09, sy*.085, .006, .012, .012, 'Z', 16)
+    return p.objet()
+def imprimante():
+    p = Piece('imprimante'); y = -.21; p.boite('blanc', 0, 0, .0, .46, .42, .17, .012); p.boite('gris', 0, 0, .165, .46, .42, .03, .006); p.boite('blanc', 0, .02, .19, .46, .38, .15, .014); p.boite('noir', 0, .03, .335, .44, .34, .055, .012)
+    p.boite('trou', -.04, y+.018, .2, .3, .03, .055, .004); p.boite('blanc', -.04, y-.02, .203, .24, .12, .004, .001); p.boite('gris', -.04, y-.002, .19, .32, .06, .008, .002)
+    for z in (.045, .125): p.boite('gris', 0, y-.001, z, .12, .006, .012, .003); p.boite('trou', 0, y-.0005, z-.012 if z > .1 else .092, .44, .002, .002)
+    p.boite('noir', .16, y+.012, .262, .11, .02, .06, .004); p.boite('ecran', .16, y+.001, .27, .09, .002, .042); return p.objet()
+def telephone():
+    p = Piece('telephone'); R = Matrix.Rotation(math.radians(28), 4, 'X'); p.boite('noir', 0, .01, .035, .2, .19, .024, .01, R); p.boite('noir2', 0, .06, .0, .15, .08, .07, .006)
+    p.boite('gris', -.068, .008, .062, .046, .19, .012, .006, R); p.boite('noir', -.068, -.058, .043, .05, .045, .03, .012, R); p.boite('noir', -.068, .076, .114, .05, .045, .03, .012, R); p.boite('noir', -.068, .008, .085, .032, .15, .014, .007, R)
+    p.boite('ecran', .032, .062, .086, .115, .058, .003, .002, R)
+    for c in range(3):
+        for r in range(4): p.boite('blanc', .0+c*.03, .012-r*.0205, .0585-r*.0109, .021, .0125, .004, .002, R)
+    for r in range(4): p.boite('gris', .09, .012-r*.0205, .0585-r*.0109, .02, .0125, .004, .002, R)
+    cable([(-.1, -.07, .045), (-.125, -.085, .012), (-.13, -.01, .006), (-.11, .07, .012), (-.09, .09, .07)], .003, 'noir2'); return p.objet()
+def autre():
+    p = Piece('autre'); l, h, y = .24, .055, -.08; p.boite('gris', 0, 0, .004, l, .16, h, .004); p.boite('noir', 0, y-.001, .01, l-.012, .003, h-.012, .002)
+    for i in range(3): port(p, -.075+i*.024, y-.003, .031, 1 if i < 2 else 0, .0142, .0105)
+    for i in range(4): p.cyl('vert' if i < 2 else 'gris', .025+i*.014, y-.003, .031, .0026, .002, 'Y', 10)
+    p.cyl('acier', .094, y-.003, .031, .007, .003, 'Y', 18)
+    for sx in (-1, 1):
+        for sy in (-1, 1): p.cyl('noir2', sx*.1, sy*.06, .002, .01, .006, 'Z', 14)
+    return p.objet()

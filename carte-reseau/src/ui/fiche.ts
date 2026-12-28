@@ -1,14 +1,14 @@
 /**
- * La fiche d'un équipement (à droite de la carte) : IP, emplacement,
- * passerelle et chemin jusqu'à elle (dépannage), informations, mini-façade
- * des ports, câbles avec leurs actions, et les boutons Modifier / Câble /
- * Supprimer. En visionneuse (lecture seule), sans les actions.
+ * La fiche d'un équipement, ancrée à droite de la vue : son image, ce qui ne
+ * va pas, le chemin jusqu'à la sortie du site (dépannage), ses détails, la
+ * mini-façade des ports et ses câbles. En bas, « Voir le port » ouvre la baie
+ * sur le port où il est branché. En visionneuse, sans les modifications.
  */
 import { APPARENCE, COULEUR_TRUNK } from "../apparence.ts";
 import type { Disposition } from "../disposition.ts";
 import { cheminPasserelle, lirePort } from "../facade.ts";
 import { GENRES, LIBELLE_CLE, MEDIAS, type Equipement, type Inventaire, type Liaison } from "../saisie.ts";
-import { machine } from "../machines.ts";
+import { imageGrande, materielDe } from "../materiel.ts";
 import { icone } from "./icones.ts";
 
 export type ContexteFiche = {
@@ -21,7 +21,23 @@ export type ContexteFiche = {
   versLigne: (n: number) => void;
   /** Lignes de plus sous l'emplacement (état Genetec, port en direct). */
   suivi: [string, string][];
+  /** Ce qu'il faut regarder : hors ligne à l'export, enregistrement en défaut… */
+  etat: { titre: string; texte: string } | null;
+  /** Ouvre la baie sur ce port ; `vers` : ce qui y est branché. */
+  voirPort: (sw: string, port: string, vers: string) => void;
+  situer: (nom: string) => void;
 };
+
+/** Le port à montrer dans la baie : celui du switch où l'équipement est branché, ou la remontée d'un switch. */
+export function portDe(e: Equipement, inv: Inventaire, disp: Disposition): { sw: string; port: string; vers: string } | null {
+  const ch = cheminPasserelle(e.nom, inv), voisin = ch?.sauts[0];
+  const bouts = inv.liaisons.filter((l) => l.a === e.nom || l.b === e.nom)
+    .map((l) => (l.a === e.nom ? { autre: l.b, sonPort: l.portB, monPort: l.portA } : { autre: l.a, sonPort: l.portA, monPort: l.portB }))
+    .sort((x, y) => Number(y.autre === voisin) - Number(x.autre === voisin));
+  if (disp.facades.has(e.nom)) { const b = bouts.find((x) => x.monPort); return b ? { sw: e.nom, port: b.monPort!, vers: b.autre } : null; }
+  const b = bouts.find((x) => x.sonPort && disp.facades.has(x.autre));
+  return b ? { sw: b.autre, port: b.sonPort!, vers: e.nom } : null;
+}
 
 export function dessinerFiche(fiche: HTMLElement, ctx: ContexteFiche) {
   const { eq: e, inv, disp, choisir } = ctx;
@@ -43,18 +59,42 @@ export function dessinerFiche(fiche: HTMLElement, ctx: ContexteFiche) {
   fermer.innerHTML = icone("fermer");
   fermer.type = "button"; fermer.setAttribute("aria-label", "Fermer la fiche");
   fermer.onclick = () => choisir(null);
-  const tete = h("div", "tete");
-  tete.style.setProperty("--c", APPARENCE[e.genre].couleur);
-  tete.innerHTML = machine(e.genre);
-  tete.append(h("div", "genre", GENRES[e.genre].libelle), h("h2", "", e.nom), h("div", "modele", e.infos[0] ?? ""));
-  fiche.append(fermer, tete);
+  const image = h("div", "image"), tete = h("div", "tete");
+  image.innerHTML = `<img src="${imageGrande(materielDe(e))}" alt="" />`;
+  tete.append(h("h2", "", e.nom), h("div", "genre", [GENRES[e.genre].libelle, e.infos[0]].filter(Boolean).join(" · ")));
+  fiche.append(fermer, image, tete);
+  if (ctx.etat) {
+    const b = h("div", "etat-eq hors"), t = h("div");
+    b.innerHTML = icone("alerte");
+    t.append(h("b", "", ctx.etat.titre), ctx.etat.texte);
+    b.append(t);
+    fiche.append(b);
+  }
+  const ch = cheminPasserelle(e.nom, inv);
+  if (ch) {
+    // Dépannage : chaque équipement traversé jusqu'à la sortie, avec ses ports (allumé aussi sur le plan).
+    const etapes = [e.nom, ...ch.sauts], ol = h("ol", "chemin");
+    let arrivee: string | undefined;
+    etapes.forEach((nom, i) => {
+      const suite = etapes[i + 1], l = suite ? inv.liaisons.find((x) => (x.a === nom && x.b === suite) || (x.b === nom && x.a === suite)) : undefined;
+      const depart = l && (l.a === nom ? l.portA : l.portB);
+      const li = h("li");
+      li.append(lien(nom), h("small", "", [
+        arrivee && `arrive port ${arrivee}`, depart && `repart port ${depart}`, l?.media && MEDIAS[l.media],
+        l?.mode === "trunk" ? `trunk${l.vlans ? ` ${l.vlans}` : ""}` : l?.vlans && `VLAN ${l.vlans}`, !suite && "sortie du site",
+      ].filter(Boolean).join(" · ")));
+      arrivee = l && (l.a === nom ? l.portB : l.portA);
+      ol.append(li);
+    });
+    fiche.append(h("h3", "", "Chemin jusqu'à la sortie"), ol);
+  }
+  fiche.append(h("h3", "", "Détails"));
 
   const dl = document.createElement("dl");
   const ligne = (k: string, v: string | Node) => { const dd = h("dd"); dd.append(v); dl.append(h("dt", "", k), dd); };
   ligne("Adresse IP", e.ip ?? "—");
   ligne("Emplacement", [e.site, e.point, e.baie && `baie ${e.baie}`].filter(Boolean).join(" · "));
   ctx.suivi.forEach(([k, v]) => ligne(k, v));
-  const ch = cheminPasserelle(e.nom, inv);
   // Passerelle : une seule ligne (IP de passerelle, et l'équipement qui la porte s'il est sur la carte).
   if (e.passerelleIp || ch) {
     const p = document.createElement("span");
@@ -62,22 +102,6 @@ export function dessinerFiche(fiche: HTMLElement, ctx: ContexteFiche) {
     if (ch) p.append(e.passerelleIp ? " · " : "", lien(ch.passerelle.nom), !e.passerelleIp && ch.passerelle.ip ? ` (${ch.passerelle.ip})` : "");
     ligne("Passerelle", p);
   } else if (e.genre !== "passerelle" && e.genre !== "parefeu") ligne("Passerelle", "aucune déclarée sur ce site");
-  if (ch) {
-    // Dépannage : chaque saut jusqu'à la passerelle, avec ses ports (allumé aussi sur le plan).
-    const etapes = [e.nom, ...ch.sauts];
-    const ol = document.createElement("ol");
-    ol.className = "chemin";
-    for (let i = 0; i + 1 < etapes.length; i++) {
-      const a = etapes[i], b = etapes[i + 1];
-      const l = inv.liaisons.find((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a));
-      const [pa, pb] = l ? (l.a === a ? [l.portA, l.portB] : [l.portB, l.portA]) : [undefined, undefined];
-      const li = document.createElement("li");
-      li.append(lien(a), pa ? ` port ${pa}` : "", " → ", lien(b), pb ? ` port ${pb}` : "",
-        l?.media ? ` · ${MEDIAS[l.media]}` : "", l?.mode === "trunk" ? ` · trunk${l.vlans ? ` ${l.vlans}` : ""}` : l?.vlans ? ` · VLAN ${l.vlans}` : "");
-      ol.append(li);
-    }
-    ligne("Chemin", ol);
-  }
   e.infos.slice(1).forEach((i) => ligne("Info", i));
   // N° de série, MAC, masque d'abord, puis les autres informations (colonnes Excel en plus…).
   const rang = (k: string) => { const i = ["masque", "serie", "mac"].indexOf(k); return i < 0 ? 9 : i; };
@@ -167,11 +191,19 @@ export function dessinerFiche(fiche: HTMLElement, ctx: ContexteFiche) {
     bouton("crayon", "Modifier", "Modifier cet équipement dans le formulaire", () => ctx.modifier(e.nom));
     bouton("cable", "Câble", "Ajouter un câble depuis cet équipement", () => ctx.editerLien({ a: e.nom, b: "", mode: undefined, ligne: 0, vlans: undefined, libelle: undefined, media: undefined } as unknown as Liaison));
     bouton("corbeille", "Supprimer", "Supprimer cet équipement", () => ctx.supprimer(e.nom), "danger");
-    tete.after(actions);
+    fiche.querySelector("h3")!.before(actions);
   }
   const aller = h("button", "modifier", `Voir la ligne ${e.ligne} dans le texte`) as HTMLButtonElement;
   aller.type = "button";
   aller.onclick = () => ctx.versLigne(e.ligne);
-  fiche.append(aller);
+  const pied = h("div", "pied-fiche"), port = portDe(e, inv, disp);
+  const action = (ic: string, txt: string, titre: string, faire: () => void, cls = "") => {
+    const b = h("button", cls) as HTMLButtonElement;
+    b.type = "button"; b.title = titre; b.innerHTML = icone(ic); b.append(txt); b.onclick = faire;
+    pied.append(b);
+  };
+  if (port) action("port", "Voir le port", `Ouvrir la baie sur ${port.sw}, port ${port.port}`, () => ctx.voirPort(port.sw, port.port, port.vers), "marine");
+  action("viser", "Situer", "Centrer la vue sur cet équipement", () => ctx.situer(e.nom));
+  fiche.append(aller, pied);
   fiche.hidden = false;
 }

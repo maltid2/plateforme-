@@ -5,15 +5,19 @@
  * aérienne) s'il a été préparé et importé : tuiles gardées sur ce poste,
  * rien ne se télécharge.
  *
- * De loin, un repère par site (nombre d'équipements placés, caméras hors
- * ligne d'après l'export vidéo) ; de près, chaque caméra (rond) et chaque switch
- * (carré), reliés par leur câble : un clic donne le switch et le port.
+ * Le fond est gris par défaut (« Neutre ») : seuls le matériel, les câbles et
+ * les zones filmées sont en couleur. De loin, un repère par site ; de près,
+ * chaque caméra avec son image (cerclée d'orange et marquée « ! » si elle est
+ * hors ligne à l'export) et chaque bâtiment avec ses switchs, reliés par leur
+ * câble : un clic donne le switch et le port.
  * On peut aussi placer, déplacer ou retirer un équipement à la main : clic
  * sur la carte, ou coordonnées collées depuis Google Maps.
  */
 import FONDS from "./fonds-carte.json";
+import { imagePetite, materielDe } from "./materiel.ts";
 import { lirePaire, type PointPlace } from "./positions.ts";
-import { COUCHES, coinTuile, coteTuile, tuilesAVoir, type Couche, type Manifeste } from "./tuiles.ts";
+import { icone } from "./ui/icones.ts";
+import { coinTuile, coteTuile, tuilesAVoir, type Couche, type Manifeste } from "./tuiles.ts";
 
 /** `aPlacer` : les équipements du site qu'on peut poser sur la carte. */
 export type SiteGps = {
@@ -45,6 +49,8 @@ export type ContexteGps = {
   tuile: (id: string, c: Couche, z: number, x: number, y: number) => Promise<string | null>;
 };
 const CLE_FOND = "carte-reseau:fond-gps";
+const FONDS_CARTE = { neutre: "Neutre", couleur: "Couleur", photo: "Photo aérienne", aucun: "Sans fond" };
+type FondCarte = keyof typeof FONDS_CARTE;
 /** Sans aucune position : l'Île-de-France. */
 const IDF = { y: [48.12, 49.24], x: [1.45, 3.56] };
 
@@ -58,7 +64,7 @@ const lonDe = (x: number) => x / R * 180 / Math.PI;
 
 /** De loin (vue plus large que ce seuil, en km), un repère par site. */
 const KM_SITES = 25;
-const KM_COMMUNES = 220, KM_NOMS_COMMUNES = 30, KM_NOMS_SWITCHS = 6, KM_NOMS_CAMERAS = 1.5;
+const KM_COMMUNES = 220, KM_NOMS_COMMUNES = 30, KM_NOMS_SWITCHS = 6, KM_NOMS_CAMERAS = 1.5, KM_IMAGES = 2.5;
 
 type Zone = { n: string; d: string; cx: number; cy: number };
 /** Les contours décodés (écarts successifs → points projetés → chemins SVG). */
@@ -105,18 +111,17 @@ export function creerVueGps(hote: HTMLElement, ctx: ContexteGps) {
   const gFond = document.createElementNS(NS, "g"), gCommunes = document.createElementNS(NS, "g"), gTuiles = document.createElementNS(NS, "g"), gDessus = document.createElementNS(NS, "g");
   gFond.setAttribute("class", "gps-deps"); gCommunes.setAttribute("class", "gps-communes"); gTuiles.setAttribute("class", "gps-tuiles");
   svg.append(gFond, gCommunes, gTuiles, gDessus);
-  // Fond IGN choisi (Plan, Photo ou aucun), retenu sur ce poste.
-  let couche: Couche | "aucun" = "plan";
-  try { const v = localStorage.getItem(CLE_FOND); if (v === "photo" || v === "aucun") couche = v; } catch { /* par défaut : le plan */ }
+  // Fond choisi, retenu sur ce poste. « Neutre » et « Couleur » sont le même Plan IGN : le gris est fait à l'affichage.
+  let fondChoisi: FondCarte = "neutre";
+  try { const v = localStorage.getItem(CLE_FOND); if (v && v in FONDS_CARTE) fondChoisi = v as FondCarte; } catch { /* par défaut : neutre */ }
   // Tuiles déjà lues (adresse blob:), null si absente, ou lecture en cours.
   const images = new Map<string, string | null | Promise<void>>();
   const div = (className: string, innerHTML = "", hidden = false) => Object.assign(document.createElement("div"), { className, innerHTML, hidden });
-  const bandeau = div("gps-bandeau", "<b>Information sensible</b> : positions des caméras. Ce fichier reste sur ce poste ; ne l'envoyez pas, ne diffusez pas de capture de cette carte.");
-  const commandes = div("gps-commandes", `<button type="button" data-g="plus" title="Zoomer">+</button><button type="button" data-g="moins" title="Dézoomer">−</button>
-    <button type="button" data-g="tous" title="Voir tous les sites">Tous les sites</button><button type="button" data-g="placer" title="Poser un équipement sur la carte (clic ou coordonnées)">Placer…</button>
-    <span class="gps-couches" role="group" aria-label="Fond de carte" hidden>${(["plan", "photo", "aucun"] as const).map((c) => `<button type="button" data-g="fond-${c}" aria-pressed="false">${c === "aucun" ? "Sans fond" : COUCHES[c]}</button>`).join("")}</span>`);
-  const legende = div("gps-legende", Object.values({ camera: ETATS.inconnu, hors: ETATS["hors ligne"], ...(document.body.classList.contains("temps-reel") ? DIRECT : {}), batiment: ["g-batiment", "Bâtiment (ses switchs)"], reseau: ["g-reseau", "Switch"], absent: ["g-absent", "Pas sur la carte réseau"] })
-    .map(([c, t]) => `<span><i class="gps-pt ${c}"></i>${t}</span>`).join("") + `<span><i class="gps-trait"></i>Câble entre bâtiments (orange : fibre)</span><small class="gps-attrib">Contours : IGN / INSEE, Licence Ouverte</small>`);
+  const bandeau = div("gps-bandeau", `${icone("cadenas")}Positions gardées sur ce poste, à ne pas diffuser`);
+  const commandes = div("filtres gps-commandes", `<button type="button" data-g="tous" title="Voir tous les sites">Tous les sites</button><button type="button" data-g="placer" title="Poser un équipement sur la carte (clic ou coordonnées)">Placer…</button>
+    <span class="gps-couches" role="group" aria-label="Fond de carte" hidden>${Object.entries(FONDS_CARTE).map(([c, t]) => `<button type="button" data-g="fond-${c}" aria-pressed="false">${t}</button>`).join("")}</span>`);
+  const legende = div("gps-legende", Object.values({ hors: ETATS["hors ligne"], ...(document.body.classList.contains("temps-reel") ? DIRECT : {}), absent: ["g-absent", "Pas sur la carte réseau"] })
+    .map(([c, t]) => `<span><i class="gps-pt ${c}"></i>${t}</span>`).join("") + `<span><i class="gps-trait"></i>Cuivre</span><span><i class="gps-trait fibre"></i>Fibre</span><span><i class="gps-trait champ"></i>Zone filmée (si l'orientation est connue)</span><small class="gps-attrib">Contours : IGN / INSEE, Licence Ouverte</small>`);
   const echelle = div("gps-echelle");
   const info = div("gps-info", "", true);
   const placement = div("gps-placer", "", true);
@@ -145,8 +150,10 @@ export function creerVueGps(hote: HTMLElement, ctx: ContexteGps) {
     const boutons = commandes.querySelector<HTMLElement>(".gps-couches")!;
     const liste = ctx.fonds();
     boutons.hidden = !liste.length;
-    boutons.querySelectorAll<HTMLButtonElement>("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.g === `fond-${couche}`)));
-    if (couche === "aucun" || !liste.length) { gTuiles.innerHTML = ""; return false; }
+    boutons.querySelectorAll<HTMLButtonElement>("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.g === `fond-${fondChoisi}`)));
+    svg.dataset.fond = fondChoisi;
+    if (fondChoisi === "aucun" || !liste.length) { gTuiles.innerHTML = ""; return false; }
+    const couche: Couche = fondChoisi === "photo" ? "photo" : "plan";
     const vue = { x0: cx - w / 2 / s, x1: cx + w / 2 / s, y0: cy - h / 2 / s, y1: cy + h / 2 / s };
     let html = "", vu = false;
     for (const f of liste) for (const t of tuilesAVoir(f, couche, vue, s)) {
@@ -180,7 +187,7 @@ export function creerVueGps(hote: HTMLElement, ctx: ContexteGps) {
     appel.hidden = ctx.fonds().length > 0;
     // Fond IGN affiché : il porte déjà les noms des rues et des communes.
     gCommunes.style.display = km < KM_COMMUNES && !avecFond ? "" : "none";
-    legende.querySelector(".gps-attrib")!.textContent = avecFond ? `Fond : ${couche === "photo" ? "photo aérienne IGN (BD ORTHO)" : "Plan IGN"}, Licence Ouverte` : "Contours : IGN / INSEE, Licence Ouverte";
+    legende.querySelector(".gps-attrib")!.textContent = avecFond ? `Fond : ${fondChoisi === "photo" ? "photo aérienne IGN (BD ORTHO)" : "Plan IGN"}, Licence Ouverte` : "Contours : IGN / INSEE, Licence Ouverte";
     // De près, le fond prend la couleur des terres : les contours simplifiés laissent sinon de fins interstices.
     svg.classList.toggle("proche", km < KM_COMMUNES);
     const dedans = (x: number, y: number, m = 40) => x > -m && y > -m && x < w + m && y < h + m;
@@ -231,17 +238,44 @@ export function creerVueGps(hote: HTMLElement, ctx: ContexteGps) {
         const [x, y] = ecran(...projeter(p.lat, p.lon));
         if (!dedans(x, y)) continue;
         const sel = choisi?.site === st.id && choisi.nom === nomDe(p);
-        const reseau = estReseau(p), k = p.lieu ? 10 : sel ? 8 : reseau ? 7 : 6;
+        const reseau = estReseau(p), images = km < KM_IMAGES;
+        const debut = `<g class="gps-cam ${classe(st, p)}${sel ? " choisi" : ""}${images ? " avec-image" : ""}" data-site="${st.id}" data-nom="${echap(nomDe(p))}" transform="translate(${x} ${y})">`;
+        if (images && p.lieu) { html += debut + carteBatiment(st, p) + "</g>"; continue; }
+        if (images && p.eq) {
+          // Le matériel dessiné ; hors ligne, cerclé d'orange et marqué « ! ».
+          const hs = classe(st, p) === "g-fige" || classe(st, p) === "g-hs";
+          if (p.cap !== undefined && p.eq.genre === "camera") {
+            const r = Math.max(46, 30 / Math.cos(p.lat * Math.PI / 180) * s), a = (d: number) => `${(Math.sin((p.cap! + d) * Math.PI / 180) * r).toFixed(1)} ${(-Math.cos((p.cap! + d) * Math.PI / 180) * r).toFixed(1)}`;
+            html += `<path class="gps-champ" transform="translate(${x} ${y})" d="M0 0L${a(-35)}A${r} ${r} 0 0 1 ${a(35)}Z"/>`;
+          }
+          html += `${debut}<circle r="20"/><image href="${imagePetite(materielDe(p.eq))}" x="-16" y="-11" width="32" height="22"/>
+            ${hs ? `<circle class="gps-alerte" cx="15" cy="-15" r="8"/><text class="gps-signe" x="15" y="-11">!</text>` : ""}
+            ${sel || km < KM_NOMS_CAMERAS || reseau ? `<text class="gps-nom" y="34">${echap(nomDe(p))}</text>` : ""}</g>`;
+          continue;
+        }
+        const k = p.lieu ? 10 : sel ? 8 : reseau ? 7 : 6;
         const nomVisible = sel || km < KM_NOMS_CAMERAS || ((reseau || p.lieu) && km < KM_NOMS_SWITCHS);
         // Bâtiment : une maison, avec le nombre d'équipements réseau qu'il abrite.
         const forme = p.lieu ? `<path d="M${-k} -1L0 ${-k - 1}L${k} -1V${k}H${-k}Z"/><text class="gps-compte" dy="${k / 2 + 2}">${p.membres?.length ?? 0}</text>`
           : reseau ? `<rect x="${-k}" y="${-k}" width="${2 * k}" height="${2 * k}" rx="2"/>` : `<circle r="${k}"/>`;
-        html += `<g class="gps-cam ${classe(st, p)}${sel ? " choisi" : ""}" data-site="${st.id}" data-nom="${echap(nomDe(p))}" transform="translate(${x} ${y})">
+        html += `${debut}
           ${forme}${nomVisible ? `<text x="${k + 4}" dy="4">${echap(nomDe(p))}</text>` : ""}</g>`;
       }
     }
     gDessus.innerHTML = html;
     regle(km);
+  }
+
+  /** De près, un bâtiment : une étiquette avec son switch, son nom, et ses caméras hors ligne. */
+  function carteBatiment(st: SiteGps, p: PointPlace): string {
+    const dedans = new Set(p.membres), nom = p.lieu!.includes(" · ") ? p.lieu!.slice(p.lieu!.indexOf(" · ") + 3) : p.lieu!;
+    const sw = (p.membres ?? []).filter((m) => st.aPlacer.find((e) => e.nom === m)?.genre === "switch").length;
+    const hs = st.points.filter((x) => x.switch && dedans.has(x.switch) && x.etat === "hors ligne").length;
+    const dit = [sw ? pluriel(sw, "switch") : pluriel(p.membres?.length ?? 0, "équipement"), hs ? `${hs} hors ligne` : ""].filter(Boolean).join(", ");
+    const court = nom.length > 22 ? `${nom.slice(0, 21)}…` : nom, w = Math.max(court.length * 7.4, dit.length * 6.3) + 74;
+    return `<path class="gps-pied" d="M-6 -12L0 -1L6 -12Z"/><rect x="${-w / 2}" y="-58" width="${w}" height="46" rx="6"/><rect class="gps-bord" x="${-w / 2}" y="-58" width="4" height="46" rx="2"/>
+      <image href="${imagePetite("switch")}" x="${-w / 2 + 11}" y="-50" width="44" height="30"/>
+      <text class="gps-titre" x="${-w / 2 + 62}" y="-38">${echap(court)}</text><text class="gps-dit${hs ? " hs" : ""}" x="${-w / 2 + 62}" y="-21">${dit}</text>`;
   }
 
   /** Barre d'échelle : une longueur ronde (50 m, 1 km, 100 km…) d'environ 100 px. */
@@ -259,7 +293,7 @@ export function creerVueGps(hote: HTMLElement, ctx: ContexteGps) {
   /** Cadre sur des points (au moins 300 m de large), ou sur la France ; marges pour le bandeau, les boutons et la légende. */
   function cadrerSur(pts: PointPlace[]) {
     const { w, h } = taille();
-    const [haut, bas, gauche, droite] = [115, 70, 140, 70];
+    const [haut, bas, gauche, droite] = [130, 60, 100, 100];
     const xy = pts.length ? pts.map((p) => projeter(p.lat, p.lon)) : [projeter(IDF.y[0], IDF.x[0]), projeter(IDF.y[1], IDF.x[1])];
     const xs = xy.map((p) => p[0]), ys = xy.map((p) => p[1]);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -298,11 +332,13 @@ export function creerVueGps(hote: HTMLElement, ctx: ContexteGps) {
     } else if (p.switch) reseau = `<dt>Branchée sur</dt><dd><b>${echap(p.switch)}</b>${p.port ? ` port ${echap(p.port)}` : ""}</dd>`;
     else reseau = ligne("Réseau", p.eq ? "branchement inconnu" : "absente de la carte réseau");
     const modifiable = st.id === actif && (p.eq || p.lieu);
+    // La fiche, à droite, dit déjà le reste : ici, seulement ce qui concerne la carte.
+    const surFiche = st.id === actif && !!p.eq;
     info.innerHTML = `<button type="button" class="gps-fermer" data-g="fermer" aria-label="Fermer">×</button>
       <b>${echap(nomDe(p))}</b><dl>
-      ${ligne("Site", st.nom)}${ligne("IP", p.eq?.ip?.split("/")[0] ?? p.ip)}${reseau}
-      ${estReseau(p) || !p.eq ? "" : `${ligne("En direct", portDirect(st, p)?.[1])}${p.etat === "inconnu" ? "" : ligne("État vidéo", `${ETATS[p.etat][1]}${st.dateEtat ? ` ${st.dateEtat}` : ""}`)}`}${p.lieu ? "" : ligne("Emplacement", p.info)}
-      ${ligne("GPS", `${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`)}${ligne("Source", p.source)}</dl>
+      ${surFiche ? "" : `${ligne("Site", st.nom)}${ligne("IP", p.eq?.ip?.split("/")[0] ?? p.ip)}${reseau}`}
+      ${estReseau(p) || !p.eq || surFiche ? "" : `${ligne("En direct", portDirect(st, p)?.[1])}${p.etat === "inconnu" ? "" : ligne("État vidéo", `${ETATS[p.etat][1]}${st.dateEtat ? ` ${st.dateEtat}` : ""}`)}`}${p.lieu ? "" : ligne("Emplacement", p.info)}
+      ${ligne("Orientation", p.cap === undefined ? "" : `${Math.round(p.cap)}°`)}${ligne("GPS", `${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`)}${ligne("Source", p.source)}</dl>
       ${modifiable ? `<div class="gps-actions"><button type="button" data-g="deplacer">Déplacer</button><button type="button" data-g="retirer">Retirer de la carte</button></div>` : ""}`;
     info.hidden = false;
   }
@@ -387,13 +423,11 @@ export function creerVueGps(hote: HTMLElement, ctx: ContexteGps) {
   svg.addEventListener("dblclick", (e) => { const r = svg.getBoundingClientRect(); zoomer(2, e.clientX - r.left, e.clientY - r.top); });
   hote.addEventListener("click", (e) => {
     const a = (e.target as Element).closest<HTMLElement>("[data-g]")?.dataset.g;
-    if (a === "plus") zoomer(2);
-    if (a === "moins") zoomer(0.5);
     if (a === "tous") cadrerSur(sites.flatMap((x) => x.points));
     if (a === "fermer") { info.hidden = true; choisi = null; redessiner(); }
     if (a?.startsWith("fond-")) {
-      couche = a.slice(5) as Couche | "aucun";
-      try { localStorage.setItem(CLE_FOND, couche); } catch { /* choix non retenu */ }
+      fondChoisi = a.slice(5) as FondCarte;
+      try { localStorage.setItem(CLE_FOND, fondChoisi); } catch { /* choix non retenu */ }
       redessiner();
     }
     if (a === "importer") ctx.importer();
@@ -438,6 +472,7 @@ export function creerVueGps(hote: HTMLElement, ctx: ContexteGps) {
       const st = site();
       cadrerSur(st?.points.length ? st.points : sites.flatMap((x) => x.points));
     },
+    zoomer(f: number) { zoomer(f); },
     /** Équipement choisi ailleurs (plan, recherche) : mis en évidence ici, et centré si demandé. */
     selectionner(id: string, nom: string | null, centrer = false) {
       const st = sites.find((x) => x.id === id);

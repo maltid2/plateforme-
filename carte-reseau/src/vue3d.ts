@@ -1,23 +1,28 @@
 /**
- * La vue 3D : chaque site est une salle, chaque baie un vrai rack, chaque
- * switch y est monté avec sa façade (le même dessin qu'en 2D, plaqué en
- * texture). Les câbles partent du port, descendent au sol et vont jusqu'à
- * la caméra, la borne ou le poste. Les liaisons entre sites passent en arc.
+ * La vue 3D : chaque lieu est un bâtiment vu de dessus, murs coupés ; chaque
+ * baie y est un vrai rack, chaque switch y est monté avec sa façade (le même
+ * dessin qu'en 2D, plaqué en texture). Les câbles partent du port, descendent
+ * au sol et vont jusqu'à la caméra, la borne ou l'autre bâtiment. Les liaisons
+ * entre sites passent en arc.
  *
- * Tout est procédural : boîtes, cylindres et textures dessinées sur place.
- * Aucun modèle ni image à télécharger — l'outil fonctionne hors ligne.
+ * Bâtiments schématiques : les relevés ne donnent ni les murs ni les pièces.
+ * Le matériel vient de Blender (modeles3d.ts), inclus dans l'outil : rien ne
+ * se télécharge.
  */
 import * as THREE from "three";
 import { NOM_OUTIL } from "./version.ts";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { CSS2DObject, CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
-import { APPARENCE, COULEUR_MEDIA, FOND_CARTE } from "./apparence.ts";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { COULEUR_MEDIA, FOND_CARTE } from "./apparence.ts";
 import type { Cadre, Disposition } from "./disposition.ts";
 import { cheminPasserelle, FH, type Facade } from "./facade.ts";
 import { svgFacade } from "./plan2d.ts";
-import { CAM_PAR_PLATEAU, EN_BAIE, HAUTEUR_U, svgSimple, U_PLATEAU } from "./baies.ts";
-import { dessinMachine } from "./machines.ts";
+import { CAM_PAR_PLATEAU, EN_BAIE, HAUTEUR_U, U_PLATEAU } from "./baies.ts";
+import { materielDe, type Materiel } from "./materiel.ts";
+import { chargerModeles, type Modeles } from "./modeles3d.ts";
+import { passage } from "./trajets.ts";
 import type { Equipement, Inventaire, Liaison } from "./saisie.ts";
 
 type Rappels = { choisir: (nom: string | null) => void };
@@ -25,6 +30,7 @@ export type Vue3D = {
   afficher: (inv: Inventaire, d: Disposition, site: string | null) => void;
   selectionner: (nom: string | null, centrer?: boolean) => void;
   cadrer: () => void;
+  zoomer: (facteur: number) => void;
   /** La scène en .glb : s'ouvre dans la Visionneuse 3D de Windows, Blender, PowerPoint… */
   exporterGLB: () => Promise<Blob>;
   /** L'image de la vue 3D (dessinée juste avant la capture, sinon le canvas est vide). */
@@ -37,7 +43,7 @@ const BW = 2.9, BD = 2.6;   // encombrement d'une baie
 const MEDIAS_COURTS = { fibre: "fibre", cuivre: "RJ45", dac: "DAC", coax: "coax", serie: "série", usb: "USB", radio: "radio", vpn: "VPN" } as const;
 
 /** Réglages de la vue, modifiables depuis l'interface. */
-export const options: { cameras: "murs" | "baie" } = { cameras: "baie" };
+export const options: { cameras: "murs" | "baie" } = { cameras: "murs" };
 
 /**
  * Ajoute deux points de part et d'autre de chaque angle : la courbe reste
@@ -57,12 +63,16 @@ function arrondir(pts: THREE.Vector3[]) {
 
 export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x00141f);
-  scene.fog = new THREE.Fog(0x00141f, 160, 420);
-  const cam = new THREE.PerspectiveCamera(38, 1, 0.1, 3000);
+  scene.background = new THREE.Color();
+  scene.fog = new THREE.Fog(0, 160, 420);
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 3000);
   const rnd = new THREE.WebGLRenderer({ antialias: true });
   rnd.setPixelRatio(Math.min(devicePixelRatio, 2));
   rnd.outputColorSpace = THREE.SRGBColorSpace;
+  rnd.toneMapping = THREE.NeutralToneMapping;   // garde les couleurs des câbles et du matériel
+  rnd.shadowMap.enabled = true;
+  rnd.shadowMap.type = THREE.PCFSoftShadowMap;
+  rnd.shadowMap.autoUpdate = false;             // les ombres ne sont refaites que si la scène change
   hote.appendChild(rnd.domElement);
   const etiq = new CSS2DRenderer();
   Object.assign(etiq.domElement.style, { position: "absolute", inset: "0", pointerEvents: "none", zIndex: "0" });
@@ -75,48 +85,43 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
   // Pas plus près que 3 unités du point visé : la molette ne fait plus traverser murs et baies.
   ctrl.minDistance = 3;
 
-  const ciel = new THREE.HemisphereLight(0xcfdcff, 0x0b0e14, 1.25);
-  scene.add(ciel);
-  const soleil = new THREE.DirectionalLight(0xffffff, 1.5);
-  soleil.position.set(30, 70, 60);
-  scene.add(soleil);
-  const contre = new THREE.DirectionalLight(0x7fb2ff, 0.35);
-  contre.position.set(-40, 30, -50);
-  scene.add(contre);
-
-  /* ---------- Rendu « cinéma » (apparence Noir studio, esprit 530°) ----------
-   * Studio noir, une lumière chaude qui découpe les volumes, un contre-jour
-   * froid, sol sombre et brillant, léger vignettage. Aucun passage de rendu
-   * en plus (pas de latence) et rien ne bouge tout seul : c'est un outil de
-   * dépannage, la vue reste où on la met. */
-  const cle = new THREE.DirectionalLight(0xffc48a, 0);       // lumière chaude, de face en hauteur
-  cle.position.set(-35, 55, 70);
-  const decoupe = new THREE.DirectionalLight(0x7fb2ff, 0);   // contre-jour froid, de derrière
-  decoupe.position.set(30, 25, -80);
-  scene.add(cle, decoupe);
-  const voile = document.createElement("div");   // vignettage + grain, par-dessus l'image
+  // Lumière de studio : un environnement doux pour le métal et le plastique, un soleil qui porte ombre.
+  const pmrem = new THREE.PMREMGenerator(rnd);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
+  const soleil = new THREE.DirectionalLight(0xfff3e2, 2.4);
+  soleil.castShadow = true;
+  soleil.shadow.mapSize.set(4096, 4096);
+  soleil.shadow.bias = -0.0004;
+  soleil.shadow.normalBias = 0.05;
+  scene.add(soleil, soleil.target);
+  const voile = document.createElement("div");   // vignettage du Noir studio, par-dessus l'image
   voile.className = "voile-cine";
   hote.insertBefore(voile, etiq.domElement);   // sous les étiquettes, au-dessus de l'image
   let invCourant: Inventaire | null = null;
   let cablesDe = new Map<Liaison, THREE.Mesh>();   // le tube 3D de chaque câble (chemin de dépannage)
-  let cinema = false;
-  let clair = false;   // apparence « Clair » : salle lumineuse, fond blanc
+
+  /** Les couleurs des bâtiments selon l'apparence : claire, sombre, ou Noir studio. */
+  const PALETTES = {
+    clair: { fond: 0xeef2f4, terrain: 0xdfe6ea, sol: 0xe9e2d4, joint: "#ddd4c3", mur: 0xfbfbfa, coupe: 0x06314a, env: 0.55, soleil: 2.4, expo: 1 },
+    sombre: { fond: 0x0b1a24, terrain: 0x122733, sol: 0x35505f, joint: "#d0d0d0", mur: 0x5b7482, coupe: 0x9db1bd, env: 0.34, soleil: 1.5, expo: 0.95 },
+    studio: { fond: 0x000000, terrain: 0x08090a, sol: 0x24262a, joint: "#b0b0b0", mur: 0x33363b, coupe: 0x8a8d92, env: 0.25, soleil: 1.7, expo: 1.05 },
+  };
+  let teinte = PALETTES.clair;
   function appliquerAmbiance() {
-    const c = document.body.classList.contains("theme-studio");
-    clair = document.body.classList.contains("theme-clair");
-    cinema = c;
-    // Les deux apparences ont un éclairage de studio (lumière principale,
-    // contre-jour, rendu « film ») ; le Noir studio est plus contrasté.
-    rnd.toneMapping = THREE.ACESFilmicToneMapping;
-    rnd.toneMappingExposure = c ? 1.2 : clair ? 1.0 : 1.12;
-    ciel.intensity = c ? 0.25 : clair ? 1.7 : 0.95;
-    soleil.intensity = c ? 0.35 : 1.1;
-    contre.intensity = c ? 0 : 0.25;
-    cle.color.setHex(c ? 0xffc48a : 0xfff1e0);
-    cle.intensity = c ? 2.6 : 1.25;
-    decoupe.intensity = c ? 1.6 : 0.8;
-    voile.hidden = !c;
+    const c = document.body.classList;
+    teinte = PALETTES[c.contains("theme-studio") ? "studio" : c.contains("theme-clair") ? "clair" : "sombre"];
+    scene.environmentIntensity = teinte.env;
+    soleil.intensity = teinte.soleil;
+    rnd.toneMappingExposure = teinte.expo;
+    voile.hidden = teinte !== PALETTES.studio;
   }
+
+  // Le matériel est décodé une fois ; la scène se dessine dès qu'il est prêt.
+  let modeles: Modeles | null = null;
+  let enAttente: Parameters<Vue3D["afficher"]> | null = null;
+  void chargerModeles().then((m) => { modeles = m; if (enAttente) { afficher(...enAttente); cadrer(); if (choisi) selectionner(choisi); } });
+  let choisi: string | null = null;
 
   let racine = new THREE.Group();
   scene.add(racine);
@@ -135,8 +140,7 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
   let surbrillance: THREE.Box3Helper | null = null;
   // Vue d'ensemble : une pastille par caméra, de taille constante à l'écran,
   // pour les voir toutes même dézoomé au maximum. Elles s'effacent en zoomant.
-  let apercu = new THREE.Group();
-  let pastilles: THREE.Sprite[] = [];
+  let loin = false;   // vue d'ensemble : un clic sur un bâtiment y plonge
   let sols: THREE.Mesh[] = [];
   const SEUIL_LOIN = 50;
   /**
@@ -149,9 +153,6 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
   const distancePour = (px: number) => (hote.clientHeight || 600) / (2 * px * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));
   /** Au-delà : plusieurs sites à l'écran, un résumé par site. Calculé d'après le plus grand site. */
   let seuilTresLoin = SEUIL_LOIN * 2.4;
-  const PASTILLE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" width="128" height="128">
-    <circle cx="0.5" cy="0.5" r="0.46" fill="#ffffff" stroke="${APPARENCE.camera.couleur}" stroke-width="0.07"/>
-    <g transform="translate(0.18 0.19) scale(0.01)">${dessinMachine("camera")}</g></svg>`;
   let emprise = new THREE.Box3(new THREE.Vector3(-5, 0, -5), new THREE.Vector3(5, 1, 5));
 
   // Les textures de façade coûtent un rendu SVG : on les garde d'une frappe à l'autre.
@@ -224,26 +225,19 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
   }
 
   /* ---------- habillage des salles ---------- */
-  // Sol technique : dalles de 60 cm, dessinées une fois sur un canvas.
-  /** Le sol technique en dalles : sombre, ou clair pour l'apparence « Clair ». */
-  const fabriquerDalles = (c: { fond: string; dalle: string; joint: string; trou: string }) => {
+  /** Le carrelage : un joint clair sur blanc, teinté par la couleur du sol. */
+  const carrelage = (joint: string) => {
     const cv = document.createElement("canvas");
     cv.width = cv.height = 128;
     const g = cv.getContext("2d")!;
-    g.fillStyle = c.fond; g.fillRect(0, 0, 128, 128);
-    g.fillStyle = c.dalle; g.fillRect(3, 3, 122, 122);
-    g.strokeStyle = c.joint; g.lineWidth = 3; g.strokeRect(1.5, 1.5, 125, 125);
-    // Quelques dalles perforées (ventilation), comme dans un vrai local.
-    g.fillStyle = c.trou;
-    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) g.fillRect(22 + i * 15, 22 + j * 15, 5, 5);
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, 128, 128);
+    g.strokeStyle = joint; g.lineWidth = 2; g.strokeRect(0, 0, 128, 128);
     const t = new THREE.CanvasTexture(cv);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = rnd.capabilities.getMaxAnisotropy();
     return t;
   };
-  const dallesSombres = fabriquerDalles({ fond: "#1a212b", dalle: "#1f2732", joint: "#11161d", trou: "#151b23" });
-  const dallesClaires = fabriquerDalles({ fond: "#dfe4ea", dalle: "#eef1f5", joint: "#c9d0d9", trou: "#d6dce4" });
   // Voyants des équipements : trois rythmes de clignotement, pour que la
   // baie vive sans que tout clignote en même temps.
   let voyants: THREE.MeshStandardMaterial[] = [];
@@ -280,8 +274,18 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
   /* ---------- un équipement monté ---------- */
   function monte(e: Equipement, f: Facade | undefined, inv: Inventaire, u: number) {
     const h = u * U - 0.02;
+    if (!f) {
+      // Serveur, enregistreur, onduleur, NAS : le modèle, ajusté aux rails et à ses U.
+      const m = materielDe(e), t = modeles!.taille(m), g = new THREE.Group();
+      const large = m === "nas" ? 1 : RL + 0.16;   // un NAS se pose sur sa tablette
+      g.add(P(modeles!.copie(m, [large / t.x, (m === "nas" ? Math.min(h, large * t.y / t.x) : h) / t.y, m === "nas" ? large / t.x : RD / t.z]), 0, -h / 2, 0));
+      const lb = etiquette(e.nom, "etiquette3d petite");
+      lb.position.set(0, 0, RD / 2 + 0.2);
+      g.add(lb);
+      return { g, h };
+    }
     const flanc = std(0x232a33, { metalness: 0.45 });
-    const face = new THREE.MeshStandardMaterial({ map: texture(f ? svgFacade(e, f, inv) : svgSimple(e, u)), roughness: 0.6, metalness: 0.1 });
+    const face = new THREE.MeshStandardMaterial({ map: texture(svgFacade(e, f, inv)), roughness: 0.6, metalness: 0.1 });
     jetables.push(face);
     const m = boite(RL, h, RD, [flanc, flanc, flanc, flanc, face, flanc]);
     m.userData.nom = e.nom;
@@ -297,123 +301,36 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
   }
 
   /* ---------- équipements hors baie ---------- */
+  /** À l'échelle de la scène, un peu grossi : une caméra se voit encore de loin. */
+  const GROSSI: Partial<Record<Materiel, number>> = { camera: 5, dome: 7, borne: 5, telephone: 4, poste: 1.7, imprimante: 2.6 };
+  const enBlanc = () => std(0xf2f4f5, { roughness: 0.45, metalness: 0 });
   function modele(e: Equipement): { g: THREE.Group; prise: THREE.Vector3 } {
-    const c = APPARENCE[e.genre].couleur;
-    const g = new THREE.Group();
-    const gris = std(0x3b4450), clair = std(0xd9dee5, { roughness: 0.4 }), noir = std(0x111418);
-    const accent = std(c, { emissive: new THREE.Color(c), emissiveIntensity: 0.6 });
-    let prise = new THREE.Vector3(0, 0.3, 0);
-    switch (e.genre) {
-      case "camera": {
-        g.add(P(cyl(0.06, 0.08, 1.9, gris), 0, 0.95, 0));
-        g.add(P(cyl(0.22, 0.26, 0.06, gris), 0, 0.03, 0));
-        const dome = e.infos.some((i) => /d[oô]me/i.test(i));
-        if (dome) {
-          g.add(P(cyl(0.32, 0.32, 0.12, clair, 28), 0, 1.95, 0.05));
-          const coque = new THREE.Mesh(geo(new THREE.SphereGeometry(0.28, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2)),
-            std(0x0d1117, { transparent: true, opacity: 0.8, metalness: 0.6, roughness: 0.1 }));
-          g.add(P(coque, 0, 1.89, 0.05));
-          g.add(P(cyl(0.05, 0.05, 0.04, accent, 12), 0, 1.86, 0.17));
-        } else {
-          g.add(P(boite(0.08, 0.08, 0.4, gris), 0, 1.88, 0.18));
-          const corps = P(cyl(0.16, 0.16, 0.85, clair, 20), 0, 1.82, 0.55);
-          corps.rotation.x = Math.PI / 2 - 0.25; g.add(corps);
-          const visiere = P(boite(0.4, 0.04, 0.95, clair), 0, 2.0, 0.55); visiere.rotation.x = -0.25; g.add(visiere);
-          const objectif = P(cyl(0.12, 0.12, 0.04, noir, 20), 0, 1.71, 0.97); objectif.rotation.x = Math.PI / 2 - 0.25; g.add(objectif);
-          g.add(P(cyl(0.035, 0.035, 0.02, accent, 10), 0.08, 1.74, 0.96));
-        }
-        prise = new THREE.Vector3(0, 0.1, 0);
-        break;
-      }
-      case "borne":
-        g.add(P(cyl(0.06, 0.08, 2.3, gris), 0, 1.15, 0));
-        g.add(P(cyl(0.22, 0.26, 0.06, gris), 0, 0.03, 0));
-        g.add(P(cyl(0.48, 0.5, 0.12, clair, 32), 0, 2.36, 0));
-        g.add(P(cyl(0.08, 0.08, 0.02, accent, 16), 0, 2.29, 0));
-        prise = new THREE.Vector3(0, 0.1, 0);
-        break;
-      case "poste": case "telephone": {
-        const plateau = std(0x2a2f37, { roughness: 0.7 });
-        g.add(P(boite(1.6, 0.06, 0.9, plateau), 0, 0.78, 0));
-        [[-0.72, -0.38], [0.72, -0.38], [-0.72, 0.38], [0.72, 0.38]].forEach(([x, z]) => g.add(P(boite(0.05, 0.76, 0.05, gris), x, 0.38, z)));
-        if (e.genre === "poste") {
-          g.add(P(boite(0.9, 0.55, 0.04, noir), 0, 1.22, -0.2));
-          g.add(P(boite(0.84, 0.49, 0.01, accent), 0, 1.22, -0.177));
-          g.add(P(boite(0.08, 0.22, 0.08, gris), 0, 0.92, -0.22));
-          g.add(P(boite(0.5, 0.02, 0.16, gris), 0, 0.82, 0.15));
-          g.add(P(boite(0.22, 0.48, 0.48, noir), 0.6, 0.24, 0));
-        } else {
-          g.add(P(boite(0.32, 0.08, 0.26, noir), 0, 0.85, 0));
-          g.add(P(boite(0.12, 0.02, 0.08, accent), 0.05, 0.9, 0.02));
-        }
-        prise = new THREE.Vector3(0.6, 0.2, 0);
-        break;
-      }
-      case "imprimante":
-        g.add(P(boite(0.95, 0.75, 0.8, clair), 0, 0.375, 0));
-        g.add(P(boite(0.7, 0.04, 0.4, noir), 0, 0.77, 0.1));
-        g.add(P(boite(0.2, 0.08, 0.02, accent), -0.25, 0.65, 0.41));
-        break;
-      default:
-        g.add(P(boite(0.8, 0.8, 0.8, std(0x1b2430)), 0, 0.4, 0));
-        g.add(P(boite(0.82, 0.08, 0.82, accent), 0, 0.82, 0));
-    }
-    // Socle discret de la couleur du type : on lit la nature d'un coup d'œil.
-    const socle = new THREE.Mesh(geo(new THREE.CircleGeometry(1.0, 32)), std(c, { transparent: true, opacity: 0.12, depthWrite: false }));
-    socle.rotation.x = -Math.PI / 2; socle.position.y = 0.012;
-    g.add(socle);
-    return { g, prise };
+    const g = new THREE.Group(), m = materielDe(e), o = modeles!.copie(m, GROSSI[m] ?? 4);
+    if (m !== "camera" && m !== "dome" && m !== "borne") { g.add(o); return { g, prise: new THREE.Vector3(0, 0.1, 0) }; }
+    // Sur un mât : on ne sait pas où elle est fixée.
+    g.add(P(cyl(0.06, 0.08, 1.9, enBlanc()), 0, 0.95, 0), P(cyl(0.24, 0.28, 0.06, enBlanc()), 0, 0.03, 0), P(o, 0, 2.1, 0.3));
+    return { g, prise: new THREE.Vector3(0, 0.1, 0) };
   }
 
-  /**
-   * Une caméra fixée au mur, orientée vers la salle : elle sert à repérer
-   * où se trouve la caméra, pas ce qu'elle filme.
-   */
+  /** Une caméra au mur, tournée vers la salle : elle dit de quel bâtiment elle est, pas ce qu'elle filme. */
   function cameraMurale(e: Equipement) {
-    const g = new THREE.Group();
-    const clair = std(0xd9dee5, { roughness: 0.4 }), noir = std(0x111418), gris = std(0x3b4450);
-    const accent = std(APPARENCE.camera.couleur, { emissive: new THREE.Color(APPARENCE.camera.couleur), emissiveIntensity: 0.8 });
-    const dome = e.infos.some((i) => /d[oô]me|fisheye|360/i.test(i));
-    g.add(P(boite(0.28, 0.36, 0.05, gris), 0, 0, -0.12));             // platine murale
-    g.add(P(boite(0.07, 0.07, 0.22, gris), 0, 0, 0.0));               // bras
-    if (dome) {
-      g.add(P(cyl(0.2, 0.2, 0.08, clair, 24), 0, 0, 0.14)).rotation.x = Math.PI / 2;
-      const coque = new THREE.Mesh(geoPartagee("dome", () => new THREE.SphereGeometry(0.17, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2)),
-        std(0x0d1117, { transparent: true, opacity: 0.85, metalness: 0.6, roughness: 0.1 }));
-      coque.rotation.x = Math.PI / 2; coque.position.z = 0.18; g.add(coque);
-    } else {
-      const corps = P(cyl(0.1, 0.1, 0.5, clair, 18), 0, 0.02, 0.32); corps.rotation.x = Math.PI / 2; g.add(corps);
-      g.add(P(boite(0.26, 0.03, 0.56, clair), 0, 0.13, 0.32));       // visière
-      const obj = P(cyl(0.075, 0.075, 0.02, noir, 16), 0, 0.02, 0.575); obj.rotation.x = Math.PI / 2; g.add(obj);
-    }
-    g.add(P(cyl(0.02, 0.02, 0.015, accent, 8), 0.06, -0.05, dome ? 0.24 : 0.585)).rotation.x = Math.PI / 2;
+    const g = new THREE.Group(), m = materielDe(e);
+    g.add(P(boite(0.36, 0.36, 0.06, enBlanc()), 0, 0, -0.1), P(modeles!.copie(m, GROSSI[m] ?? 5), 0, 0, 0.45));
     return g;
   }
 
-  /** Une caméra en miniature, posée sur un plateau de la baie, objectif vers l'avant. */
+  /** Une caméra posée sur un plateau de la baie, objectif vers l'avant. */
   function miniCamera(e: Equipement) {
     const g = new THREE.Group();
-    const clair = std(0xd9dee5, { roughness: 0.4 }), noir = std(0x111418);
-    const accent = std(APPARENCE.camera.couleur, { emissive: new THREE.Color(APPARENCE.camera.couleur), emissiveIntensity: 0.7 });
-    if (e.infos.some((i) => /d[oô]me/i.test(i))) {
-      g.add(P(cyl(0.13, 0.13, 0.04, clair, 20), 0, 0.02, 0));
-      const coque = new THREE.Mesh(geo(new THREE.SphereGeometry(0.11, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2)),
-        std(0x0d1117, { transparent: true, opacity: 0.85, metalness: 0.6, roughness: 0.1 }));
-      g.add(P(coque, 0, 0.04, 0));
-      g.add(P(cyl(0.02, 0.02, 0.02, accent, 10), 0, 0.12, 0.05));
-    } else {
-      g.add(P(boite(0.05, 0.12, 0.05, clair), 0, 0.06, 0));
-      const corps = P(cyl(0.07, 0.07, 0.32, clair, 16), 0, 0.17, 0.08);
-      corps.rotation.x = Math.PI / 2; g.add(corps);
-      g.add(P(boite(0.17, 0.02, 0.36, clair), 0, 0.25, 0.08));
-      const obj = P(cyl(0.05, 0.05, 0.02, noir, 14), 0, 0.17, 0.245); obj.rotation.x = Math.PI / 2; g.add(obj);
-      g.add(P(cyl(0.015, 0.015, 0.01, accent, 8), 0.035, 0.19, 0.25));
-    }
+    g.add(P(modeles!.copie(materielDe(e), 1.7), 0, 0.14, 0));
     return g;
   }
 
   /* ---------- la scène ---------- */
   function afficher(inv: Inventaire, d: Disposition, site: string | null) {
+    if (!modeles) { enAttente = [inv, d, site]; return; }
+    enAttente = null;
+    cheminAllume = [];
     appliquerAmbiance();
     invCourant = inv;
     cablesDe = new Map();
@@ -433,10 +350,6 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
       jetables.push(m);
       return m;
     });
-    apercu = new THREE.Group();
-    apercu.name = "apercu";
-    racine.add(apercu);
-    pastilles = [];
     sols = [];
 
     const parNom = new Map(inv.equipements.map((e) => [e.nom, e]));
@@ -483,14 +396,16 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
     // du plan 2D. `decalage` déplace aussi ce qui est posé au sol.
     const decalage = new Map<Cadre, { dx: number; dz: number }>();
     {
-      const ECART = 4, ECART_SITES = 9, LARG_MAX = 70;
+      const ECART = 4, ECART_SITES = 9;
       const sitesC = cadres.filter((c) => c.type === "site");
       const blocs = sitesC.map((sc) => {
         const ss = salles.filter((x) => x.site === sc.site);
+        // Des rangées dont l'ensemble a à peu près la forme de l'écran.
+        const largeur = Math.max(40, Math.sqrt(ss.reduce((t, c) => { const r = compactes.get(c)!; return t + (r.w + ECART) * (r.h + ECART); }, 0) * 1.7));
         let x = 0, y = 0, hRang = 0, w = 0;
         const places = ss.map((c) => {
           const r = compactes.get(c)!;
-          if (x > 0 && x + r.w > LARG_MAX) { x = 0; y += hRang + ECART; hRang = 0; }
+          if (x > 0 && x + r.w > largeur) { x = 0; y += hRang + ECART; hRang = 0; }
           const pl = { c, x, y };
           x += r.w + ECART; w = Math.max(w, x - ECART); hRang = Math.max(hRang, r.h);
           return pl;
@@ -528,7 +443,7 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
     // Le terrain d'un site à plusieurs lieux : une dalle plus sombre dessous,
     // juste autour de ses salles.
     cadres.filter((c) => c.type === "site" && avecPoints.has(c.site)).map(rectSite).forEach((c) => {
-      const dalle = boite(c.w, 0.2, c.h, std(clair ? 0xdde2e8 : 0x0a0d12, { roughness: 1, metalness: 0 }));
+      const dalle = boite(c.w, 0.2, c.h, std(teinte.terrain, { roughness: 1, metalness: 0 }));
       dalle.position.set(c.x + c.w / 2, -0.32, c.y + c.h / 2);
       // Cliquable aussi : dézoomé, un clic entre deux lieux plonge dans le site entier.
       dalle.userData.salle = { x: c.x, y: c.y, w: c.w, h: c.h, site: true };
@@ -553,26 +468,19 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
 
     salles.map((c) => compactes.get(c)!).forEach((c) => {
       const cle = `${c.site}§${c.type === "point" ? c.point : ""}`;
-      // Le sol de la salle.
-      // Le sol technique, en dalles (une dalle ≈ 1,2 unité).
-      const tex = (clair ? dallesClaires : dallesSombres).clone();
-      tex.repeat.set(c.w / 1.2, c.h / 1.2);
-      tex.needsUpdate = true;
-      jetables.push(tex);
-      // En rendu cinéma : sol sombre et brillant, qui reflète la lumière.
-      const matSol = cinema
-        ? new THREE.MeshStandardMaterial({ map: tex, color: 0x3a3f48, roughness: 0.32, metalness: 0.55 })
-        : clair
-          ? new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, metalness: 0.02 })
-          : new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, metalness: 0.25 });
-      jetables.push(matSol);
+      // Le sol du bâtiment, carrelé.
+      const tex = carrelage(teinte.joint);
+      tex.repeat.set(c.w / 1.6, c.h / 1.6);
+      const matSol = new THREE.MeshStandardMaterial({ map: tex, color: teinte.sol, roughness: 0.75, metalness: 0 });
+      jetables.push(tex, matSol);
       const sol = new THREE.Mesh(geo(new THREE.BoxGeometry(c.w, 0.2, c.h)), matSol);
       sol.position.set(c.x + c.w / 2, -0.1, c.y + c.h / 2);
       sol.userData.salle = { x: c.x, y: c.y, w: c.w, h: c.h };
       sols.push(sol);
       racine.add(sol);
-      const t = etiquette(c.nom, c.type === "point" ? "etiquette3d site point" : "etiquette3d site");
-      t.position.set(c.x + 1.2, 0.3, c.y + 0.9);
+      const nCam = inv.equipements.filter((e) => e.genre === "camera" && visibles.has(e.nom) && e.site === c.site && (c.type === "site" || (e.point ?? "") === c.point)).length;
+      const t = etiquette(`${c.nom}${nCam ? ` · ${nCam} caméra${nCam > 1 ? "s" : ""}` : ""}`, c.type === "point" ? "etiquette3d site point" : "etiquette3d site");
+      t.position.set(c.x + 0.4, 0, c.y + c.h + 0.75);   // devant le bâtiment, à gauche de l'entrée
       t.center.set(0, 0.5);
       racine.add(t);
 
@@ -613,9 +521,11 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
         g.position.set(x, 0, z);
         racine.add(g);
         baiesSalle.push({ x, z, H });
-        const lb = etiquette(`▤ ${nomBaie}`, "etiquette3d baie");
-        lb.position.set(x, H + 0.35, z);
-        racine.add(lb);
+        if (nomBaie !== "Baie") {   // une baie sans nom ne se nomme pas
+          const lb = etiquette(nomBaie, "etiquette3d baie");
+          lb.position.set(x, H + 0.35, z);
+          racine.add(lb);
+        }
         const avant = z + RD / 2 + 0.03;
         // Du haut vers le bas, dans l'ordre de la saisie, avec un U d'air sous le toit.
         let y = H - 0.3 - U;
@@ -673,31 +583,18 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
         }
       });
 
-      // Murs (fond et côtés ; l'avant reste ouvert pour regarder dedans) et
-      // chemin de câbles en hauteur, au-dessus des baies.
-      const hBaies = Math.max(4.2, ...baiesSalle.map((b) => b.H));
-      const yChemin = hBaies + 0.55, hMur = yChemin + 0.9;
-      const mur = std(cinema ? 0x0c0d10 : clair ? 0xe8ecf1 : 0x232b36, { roughness: 0.95, metalness: 0 });
-      const plinthe = std(0x2f3a48, { roughness: 0.6 });
-      ([[c.x + c.w / 2, c.y + 0.075, c.w, 0.15], [c.x + 0.075, c.y + c.h / 2, 0.15, c.h], [c.x + c.w - 0.075, c.y + c.h / 2, 0.15, c.h]] as const)
+      // Murs coupés à hauteur de regard, leur tranche en bleu marine ; ouverts devant,
+      // là où passent les câbles. Les câbles des caméras courent au pied des murs.
+      const hMur = 1.7, EP = 0.24;
+      const mur = std(teinte.mur, { roughness: 0.9, metalness: 0 }), coupe = std(teinte.coupe, { roughness: 0.6, metalness: 0 });
+      const porte = Math.min(6, c.w * 0.4), bout = (c.w - porte) / 2;
+      ([[c.x + c.w / 2, c.y + EP / 2, c.w, EP], [c.x + EP / 2, c.y + c.h / 2, EP, c.h], [c.x + c.w - EP / 2, c.y + c.h / 2, EP, c.h],
+        [c.x + bout / 2, c.y + c.h - EP / 2, bout, EP], [c.x + c.w - bout / 2, c.y + c.h - EP / 2, bout, EP]] as const)
         .forEach(([x, z, w, dz]) => {
           racine.add(P(boite(w, hMur, dz, mur), x, hMur / 2, z));
-          racine.add(P(boite(w + (dz > w ? 0.05 : 0), 0.12, dz + (w > dz ? 0.05 : 0), plinthe), x, 0.06, z));
+          racine.add(P(boite(w, 0.06, dz, coupe), x, hMur + 0.03, z));
         });
-      const ch = { y: yChemin, xL: c.x + 0.7, xR: c.x + c.w - 0.7, zB: c.y + 0.7, zF: c.y + c.h - 1.2 };
-      chemins.set(cle, ch);
-      const tole = std(0x7b8794, { metalness: 0.75, roughness: 0.35 });
-      const troncon = (x1: number, z1: number, x2: number, z2: number) => {
-        const lx = Math.abs(x2 - x1) + 0.5, lz = Math.abs(z2 - z1) + 0.5, cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
-        const enX = lx > lz;
-        racine.add(P(boite(enX ? lx : 0.5, 0.03, enX ? 0.5 : lz, tole), cx, ch.y - 0.08, cz));
-        [-1, 1].forEach((s) => racine.add(P(boite(enX ? lx : 0.03, 0.14, enX ? 0.03 : lz, tole),
-          cx + (enX ? 0 : s * 0.25), ch.y - 0.01, cz + (enX ? s * 0.25 : 0))));
-      };
-      troncon(ch.xL, ch.zF, ch.xL, ch.zB);
-      troncon(ch.xL, ch.zB, ch.xR, ch.zB);
-      troncon(ch.xR, ch.zB, ch.xR, ch.zF);
-      baiesSalle.forEach((b) => troncon(b.x + RL / 2 + 0.25, ch.zB, b.x + RL / 2 + 0.25, b.z));   // dérivation vers chaque baie
+      chemins.set(cle, { y: 0.12, xL: c.x + 0.6, xR: c.x + c.w - 0.6, zB: c.y + 0.6, zF: c.y + c.h - 1.2 });
 
       // Caméras murales : réparties le long des murs (côtés, et fond hors des baies).
       if (options.cameras === "murs") {
@@ -706,21 +603,21 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
         const xMax = Math.max(...baiesSalle.map((b) => b.x + BW / 2), c.x + c.w / 2) + 1.2;
         type Seg = { a: [number, number]; b: [number, number] };
         const segs = ([
-          { a: [c.x + 0.16, c.y + c.h - 1.5], b: [c.x + 0.16, c.y + 1.4] },
-          { a: [c.x + 1.4, c.y + 0.16], b: [xMin, c.y + 0.16] },
-          { a: [xMax, c.y + 0.16], b: [c.x + c.w - 1.4, c.y + 0.16] },
-          { a: [c.x + c.w - 0.16, c.y + 1.4], b: [c.x + c.w - 0.16, c.y + c.h - 1.5] },
+          { a: [c.x + 0.34, c.y + c.h - 1.5], b: [c.x + 0.34, c.y + 1.4] },
+          { a: [c.x + 1.4, c.y + 0.34], b: [xMin, c.y + 0.34] },
+          { a: [xMax, c.y + 0.34], b: [c.x + c.w - 1.4, c.y + 0.34] },
+          { a: [c.x + c.w - 0.34, c.y + 1.4], b: [c.x + c.w - 0.34, c.y + c.h - 1.5] },
         ] as Seg[]).filter((sg) => Math.hypot(sg.b[0] - sg.a[0], sg.b[1] - sg.a[1]) > 0.8);
         const longueurs = segs.map((sg) => Math.hypot(sg.b[0] - sg.a[0], sg.b[1] - sg.a[1]));
         const total = longueurs.reduce((t, v) => t + v, 0);
-        const centre = new THREE.Vector3(c.x + c.w / 2, 0.4, c.y + c.h * 0.55);
+        const centre = new THREE.Vector3(c.x + c.w / 2, 0.9, c.y + c.h * 0.6);
         cams.forEach((e, i) => {
           let dist = ((i + 0.5) / cams.length) * total, sIdx = 0;
           while (sIdx < segs.length - 1 && dist > longueurs[sIdx]) { dist -= longueurs[sIdx]; sIdx++; }
           const sg = segs[sIdx], t = longueurs[sIdx] ? dist / longueurs[sIdx] : 0;
           const px = sg.a[0] + (sg.b[0] - sg.a[0]) * t, pz = sg.a[1] + (sg.b[1] - sg.a[1]) * t;
           const g = cameraMurale(e);
-          g.position.set(px, Math.min(hMur - 0.5, 2.9), pz);
+          g.position.set(px, hMur - 0.35, pz);
           g.lookAt(centre);
           g.userData.nom = e.nom;
           racine.add(g);
@@ -753,30 +650,6 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
       });
     });
 
-    // Les pastilles de la vue d'ensemble : les caméras de chaque salle en
-    // grille au-dessus du sol, et leur nombre.
-    const matPastille = new THREE.SpriteMaterial({ map: texture(PASTILLE), sizeAttenuation: false, transparent: true, depthTest: false });
-    jetables.push(matPastille);
-    salles.map((c) => compactes.get(c)!).forEach((c) => {
-      const cams = inv.equipements.filter((e) => e.genre === "camera" && visibles.has(e.nom) &&
-        e.site === c.site && (c.type === "site" || (e.point ?? "") === c.point));
-      if (!cams.length) return;
-      const cols = Math.min(8, Math.max(1, Math.ceil(Math.sqrt(cams.length * 1.6))));
-      const x0 = c.x + c.w / 2, z0 = c.y + c.h * 0.6, pas = 3.2;
-      cams.forEach((e, i) => {
-        const sp = new THREE.Sprite(matPastille);
-        sp.position.set(x0 + ((i % cols) - (cols - 1) / 2) * pas, 2.6, z0 + Math.floor(i / cols) * pas);
-        sp.scale.set(0.02, 0.02, 1);
-        sp.renderOrder = 10;
-        sp.userData.nom = e.nom;
-        apercu.add(sp);
-        pastilles.push(sp);
-      });
-      const t = etiquette(`◉ ${cams.length} caméra${cams.length > 1 ? "s" : ""} · ${c.nom}`, "etiquette3d resume");
-      t.position.set(x0, 2.6, z0 - pas * 0.9);
-      apercu.add(t);
-    });
-
     // Le numéro du port, collé devant le port, à la couleur du câble (visible en zoomant).
     const portEtiq = (port: string | undefined, p: THREE.Vector3, couleur: string, dy = 0) => {
       if (!port) return;
@@ -785,6 +658,11 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
       e.position.set(p.x, p.y + 0.09 + dy, p.z + 0.16);
       racine.add(e);
     };
+    // Sortie du port, descente devant la baie jusqu'au sol.
+    const descente = (p: THREE.Vector3, enBaie: boolean) => enBaie
+      ? [p, p.clone().setZ(p.z + 0.18), new THREE.Vector3(p.x, Math.max(0.4, p.y - 0.6), p.z + 0.3), new THREE.Vector3(p.x, 0.05, p.z + 0.45)]
+      : [p, new THREE.Vector3(p.x, 0.04, p.z)];
+    const rectDe = new Map(salles.map((c) => [`${c.site}§${c.type === "point" ? c.point : ""}`, compactes.get(c)!]));
     // Les câbles, à la couleur de leur support.
     inv.liaisons.forEach((l) => {
       if (!visibles.has(l.a) || !visibles.has(l.b)) return;
@@ -795,12 +673,28 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
       const poser = (m: THREE.Mesh) => { racine.add(m); cablesDe.set(l, m); };
       const couleur = COULEUR_MEDIA[l.media ?? "inconnu"];
       if (salleDe.get(l.a) !== salleDe.get(l.b)) {
-        // Entre deux lieux d'un site : arc bas. Entre deux sites : arc haut.
+        const ra = rectDe.get(salleDe.get(l.a)!)!, rb = rectDe.get(salleDe.get(l.b)!)!;
+        if (ea.site === eb.site) {
+          // Entre deux bâtiments : au sol, par la façade ouverte, puis entre les bâtiments.
+          portEtiq(l.portA, A.port(l.portA), couleur);
+          portEtiq(l.portB, B.port(l.portB), couleur);
+          const voie = ((cablesDe.size % 7) - 3) * 0.16;
+          const [da, db] = [descente(A.port(l.portA), A.enBaie), descente(B.port(l.portB), B.enBaie)];
+          const [sa, sb] = [da[da.length - 1], db[db.length - 1]];
+          const [za, zb] = [ra.y + ra.h + 1.4 + voie, rb.y + rb.h + 1.4 + voie];
+          const milieu = (r: { x: number; w: number }) => r.x + r.w / 2 + voie * 3;   // l'ouverture du mur de devant
+          const xg = Math.abs(za - zb) < 0.5 ? milieu(rb) : passage(milieu(rb), Math.min(za, zb), Math.max(za, zb), [...rectDe.values()]) + voie;
+          const S = (x: number, z: number) => new THREE.Vector3(x, 0.06 - (z > ra.y + ra.h || z > rb.y + rb.h ? 0.24 : 0), z);
+          poser(cable(arrondir([...da, S(sa.x, ra.y + ra.h - 1.6), S(milieu(ra), ra.y + ra.h - 1.6), S(milieu(ra), za), S(xg, za), S(xg, zb), S(milieu(rb), zb),
+            S(milieu(rb), rb.y + rb.h - 1.6), S(sb.x, rb.y + rb.h - 1.6), ...db.reverse()].filter((p, i, t) => !i || p.distanceTo(t[i - 1]) > 0.02)), couleur, 0.09));
+          return;
+        }
+        // Entre deux sites : un arc.
         const a = A.hautBaie ?? A.port(l.portA), b = B.hautBaie ?? B.port(l.portB);
         portEtiq(l.portA, A.port(l.portA), couleur);
         portEtiq(l.portB, B.port(l.portB), couleur);
         const dist = a.distanceTo(b);
-        const m = a.clone().lerp(b, 0.5); m.y = Math.max(a.y, b.y) + dist * (ea.site === eb.site ? 0.14 : 0.28);
+        const m = a.clone().lerp(b, 0.5); m.y = Math.max(a.y, b.y) + dist * 0.28;
         poser(cable([a, a.clone().lerp(m, 0.5).setY(m.y * 0.85), m, b.clone().lerp(m, 0.5).setY(m.y * 0.85), b], couleur,
           l.media === "vpn" ? 0.06 : 0.09, l.media === "vpn" ? 0.6 : 0.95));
         const t = [l.libelle, l.media ? MEDIAS_COURTS[l.media] : ""].filter(Boolean).join(" · ");
@@ -808,7 +702,7 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
         return;
       }
       const pa = A.port(l.portA), pb = B.port(l.portB);
-      const r = trunk ? 0.03 : 0.014;
+      const r = trunk ? 0.05 : 0.028;
       // Ports pairs (rangée du bas) : étiquette sous le port, pour ne pas recouvrir celle du dessus.
       const dessous = (port?: string) => (port && /^\d+$/.test(port) && Number(port) % 2 === 0 ? -0.2 : 0);
       portEtiq(l.portA, pa, couleur, dessous(l.portA));
@@ -829,7 +723,7 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
         // Chaque câble décalé dans le chemin : on voit une nappe, pas un seul fil.
         const o = (([...l.a, ...l.b].reduce((t, c2) => t + c2.charCodeAt(0), 0) % 9) - 4) * 0.045;
         const y = ch.y + 0.02 + Math.abs(o) * 0.4;
-        const xg = rk.x + RL / 2 + 0.25 + o;
+        const xg = rk.x + BW / 2 + 0.3 + o;
         // Point du U le plus proche de la caméra, et parcours le long du U.
         const u = [[ch.xL, ch.zF], [ch.xL, ch.zB], [ch.xR, ch.zB], [ch.xR, ch.zF]] as const;
         const abs = (px: number, pz: number) => {
@@ -855,19 +749,14 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
           .sort((p1, p2) => (p1.s - p2.s) * sens)
           .forEach((k2) => parcours.push(new THREE.Vector3(k2.x + o, y, k2.z + o)));
         const pts = [
-          pRack, pRack.clone().setZ(pRack.z + 0.15), new THREE.Vector3(xg, pRack.y, pRack.z + 0.22),
-          new THREE.Vector3(xg, rk.H + 0.15, pRack.z + 0.22), new THREE.Vector3(xg, y, rk.z),
-          new THREE.Vector3(xg, y, ch.zB + o), ...parcours,
-          new THREE.Vector3(fin.x + o, y, fin.z + o), new THREE.Vector3(pCam.x, y - 0.1, pCam.z),
-          new THREE.Vector3(pCam.x, pCam.y + 0.25, pCam.z), pCam,
+          pRack, pRack.clone().setZ(pRack.z + 0.15), new THREE.Vector3(xg, pRack.y, pRack.z + 0.22 + o),
+          new THREE.Vector3(xg, y, pRack.z + 0.22 + o), new THREE.Vector3(xg, y, ch.zB + o), ...parcours,
+          new THREE.Vector3(fin.x + o, y, fin.z + o), new THREE.Vector3(pCam.x, y, pCam.z), pCam,
         ];
         poser(cable(arrondir(murale === A ? pts.reverse() : pts), couleur, r));
         return;
       }
-      // Sortie du port, descente devant la baie, course au sol, remontée.
-      const descente = (p: THREE.Vector3, enBaie: boolean) => enBaie
-        ? [p, p.clone().setZ(p.z + 0.18), new THREE.Vector3(p.x, Math.max(0.4, p.y - 0.6), p.z + 0.3), new THREE.Vector3(p.x, 0.05, p.z + 0.45)]
-        : [p, new THREE.Vector3(p.x, 0.04, p.z)];
+      // Descente, course au sol, remontée.
       const pts = descente(pa, A.enBaie);
       const fin = descente(pb, B.enBaie).reverse();
       const sa = pts[pts.length - 1], sb = fin[0];
@@ -888,15 +777,21 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
     // Le brouillard de profondeur suit la taille de la carte : réglé pour un
     // petit réseau, il effaçait sols et caméras d'un grand réseau dézoomé.
     const diag = Math.max(40, emprise.getSize(new THREE.Vector3()).length());
-    // Apparence « Noir studio » : fond et brouillard noirs.
-    const fond = FOND_CARTE ? parseInt(FOND_CARTE.slice(1), 16)
-      : document.body.classList.contains("theme-studio") ? 0x000000 : document.body.classList.contains("theme-clair") ? 0xf3f7f6 : 0x00141f;
+    const fond = FOND_CARTE ? parseInt(FOND_CARTE.slice(1), 16) : teinte.fond;
     (scene.background as THREE.Color).setHex(fond);
     (scene.fog as THREE.Fog).color.setHex(fond);
     (scene.fog as THREE.Fog).near = diag * 1.6;
     (scene.fog as THREE.Fog).far = diag * 4;
     cam.far = Math.max(3000, diag * 6);
     cam.updateProjectionMatrix();
+    // Le soleil couvre toute la scène ; ses ombres sont refaites une fois.
+    racine.traverse((o) => { if (o instanceof THREE.Mesh && !sols.includes(o)) o.castShadow = true; if (o instanceof THREE.Mesh) o.receiveShadow = true; });
+    const mi = emprise.getCenter(new THREE.Vector3()), r = diag / 2;
+    soleil.target.position.copy(mi);
+    soleil.position.set(mi.x - r * 0.5, r * 1.3, mi.z + r * 0.35);
+    Object.assign(soleil.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.1, far: r * 3 });
+    soleil.shadow.camera.updateProjectionMatrix();
+    rnd.shadowMap.needsUpdate = true;
   }
 
   function cadrer() {
@@ -904,10 +799,10 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
     const s = emprise.getSize(new THREE.Vector3());
     const demiFov = THREE.MathUtils.degToRad(cam.fov / 2);
     // Marge autour de la scène : les noms des sites et les murs restent dans le cadre.
-    const besoin = (Math.max(s.x / Math.max(cam.aspect, 0.3), s.z * 1.25, 10) / 2) * 1.18;
+    const besoin = (Math.max(s.x / Math.max(cam.aspect, 0.3), s.z * 1.02, 10) / 2) * 1.12;
     const dist = (besoin / Math.tan(demiFov)) * 1.05;
     const cible = c.clone().setY(0);
-    voler(cible, cible.clone().add(new THREE.Vector3(0.05, 0.62, 0.78).normalize().multiplyScalar(dist)), premier);
+    voler(cible, cible.clone().add(new THREE.Vector3(-0.1, 0.72, 0.7).normalize().multiplyScalar(dist)), premier);
     premier = false;
   }
 
@@ -922,7 +817,7 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
   /** Plonger dans une salle : on la cadre d'assez près pour voir le détail. */
   /**
    * Plonger dans un site ou dans un lieu. Un site à plusieurs lieux est cadré
-   * en entier, en restant au niveau « pastilles » : on y choisit son lieu.
+   * en entier, en restant en vue d'ensemble : on y choisit son lieu.
    * Un lieu (ou un site d'un seul tenant) est cadré de près : la 3D détaillée.
    */
   /** Distance où un cadre tient juste à l'écran. */
@@ -932,14 +827,14 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
     const c = new THREE.Vector3(s.x + s.w / 2, 0, s.y + s.h * 0.45);
     const juste = distanceCadrage(s);
     const d = s.site ? Math.max(distancePour(PX_LOIN * 0.9), juste) : Math.min(distancePour(PX_LOIN * 1.15), Math.max(12, juste));
-    voler(c, c.clone().add(new THREE.Vector3(0.04, 0.62, 0.78).normalize().multiplyScalar(d)));
+    voler(c, c.clone().add(new THREE.Vector3(-0.1, 0.66, 0.74).normalize().multiplyScalar(d)));
   }
   function versObjet(nom: string) {
     const o = objets.get(nom);
     if (!o) return;
     const c = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
     // De face et un peu au-dessus : on lit la façade et ses ports.
-    voler(c, c.clone().add(new THREE.Vector3(1.2, 1.6, 5.5)));
+    voler(c, c.clone().add(new THREE.Vector3(2, 4.5, 10)));
   }
 
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
@@ -951,11 +846,7 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
     const r = rnd.domElement.getBoundingClientRect();
     ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ptr, cam);
-    if (apercu.visible) {
-      // Dézoomé : une pastille ouvre la caméra et plonge jusqu'à elle ;
-      // un clic sur le sol d'un site plonge dans ce site.
-      const p = ray.intersectObjects(pastilles, false)[0];
-      if (p) { const nom = p.object.userData.nom as string; cb.choisir(nom); versObjet(nom); return; }
+    if (loin) {
       const sol = ray.intersectObjects(sols, false)[0];
       if (sol) { entrerDans(sol.object.userData.salle); return; }
     }
@@ -1002,10 +893,10 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
       aRendre = true;
     }
     ctrl.update();   // l'inertie de la souris (et signale « change » si la vue bouge)
-    // Vue d'ensemble : pastilles des caméras et noms de sites ; en zoomant,
-    // la 3D détaillée et les noms d'équipements prennent le relais.
+    // Vue d'ensemble : les bâtiments et leur nombre de caméras ; en zoomant,
+    // les noms des baies et des équipements s'ajoutent.
     const dist = cam.position.distanceTo(ctrl.target);
-    const loin = pxParUnite(dist) < PX_LOIN;
+    loin = pxParUnite(dist) < PX_LOIN;
     if (!loin) {
       // Les voyants clignotent : une image seulement quand l'un d'eux change.
       const tps = performance.now() / 1000;
@@ -1019,7 +910,6 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
     }
     if (!aRendre) return;
     aRendre = false;
-    apercu.visible = loin;
     etiq.domElement.classList.toggle("loin", loin);
     // Très loin (plusieurs sites à l'écran) : un résumé par site, rien d'autre.
     etiq.domElement.classList.toggle("tres-loin", dist > seuilTresLoin);
@@ -1036,8 +926,6 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
     // La surbrillance de sélection n'a rien à faire dans le fichier.
     const sb = surbrillance;
     if (sb) racine.remove(sb);
-    const vu = apercu.visible;
-    apercu.visible = false; // les pastilles n'ont de sens qu'à l'écran
     racine.name = NOM_OUTIL;
     racine.traverse((o) => { if (o.userData.nom && !o.name) o.name = String(o.userData.nom); });
     try {
@@ -1045,20 +933,53 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
       return new Blob([res as ArrayBuffer], { type: "model/gltf-binary" });
     } finally {
       if (sb) racine.add(sb);
-      apercu.visible = vu;
     }
   }
 
-  /** Chemin de dépannage allumé : câbles passés en or, équipements encadrés. */
+  /** Dépannage : les câbles du chemin choisi ressortent, les autres s'effacent, ses équipements sont encadrés. */
   let cheminAllume: { mesh: THREE.Mesh; mat: THREE.Material | THREE.Material[] }[] = [];
   let cadresChemin: THREE.Box3Helper[] = [];
-  const matChemin = new THREE.MeshStandardMaterial({ color: 0xffc44d, emissive: 0xffb020, emissiveIntensity: 0.9, roughness: 0.4 });
   const eteindreChemin = () => {
     cheminAllume.forEach(({ mesh, mat }) => { mesh.material = mat; });
     cadresChemin.forEach((c) => { racine.remove(c); c.dispose(); });
     cheminAllume = []; cadresChemin = [];
   };
-  const couleurAccent = () => new THREE.Color(getComputedStyle(document.body).getPropertyValue("--acc").trim() || "#60a5fa");
+  const allumes = new Map<string, THREE.Material>();
+  const variante = (m: THREE.MeshStandardMaterial, vif: boolean) => {
+    const c = `#${m.color.getHexString()}`, k = `${c}${vif}`;
+    if (!allumes.has(k)) allumes.set(k, vif ? new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.55, roughness: 0.6 })
+      : new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: 0.16, depthWrite: false }));
+    return allumes.get(k)!;
+  };
+  const couleurAccent = () => new THREE.Color(getComputedStyle(document.body).getPropertyValue("--acc").trim() || "#70bc95");
+
+  function selectionner(nom: string | null, centrer = false) {
+    choisi = nom;
+    aRendre = true;
+    if (surbrillance) { racine.remove(surbrillance); surbrillance.dispose(); surbrillance = null; }
+    eteindreChemin();
+    const o = nom ? objets.get(nom) : undefined;
+    if (!nom || !o || !invCourant) return;
+    surbrillance = new THREE.Box3Helper(new THREE.Box3().setFromObject(o).expandByScalar(0.08), couleurAccent());
+    racine.add(surbrillance);
+    // Le chemin jusqu'à la sortie du site, comme sur le plan 2D.
+    const ch = cheminPasserelle(nom, invCourant);
+    if (ch) {
+      const etapes = [nom, ...ch.sauts], dessus = new Set<string>();
+      for (let i = 0; i + 1 < etapes.length; i++) dessus.add(`${etapes[i]}§${etapes[i + 1]}`).add(`${etapes[i + 1]}§${etapes[i]}`);
+      cablesDe.forEach((mesh, l) => {
+        cheminAllume.push({ mesh, mat: mesh.material });
+        mesh.material = variante(mesh.material as THREE.MeshStandardMaterial, dessus.has(`${l.a}§${l.b}`));
+      });
+      ch.sauts.forEach((n) => {
+        const ob = objets.get(n);
+        if (!ob) return;
+        const h = new THREE.Box3Helper(new THREE.Box3().setFromObject(ob).expandByScalar(0.06), couleurAccent());
+        racine.add(h); cadresChemin.push(h);
+      });
+    }
+    if (centrer) versObjet(nom);
+  }
 
   return {
     afficher,
@@ -1068,31 +989,7 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
       rnd.render(scene, cam);
       return new Promise((ok) => rnd.domElement.toBlob((b) => ok(b), "image/png"));
     },
-    selectionner(nom, centrer = false) {
-      aRendre = true;
-      if (surbrillance) { racine.remove(surbrillance); surbrillance.dispose(); surbrillance = null; }
-      eteindreChemin();
-      if (!nom) return;
-      const o = objets.get(nom);
-      if (!o) return;
-      const bb = new THREE.Box3().setFromObject(o).expandByScalar(0.08);
-      surbrillance = new THREE.Box3Helper(bb, couleurAccent());
-      racine.add(surbrillance);
-      // Dépannage : le chemin jusqu'à la passerelle, comme sur le plan 2D.
-      const ch = invCourant ? cheminPasserelle(nom, invCourant) : null;
-      if (ch && invCourant) {
-        const etapes = [nom, ...ch.sauts];
-        for (let i = 0; i + 1 < etapes.length; i++) {
-          const a = etapes[i], b = etapes[i + 1];
-          invCourant.liaisons.filter((l) => (l.a === a && l.b === b) || (l.a === b && l.b === a)).forEach((l) => {
-            const mesh = cablesDe.get(l);
-            if (mesh) { cheminAllume.push({ mesh, mat: mesh.material }); mesh.material = matChemin; }
-          });
-          const ob = objets.get(b);
-          if (ob) { const h = new THREE.Box3Helper(new THREE.Box3().setFromObject(ob).expandByScalar(0.06), new THREE.Color(0xffc44d)); racine.add(h); cadresChemin.push(h); }
-        }
-      }
-      if (centrer) versObjet(nom);
-    },
+    selectionner,
+    zoomer(f) { voler(ctrl.target.clone(), ctrl.target.clone().add(cam.position.clone().sub(ctrl.target).multiplyScalar(1 / f))); },
   };
 }

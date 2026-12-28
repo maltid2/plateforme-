@@ -11,7 +11,8 @@
 import { branchement, etatDe, type EtatGenetec, type Genetec } from "./genetec.ts";
 import type { Equipement, Inventaire } from "./saisie.ts";
 
-export type PointGps = { nom: string; ip: string; lat: number; lon: number; info: string; source: string };
+/** `cap` : vers où regarde la caméra, en degrés (0 = nord, 90 = est), si l'Excel le dit. */
+export type PointGps = { nom: string; ip: string; lat: number; lon: number; info: string; source: string; cap?: number };
 export type Positions = { sources: { nom: string; date: string; lignes: number }[]; points: PointGps[] };
 
 const plier = (s: string) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
@@ -45,6 +46,16 @@ export function lirePaire(v: string): [number, number] | null {
   return a !== null && b !== null ? [a, b] : null;
 }
 
+/** Une orientation : « 135 », « 135° », « SE », « sud-est ». */
+export function lireCap(v: string): number | undefined {
+  const s = String(v ?? "").trim().toLowerCase().replace(",", ".");
+  const n = s.match(/^(\d{1,3}(?:\.\d+)?)\s*(°|deg|degres|degrés)?$/);
+  if (n) return Number(n[1]) <= 360 ? Number(n[1]) % 360 : undefined;
+  const mot = s.replace(/nord/g, "n").replace(/sud/g, "s").replace(/ouest/g, "o").replace(/est/g, "e").replace(/w/g, "o").replace(/[^nseo]/g, "");
+  const i = ["n", "ne", "e", "se", "s", "so", "o", "no"].indexOf(mot);
+  return s && i >= 0 ? i * 45 : undefined;
+}
+
 /** Latitude et longitude plausibles ; inversées si l'Excel les a mises dans l'autre ordre (France : lat 41–52, lon −6–10). */
 function ranger(lat: number, lon: number): [number, number] | null {
   const enFrance = (a: number, o: number) => a >= 41 && a <= 52 && o >= -6 && o <= 10;
@@ -59,6 +70,7 @@ const COL = {
   lon: /^(lon|lng|long|longitude|gpslon|gpslong|longitudegps|longitudedd|x)$/,
   // Une seule colonne pour les deux : « GPS », « Coordonnées », ou tout en-tête qui nomme latitude ET longitude (« LATITUDE ET LONGITUDE », « Lat/Long »).
   paire: /^(gps|pointgps|coord|coordonnee|coordonnees|coordonneegps|coordonneesgps|coordinates|gpscoordinates|position|positiongps|localisationgps)$|^(?=.*lat)(?=.*(lon|lng)).+$/,
+  cap: /^(orientation|orientationfacultatif|azimut|azimuth|cap|direction|angle)$/,
   info: /^(emplacement|zone|localisation|lieu|batiment|commentaire|commentaires|remarque|description|site)$/,
 };
 
@@ -67,7 +79,7 @@ function entete(rows: string[][]) {
   for (let i = 0; i < Math.min(rows.length, 10); i++) {
     const cases = rows[i].map(plier);
     const ou = (re: RegExp) => cases.findIndex((c) => re.test(c));
-    const c = { nom: ou(COL.nom), ip: ou(COL.ip), lat: ou(COL.lat), lon: ou(COL.lon), paire: ou(COL.paire), info: ou(COL.info) };
+    const c = { nom: ou(COL.nom), ip: ou(COL.ip), lat: ou(COL.lat), lon: ou(COL.lon), paire: ou(COL.paire), info: ou(COL.info), cap: ou(COL.cap) };
     const coords = (c.lat >= 0 && c.lon >= 0) || c.paire >= 0;
     if (coords && (c.nom >= 0 || c.ip >= 0)) return { ligne: i, ...c };
   }
@@ -96,7 +108,8 @@ export function lirePositions(tableaux: string[][][], source: string, avant?: Po
         : lirePaire(cel(e.paire));
       const ll = brut && ranger(brut[0], brut[1]);
       if (!ll) { sans++; continue; }
-      pts.push({ nom, ip, lat: ll[0], lon: ll[1], info: cel(e.info), source });
+      const cap = lireCap(cel(e.cap));
+      pts.push({ nom, ip, lat: ll[0], lon: ll[1], info: cel(e.info), source, ...(cap === undefined ? {} : { cap }) });
     }
   }
   if (!pts.length) throw new Error(`« ${source} » : aucune position lue. Il faut une colonne Nom ou IP, et une colonne « Latitude, Longitude » (« 48.8566, 2.3522 ») ou deux colonnes Latitude et Longitude.`);
@@ -229,7 +242,7 @@ export function modelePositions(inv: Inventaire): string {
     : [["CAM-PARKING-1", "10.0.30.11", "48.85661, 2.35222", "Parking nord"], ["CAM-ACCUEIL-1", "10.0.30.12", "48.85690, 2.35180", "Hall d'accueil"]];
   const csv = (s: string) => (/[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
   // Latitude et longitude dans la même colonne, séparées par une virgule : comme Google Maps les copie.
-  return "\uFEFF" + [["Nom", "IP", "Latitude, Longitude", "Emplacement"], ...lignes].map((l) => l.map(csv).join(";")).join("\r\n") + "\r\n";
+  return "\uFEFF" + [["Nom", "IP", "Latitude, Longitude", "Emplacement", "Orientation (facultatif)"], ...lignes.map((l, i) => [...l, cams.length ? "" : ["135", "SO"][i]])].map((l) => l.map(csv).join(";")).join("\r\n") + "\r\n";
 }
 
 /** Source des positions posées à la main sur la Carte GPS. */
@@ -250,7 +263,8 @@ const avecSources = (pos: Positions | null | undefined, points: PointGps[]): Pos
 /** Pose (ou déplace) un équipement, ou un bâtiment (ses switchs le suivent), à ces coordonnées. */
 export function poserPoint(inv: Inventaire, pos: Positions | null | undefined, nom: string, lat: number, lon: number): Positions {
   const eq = inv.equipements.find((e) => e.nom === nom);
-  const point: PointGps = { nom, ip: eq?.ip?.split("/")[0] ?? "", lat, lon, info: eq ? eq.point ?? "" : "Bâtiment", source: PLACE_A_LA_MAIN };
+  const cap = placer(inv, pos).find((p) => p.eq?.nom === nom)?.cap;   // déplacée, une caméra regarde toujours du même côté
+  const point: PointGps = { nom, ip: eq?.ip?.split("/")[0] ?? "", lat, lon, info: eq ? eq.point ?? "" : "Bâtiment", source: PLACE_A_LA_MAIN, ...(cap === undefined ? {} : { cap }) };
   return avecSources(pos, [...sans(inv, pos, nom), point]);
 }
 

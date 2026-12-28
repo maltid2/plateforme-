@@ -71,7 +71,7 @@ export function composerBaies(inv: Inventaire, camerasEnBaie = true): Baie[] {
   }
   baies.forEach((b) => {
     const plateaux = Math.ceil(b.cameras.length / CAM_PAR_PLATEAU);
-    b.nbU = Math.max(12, b.equipements.reduce((t, e) => t + (HAUTEUR_U[e.genre] ?? 1), 0) + plateaux * U_PLATEAU + 3);
+    b.nbU = Math.max(b.nom === "Baie" ? 6 : 12, b.equipements.reduce((t, e) => t + (HAUTEUR_U[e.genre] ?? 1), 0) + plateaux * U_PLATEAU + 3);
   });
   return baies;
 }

@@ -1,4 +1,3 @@
-import { machine, type Machine } from "../machines.ts";
 
 /**
  * Les icônes de l'interface, au trait (24 × 24, dans l'esprit de Lucide),
@@ -41,6 +40,10 @@ const TRACES: Record<string, string> = {
   terminal: "M4 17l6-5-6-5M12 19h8",
   activite: "M22 12h-4l-3 9L9 3l-3 9H2",
   // Fichiers
+  port: "M4 4h16v16H4zM8 20v-6h8v6M10 4v3M14 4v3",
+  cadenas: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+  contraste: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 3v18M12 7l4.5 2M12 11h6M12 15l5 1",
+  viser: "M12 19a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM12 2v5M12 17v5M2 12h5M17 12h5",
   oeil: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
   image: "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM21 15l-5-5L5 21M9 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z",
   fichier: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5",
@@ -60,8 +63,7 @@ export function icone(nom: keyof typeof TRACES | string): string {
   return `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
 }
 
-/** Remplace chaque <i data-ic="…"> de la page par son icône, et <i data-machine="…"> par le dessin de la machine. */
+/** Remplace chaque <i data-ic="…"> de la page par son icône. */
 export function poserIcones(racine: ParentNode = document) {
   racine.querySelectorAll<HTMLElement>("i[data-ic]").forEach((i) => { i.outerHTML = icone(i.dataset.ic!); });
-  racine.querySelectorAll<HTMLElement>("i[data-machine]").forEach((i) => { i.outerHTML = machine(i.dataset.machine as Machine); });
 }

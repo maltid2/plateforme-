@@ -3,21 +3,39 @@
  * de l'interface, fonds, couleurs des câbles et des équipements. Les choix
  * s'appliquent tout de suite et sont retenus sur ce poste.
  */
-import { ACCENTS, APPARENCE, appliquerCouleurs, COULEUR_MEDIA, COULEUR_TRUNK, type Accent, type Couleurs } from "../apparence.ts";
+import { ACCENTS, APPARENCE, appliquerCouleurs, COULEUR_MEDIA, COULEUR_TRUNK, themeDe, type Accent, type Couleurs } from "../apparence.ts";
 import { GENRES, MEDIAS, type Genre, type Media } from "../saisie.ts";
 
 const CLE_COULEURS = "carte-reseau:couleurs";
 /** Fond par défaut de chaque apparence (carte et interface). */
-const FOND = { standard: "#00141f", clair: "#f3f7f6", studio: "#000000" } as const;
+const FOND = { standard: "#0b1a24", clair: "#eef2f4", studio: "#000000" } as const;
 
 export function lireCouleurs(): Couleurs | null {
   try { return JSON.parse(localStorage.getItem(CLE_COULEURS) ?? "null"); } catch { return null; }
 }
 
-export function ouvrirCouleurs(ctx: { lire: () => Couleurs; ecrire: (c: Couleurs) => void; redessiner: () => void }) {
+type Contexte = { lire: () => Couleurs; ecrire: (c: Couleurs) => void; redessiner: () => void };
+/** Retient les couleurs sur ce poste et les applique à l'interface. */
+function poser(c: Couleurs, ctx: Contexte) {
+  ctx.ecrire(c);
+  appliquerCouleurs(c);
+  try { localStorage.setItem(CLE_COULEURS, JSON.stringify(c)); } catch { /* stockage indisponible */ }
+}
+/** Une autre apparence remet ses propres fonds (sinon un fond sombre choisi resterait sur le thème clair). */
+function changerTheme(c: Couleurs, theme: Couleurs["theme"]): Couleurs {
+  const { fondCarte: _fc, fondInterface: _fi, ...reste } = c;
+  return { ...reste, theme };
+}
+/** Le bouton de la barre : clair ou sombre, d'un clic. */
+export function basculerTheme(ctx: Contexte) {
+  poser(changerTheme(ctx.lire(), themeDe(ctx.lire()) === "clair" ? "standard" : "clair"), ctx);
+  ctx.redessiner();
+}
+
+export function ouvrirCouleurs(ctx: Contexte) {
   let couleurs = ctx.lire();
   const changer = (c: Couleurs) => { couleurs = c; ctx.ecrire(c); };
-  const fondDefaut = () => FOND[couleurs.theme ?? "standard"];
+  const fondDefaut = () => FOND[themeDe(couleurs)];
   const d = document.createElement("dialog");
   d.className = "colonnes couleurs";
   const ligne = (cle: string, libelle: string, valeur: string, pastille: "trait" | "carre") =>
@@ -28,8 +46,8 @@ export function ouvrirCouleurs(ctx: { lire: () => Couleurs; ecrire: (c: Couleurs
       <p class="aide-col">Cliquez une pastille pour changer sa couleur : le plan 2D, la 3D, le PDF, le SVG et la visionneuse suivent. Vos couleurs sont retenues sur ce poste.</p>
       <div class="blocs-col">
         <h3>Apparence</h3><div class="grille-coul themes">
-          <label class="coul"><input type="radio" name="theme" value="standard" ${!couleurs.theme || couleurs.theme === "standard" ? "checked" : ""} /><span>Standard (sombre)</span></label>
-          <label class="coul"><input type="radio" name="theme" value="clair" ${couleurs.theme === "clair" ? "checked" : ""} /><span>Clair — fond blanc, 2D et 3D</span></label>
+          <label class="coul"><input type="radio" name="theme" value="clair" ${themeDe(couleurs) === "clair" ? "checked" : ""} /><span>Clair</span></label>
+          <label class="coul"><input type="radio" name="theme" value="standard" ${couleurs.theme === "standard" ? "checked" : ""} /><span>Sombre</span></label>
           <label class="coul"><input type="radio" name="theme" value="studio" ${couleurs.theme === "studio" ? "checked" : ""} /><span>Noir studio — noir pur, majuscules, sans arrondis</span></label>
         </div>
         <h3>Accent de l'interface</h3><div class="grille-coul themes">
@@ -54,17 +72,14 @@ export function ouvrirCouleurs(ctx: { lire: () => Couleurs; ecrire: (c: Couleurs
   rendre();
   let minuteur = 0;
   const enregistrer = () => {
-    appliquerCouleurs(couleurs);
-    try { localStorage.setItem(CLE_COULEURS, JSON.stringify(couleurs)); } catch { /* stockage indisponible */ }
+    poser(couleurs, ctx);
     clearTimeout(minuteur);
     minuteur = window.setTimeout(ctx.redessiner, 120);
   };
   d.addEventListener("input", (ev) => {
     const i = ev.target as HTMLInputElement;
     if (i.name === "theme") {
-      // Changer d'apparence remet les fonds de l'apparence (sinon un fond sombre choisi resterait sur le thème clair).
-      const { fondCarte: _fc, fondInterface: _fi, ...reste } = couleurs;
-      changer({ ...reste, theme: i.value as "standard" | "studio" | "clair" });
+      changer(changerTheme(couleurs, i.value as Couleurs["theme"]));
       enregistrer();
       d.querySelectorAll<HTMLInputElement>('input[data-cle^="f:"]').forEach((x) => { x.value = FOND[i.value as keyof typeof FOND]; });
       return;

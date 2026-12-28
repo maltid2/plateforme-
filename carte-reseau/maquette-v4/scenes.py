@@ -1,5 +1,5 @@
 """Exporte les scènes de la maquette en GLB : site.glb, baie.glb (repères = empties « p:nom »)."""
-import sys; D = sys.argv[1]; sys.path.insert(0, D)
+import sys; D = sys.argv[1]; sys.path[:0] = [D, D + "/../modeles3d"]
 import bpy, math, random
 def neuf():
     bpy.ops.wm.read_factory_settings(use_empty=True); M.clear(); palette()

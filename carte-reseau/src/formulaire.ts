@@ -14,7 +14,7 @@ import { demander, informer } from "./boites.ts";
 import { icone } from "./ui/icones.ts";
 import { lirePort } from "./facade.ts";
 import type { Disposition } from "./disposition.ts";
-import { machine } from "./machines.ts";
+import { vignette } from "./materiel.ts";
 import { GENRES, lireMedia as lireMediaTexte, MEDIAS, ipPlus, type Equipement, type Genre, type Inventaire, type Liaison, type Media } from "./saisie.ts";
 
 type Acces = {
@@ -204,7 +204,7 @@ export function creerFormulaire(racine: HTMLElement, acces: Acces) {
   function remplirTypes() {
     $(".f-types").innerHTML = ORDRE.map((g) => `
       <button type="button" role="radio" aria-checked="${g === genre}" data-g="${g}" style="--c:${APPARENCE[g].couleur}" title="${GENRES[g].libelle}">
-        ${machine(g)}
+        ${vignette(g)}
         <span>${GENRES[g].libelle.replace(/ \(.*\)| \/.*/, "")}</span>
       </button>`).join("");
   }

@@ -27,15 +27,17 @@ function installerLargeur() {
   const atelier = document.querySelector<HTMLElement>(".atelier")!;
   const sep = $("separateur");
   const CLE_L = "carte-reseau:largeur-saisie";
-  const borner = (px: number) => Math.round(Math.max(300, Math.min(window.innerWidth - 360, px)));
+  const borner = (px: number) => Math.round(Math.max(300, Math.min(window.innerWidth - 700, px)));
+  const dire = (v: number) => { sep.setAttribute("aria-valuemin", "300"); sep.setAttribute("aria-valuemax", String(borner(9999))); sep.setAttribute("aria-valuenow", String(v)); };
   const appliquerL = (px: number, garder = true) => {
     const v = borner(px);
     atelier.style.setProperty("--largeur-saisie", `${v}px`);
-    sep.setAttribute("aria-valuenow", String(v));
+    dire(v);
     if (garder) try { localStorage.setItem(CLE_L, String(v)); } catch { /* sans importance */ }
   };
   const actuelle = () => document.querySelector<HTMLElement>(".saisie")!.getBoundingClientRect().width;
   try { const v = Number(localStorage.getItem(CLE_L)); if (v > 0) appliquerL(v, false); } catch { /* sans importance */ }
+  if (!sep.hasAttribute("aria-valuenow")) dire(borner(380));
   let depart: { x: number; l: number } | null = null;
   sep.addEventListener("pointerdown", (e) => {
     depart = { x: e.clientX, l: actuelle() };

@@ -1,4 +1,4 @@
-import sys; D = sys.argv[1]; sys.path.insert(0, D)
+import sys; D = sys.argv[1]; sys.path[:0] = [D, D + "/../modeles3d"]
 import bpy, math
 from materiel import *
 def rendu(nom, f, dir, l, h, marge=1.12, ortho=False):

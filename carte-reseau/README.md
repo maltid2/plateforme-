@@ -26,7 +26,7 @@ switch, sans pare-feu ni onduleur.
 
 ## Installer : un seul fichier, rien d'autre
 
-**`topologie-reseau-v3.6.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
+**`topologie-reseau-v4.0.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
 l'ouvre en double-cliquant (Edge, Chrome ou Firefox). Pas d'installation, pas
 de compte, pas de serveur.
 
@@ -36,10 +36,10 @@ de compte, pas de serveur.
   sécurité (`connect-src 'none'`, aucune ressource externe) ; le navigateur
   bloque toute tentative d'envoi. Vérifié : zéro requête réseau en usage.
 - **Les données restent sur le poste**, dans le navigateur qui ouvre le fichier.
-- **Intégrité** : `topologie-reseau-v3.6.html.sha256` donne l'empreinte du fichier
+- **Intégrité** : `topologie-reseau-v4.0.html.sha256` donne l'empreinte du fichier
   livré. Avant de le déployer, vérifiez-la :
   ```powershell
-  Get-FileHash .\topologie-reseau-v3.6.html -Algorithm SHA256
+  Get-FileHash .\topologie-reseau-v4.0.html -Algorithm SHA256
   ```
 - **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
   une courte fenêtre rappelle que le fichier est réservé à la cellule
@@ -268,7 +268,9 @@ L'éditeur colore la syntaxe, souligne les erreurs et propose les sites, les
 Dézoomé, chaque site et chaque lieu affiche une **carte résumé** (switchs,
 baies, caméras, IP de passerelle) ; un clic dessus zoome sur ce site. En
 zoomant, on retrouve les façades et les ports. Molette ou boutons ＋ − pour
-zoomer, glisser pour se déplacer, **Recentrer** pour tout revoir ; la
+zoomer, glisser pour se déplacer, le bouton cadre pour tout revoir ; au-dessus, un
+filtre ne garde que les switchs, les caméras ou celles hors ligne. Les câbles vont
+à angle droit, le cœur de réseau en haut. La
 **mini-carte** (en bas à droite, quand la carte dépasse l'écran) se clique ou
 se glisse.
 
@@ -298,12 +300,16 @@ Elle est aussi dans la visionneuse (onglets utiles à la lecture seulement).
   l'équipement concerné sur la carte ; en mode *Texte*, il va à la ligne
   (« L.12 »). Un conflit de port nomme les deux équipements : « Port 3 de
   SW-1 déjà utilisé par CAM-1 : AP-1 doit aller sur un autre port ».
-- **La barre bleue**, en haut : la topologie affichée (**Gérer** : nouvelle,
-  renommer, dupliquer, supprimer), la recherche, les **Scripts** à lancer sur
-  un PC, l'**Apparence** et l'**Aide**.
-- **La barre des commandes**, dans l'ordre du travail : **Importer**,
-  **Équipement** et **Câble**, les vues, puis **Préconisations** et
-  **Exporter** (documents, sauvegarde, logo et signature).
+- **La barre bleue**, en haut : la topologie affichée (et son menu : nouvelle,
+  renommer, dupliquer, supprimer), la recherche (`Ctrl+K`), **Importer**,
+  **Ajouter** (équipement ou câble), **Exporter**, puis clair / sombre,
+  l'**Apparence** et l'**Aide**.
+- **À gauche**, les vues (**Plan 2D**, **Baies**, **Site 3D**, **Caméras** avec
+  le nombre hors ligne, **Carte**), puis **Préconisations**, **Suivi**,
+  **Scripts** et **Saisie**.
+- **À droite**, la fiche de l'équipement choisi : son image, ce qui ne va pas,
+  son chemin jusqu'à la sortie, ses ports et ses câbles. **Voir le port** ouvre
+  la baie sur le port où il est branché, **Situer** le remet au centre.
 - **Saisie** ouvre ou replie le formulaire. Il se replie tout seul après un
   import (la carte prend toute la largeur) et s'ouvre quand on ajoute ou
   modifie un équipement. Ce choix est retenu, comme la légende repliée.
@@ -312,15 +318,16 @@ Elle est aussi dans la visionneuse (onglets utiles à la lecture seulement).
 - Carte vide : un accueil propose les relevés, un Excel, le formulaire ou un
   exemple.
 - **Les machines** (switch, caméra, serveur…) sont dessinées comme du
-  vrai matériel, les mêmes dans le formulaire, sur le plan, la fiche et les
-  exports (`src/machines.ts`).
+  vrai matériel, les mêmes dans le formulaire, sur le plan, la carte, la fiche
+  et en 3D : modélisées dans Blender (`modeles3d/`), images et modèles inclus
+  dans l'outil.
 
 ## Dépannage
 
 Cliquer un équipement (ou le chercher par nom ou IP) **allume son chemin
 jusqu'à la passerelle** — sur le plan 2D (équipements et câbles traversés,
 le reste estompé), dans les **Baies** (équipements du chemin encadrés) et en
-**3D** (câbles du chemin en or, équipements encadrés). Sa fiche détaille le chemin saut par saut, avec les
+**3D** (les autres câbles s'effacent, équipements encadrés). Sa fiche détaille le chemin saut par saut, avec les
 ports, le type de câble et les VLAN : « CAM-13 → SW-ACC1 port 5 · RJ45 ·
 VLAN 30 », « SW-ACC1 port SFP1 → SW-CORE port SFP1 · fibre · trunk 10,30 »…
 
@@ -691,12 +698,15 @@ son hôte. Les machines Linux et les hôtes ESXi ne sont pas lus.
 ## Versions
 
 Une seule source : `version` dans `package.json`. Elle s'affiche dans l'outil
-(« Topologie réseau v3.6 ») et donne son nom au fichier livré :
+(« Topologie réseau v4.0 ») et donne son nom au fichier livré :
 `npm run fichier` produit `topologie-reseau-v<majeur.mineur>.html` et son
 empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
+- **v4.0** — nouvelle interface d'après la maquette : vues à gauche, fiche à droite avec
+  « Voir le port », recherche `Ctrl+K`, matériel modélisé dans Blender, plan 2D aux câbles à
+  angle droit, bâtiments en 3D, carte à fond neutre et zone filmée (colonne Orientation)
 - **v3.6** — les 4 scripts ont la même présentation : étapes, récapitulatif avant de lancer,
   avancement, bilan ; le relevé des switchs reprend les échecs sans tout refaire et retient la clé
   SSH de chaque switch ; barre des commandes sur une seule ligne. Documentation technique.
@@ -751,11 +761,11 @@ puis `npm run fichier`.
 
 ## Couleurs
 
-Dans **Apparence** : *Standard* (sombre), *Clair* (fond blanc, 2D et 3D), ou *Noir studio* (inspiré des
+Dans **Apparence** : *Clair* (par défaut), *Sombre*, ou *Noir studio* (inspiré des
 sites d'agences de design : noir pur, texte gris clair en majuscules
 espacées, sans arrondis ni ombres, filets fins, beaucoup de vide).
 
-Bouton **Apparence** (en haut) : l'**accent de l'interface** — Bleu (par défaut), Vert, Cyan technique, Graphite neutre, Violet ou une couleur libre, choisis pour rester lisibles sur fond sombre et ne pas se confondre avec les couleurs d'état (vert = OK, ambre = attention, rouge = erreur) — ; le **fond de la carte** (2D et 3D) et le **fond de l'interface**, puis une pastille par type de câble (RJ45, fibre,
+Bouton **Apparence** (en haut) : l'**accent de l'interface** — Vert INEO (par défaut), Bleu, Cyan technique, Graphite neutre, Violet ou une couleur libre, choisis pour rester lisibles sur fond sombre et ne pas se confondre avec les couleurs d'état (vert = OK, ambre = attention, rouge = erreur) — ; le **fond de la carte** (2D et 3D) et le **fond de l'interface**, puis une pastille par type de câble (RJ45, fibre,
 DAC, coaxial, série, USB, radio, VPN, trunk) et par type d'équipement. Le plan
 2D, la 3D, le PDF, le SVG et la visionneuse exportée suivent ; les couleurs
 sont retenues sur le poste, et **Couleurs d'origine** revient aux réglages de
@@ -849,7 +859,12 @@ npm run fichier    # reconstruit topologie-reseau-v<version>.html et son emprein
 | `src/ui/couleurs.ts`, `src/ui/colonnes.ts` | fenêtres « Couleurs » et « Ce que l'outil a compris de votre tableau » |
 | `src/ui/outils.ts`, `src/ui/toast.ts`, `src/ui/panneau.ts` | outils communs, message en bas de l'écran, panneau de saisie (replié, largeur) |
 | `src/cameras.ts`, `src/ui/cameras.ts` | vue Caméras : état Genetec, pannes regroupées, ports en direct |
-| `src/machines.ts`, `src/ui/icones.ts` | dessins des machines, icônes au trait des boutons |
+| `src/materiel.ts`, `src/modeles3d.ts` | images et modèles 3D du matériel (inclus dans le fichier) |
+| `modeles3d/` | la source Blender du matériel : `materiel.py` (les objets), `exporter.py` (images et `modeles.glb`, avec le module `bpy`) |
+| `src/trajets.ts`, `src/disposition.ts` | plan 2D : trajets des câbles à angle droit, place des équipements et des bâtiments |
+| `src/ui/recherche.ts` | recherche par nom ou IP (liste, clavier) |
+| `maquette-v4/` | la maquette validée avant l'intégration (données fictives) |
+| `src/ui/icones.ts` | icônes au trait des boutons |
 | `src/explication.ts` | la ligne du curseur expliquée en français (mode Texte) |
 | `src/boites.ts` | petites fenêtres de l'outil (à la place de alert / prompt / confirm) |
 | `src/baies.ts`, `src/elevation.ts` | contenu des baies et vue de face (onglet Baies, PDF) |

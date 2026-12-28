@@ -17,15 +17,15 @@ export const APPARENCE: Record<Genre, { couleur: string; sigle: string }> = {
   autre:      { couleur: "#8B98A8", sigle: "?" },
 };
 
-/** Un trunk se repère de loin : bleu clair, plus épais qu'un lien d'accès. */
-export let COULEUR_TRUNK = "#93C5FD";
+/** Un trunk se repère de loin : plus épais qu'un lien d'accès. */
+export let COULEUR_TRUNK = "#5B9BE0";
 
 /**
  * Couleur d'un câble = son support. Fibre orange (la couleur des jarretières
  * multimode), cuivre bleu, radio jaune, VPN violet en pointillés. Le trunk se
  * lit à l'épaisseur et à son étiquette, pas à la couleur.
  */
-export const COULEUR_MEDIA = { fibre: "#FF9F43", cuivre: "#4FC3F7", dac: "#2DD4BF", coax: "#D08C5B", serie: "#F472B6", usb: "#B8C4D6", radio: "#F2C94C", vpn: "#A99CFF", inconnu: "#8B98A8" } as const;
+export const COULEUR_MEDIA = { fibre: "#E0731A", cuivre: "#2F7FD6", dac: "#2DD4BF", coax: "#D08C5B", serie: "#F472B6", usb: "#B8C4D6", radio: "#F2C94C", vpn: "#A99CFF", inconnu: "#8B98A8" } as const;
 
 /* ---------- couleurs choisies par l'utilisateur ---------- */
 export type Couleurs = { genres?: Partial<Record<Genre, string>>; medias?: Partial<Record<string, string>>; trunk?: string; theme?: "standard" | "studio" | "clair"; fondCarte?: string; fondInterface?: string; accent?: Accent; accentPerso?: string };
@@ -57,6 +57,8 @@ const COULEURS_DEFAUT = {
   trunk: COULEUR_TRUNK,
 };
 const HEX = /^#[0-9a-f]{6}$/i;
+/** L'apparence affichée : claire, sauf si une autre a été choisie. */
+export const themeDe = (c: Couleurs | null | undefined) => c?.theme ?? "clair";
 /** Applique des couleurs (celles qui manquent reprennent leur valeur d'origine). */
 export function appliquerCouleurs(c: Couleurs | null | undefined) {
   (Object.keys(APPARENCE) as Genre[]).forEach((g) => {
@@ -72,7 +74,7 @@ export function appliquerCouleurs(c: Couleurs | null | undefined) {
   // Apparence de l'interface : « Noir studio » = noir pur, majuscules espacées, sans arrondis.
   if (typeof document !== "undefined") {
     document.body.classList.toggle("theme-studio", c?.theme === "studio");
-    document.body.classList.toggle("theme-clair", c?.theme === "clair");
+    document.body.classList.toggle("theme-clair", themeDe(c) === "clair");
     // Fonds choisis : carte (2D et 3D) et interface (panneaux, barre).
     FOND_CARTE = c?.fondCarte && HEX.test(c.fondCarte) ? c.fondCarte : null;
     const b = document.body.style;

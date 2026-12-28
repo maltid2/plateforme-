@@ -8,13 +8,6 @@ Règles : chaque entrée donne ce qui a été **lu à la source** avec URL et da
 
 ---
 
-## 2026-12-18 (vendredi)
-**Fenêtre glissante :** 1 section purgée (2026-12-08).
-**Catalogue CISA (KEV) :** version **2026.12.17**, **1853** entrées (+3 le 12-17). Aucun ajout nouveau d'un éditeur de ta liste.
-- **Échéances à traiter (déjà consignées) :** Broadcom vCenter CVE-2026-123903 (**aujourd'hui**) ; Cisco ASA/FTD CVE-2026-131524, Veeam VSPC CVE-2026-58072/58073, Fortinet FortiWeb CVE-2026-142383, Zyxel CVE-2022-0342 (**demain 12-19**).
-- **Ajouts du 12-17 (informatif, avis non lus) :** Barracuda Email Security Gateway CVE-2026-151754 (injection de commandes OS, KEV, échéance 12-20) ; Drupal Core CVE-2026-154269 (autorisation manquante) ; Ping Identity PingAM CVE-2026-133146. Barracuda n'est pas dans ta liste ; aucun n'est dans la pile du projet.
-- **Projet :** `main` ne reçoit que le robot des signatures ; issue **#48** (garde SSRF, résolution DNS deux fois) toujours ouverte et sans commentaire ; autres issues ouvertes : #49 (Next.js 14.x), #51 (Node.js). **Issue ATLAS :** aucune nouvelle. **Fiche :** projet, « vérifier puis utiliser ».
-
 ## 2026-12-19 (samedi)
 **Fenêtre glissante :** 1 section purgée (2026-12-09).
 **Catalogue CISA (KEV) :** version **2026.12.18**, **1861** entrées (+8 le 12-18). **Aucun ajout d'un éditeur de ta liste.**
@@ -58,3 +51,7 @@ Règles : chaque entrée donne ce qui a été **lu à la source** avec URL et da
 ## 2026-12-27 (dimanche)
 **Fenêtre glissante :** 1 section purgée (2026-12-17).
 **Catalogue CISA (KEV) :** version **2026.12.23**, **1867** entrées, **aucune entrée nouvelle** depuis le 12-23 (flux relu le 12-27). Rien de neuf côté éditeurs de ta liste. **Rappels :** Veeam VSPC (build 9.3.0.35057), Cisco ASA/FTD, vCenter, FortiWeb, Zyxel, Mitel MiCollab : échéances KEV passées ; PAN-OS CVE-2026-0342 : correctifs disponibles ; issue #51 sans réponse. **Issue ATLAS :** aucune. **Fiche :** synthèse de la semaine 21-27 décembre.
+
+## 2026-12-28 (lundi)
+**Fenêtre glissante :** 1 section purgée (2026-12-18).
+**Catalogue CISA (KEV) :** version **2026.12.23**, **1867** entrées, **aucune entrée nouvelle** depuis le 12-23 (flux relu le 12-28). Rien de neuf côté éditeurs de ta liste. **Rappels :** Veeam VSPC (build 9.3.0.35057), Cisco ASA/FTD, vCenter, FortiWeb, Zyxel, Mitel MiCollab : échéances KEV passées ; PAN-OS CVE-2026-0342 : correctifs disponibles ; issue #51 sans réponse. **Issue ATLAS :** aucune. **Fiche :** réseau, `tracert`.

@@ -147,6 +147,7 @@ Statuts : `vu` · `à revoir` · `acquis`. Mis à jour à chaque fiche.
 | Projet : quand la version n'est pas lisible (engines, lockfile, issue #51 Node.js) | 1/5 | 2026-12-25 | vu (fiche rédigée, en attente de lecture) |
 | Poste de travail : lire les journaux Windows (`Get-WinEvent`, `wevtutil`, filtres, journaux circulaires) | 2/6 | 2026-12-26 | vu (fiche rédigée, en attente de lecture) |
 | Synthèse de la semaine 21-27 décembre + bloc d'anglais (15 termes, texte à trous journal lent) | 1/2/3/4/5/6 | 2026-12-27 | vu (fiche rédigée, en attente de lecture) ; aucune copie reçue |
+| Réseau : `tracert`, TTL croissant, ICMP Time Exceeded, astérisques et chemin | 2 | 2026-12-28 | vu (fiche rédigée, en attente de lecture) |
 
 ## Calibrage
 

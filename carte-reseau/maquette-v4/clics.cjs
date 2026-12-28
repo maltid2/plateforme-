@@ -27,6 +27,7 @@ const { chromium } = require("playwright");
   await p.keyboard.press("Control+k"); await p.keyboard.type("zzz"); ok("aucun résultat", (await p.textContent("#res")).includes("Aucun")); await p.keyboard.press("Escape");
   await p.click("#rail [data-e=cam]"); ok("liste des caméras", (await p.$$("#cam tbody tr")).length === 10); await p.click("#cam .panne button"); ok("panne vers switch", (await h()) === "SW-PARKING");
   await p.click("[data-e=carte]"); await p.click(".pt[data-id=Entree] button"); ok("chemin sur la carte", (await p.$$eval("#carte .l.actif", (l) => l.map((x) => x.dataset.l).join())) === "bata");
+  const fond = () => p.$eval("#carte", (e) => e.dataset.fond); ok("fond neutre d'office", (await fond()) === "neutre"); await p.click("#filtres button:nth-child(2)"); ok("fond en couleur", (await fond()) === "couleur"); await p.click("#filtres button:nth-child(4)"); ok("sans fond", (await fond()) === "sans");
   await p.click("[data-menu=importer]"); ok("menu Importer", (await p.$$("#menu button")).length === 5); await p.keyboard.press("Escape"); ok("Échap ferme le menu", !(await p.isVisible("#menu")));
   await p.click("[data-f=site]"); await p.waitForSelector(".et.cam.sel"); ok("situer", (await h()) === "Entrée-principale");
   await p.click("[data-e=suivi]"); ok("écran absent expliqué", (await p.textContent("#avis")).includes("contenu actuel"));

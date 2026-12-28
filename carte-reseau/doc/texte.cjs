@@ -58,7 +58,7 @@ module.exports = ({ version, P, H1, H2, L, N, T, IMG, commandes }) => { const ou
   P("La carte GPS de l'outil s'appuie sur le Plan IGN. Comme l'outil ne va jamais sur Internet, il faut télécharger ce plan à l'avance avec `Preparer la carte du site.bat`, sur un PC qui a une connexion."),
   P("Le choix 1 couvre toute l'Île-de-France et pèse environ 0,5 Go. Le choix 2 est plus net de près, pour environ 1,3 Go. Le choix 3 se limite aux alentours d'un site, avec la photo aérienne en plus. Pour la plupart des usages, le choix 1 suffit."),
   ...IMG("carte", 400, "Téléchargement du fond de carte (essai limité à 201 images)"),
-  P("Si la connexion coupe, relancer le script : il reprend là où il en était. Le dossier obtenu ne contient que des données publiques, on peut donc le copier d'un poste à l'autre. Sur chaque poste, l'importer une fois avec **Importer › Fond de carte**."),
+  P("Si la connexion coupe, relancer le script : il reprend là où il en était. Le dossier obtenu ne contient que des données publiques, on peut donc le copier d'un poste à l'autre. Sur chaque poste, l'importer une fois avec **Importer › Fond de carte**, en choisissant le dossier `Carte Ile-de-France` en entier. Windows n'affiche que les dossiers dans cette fenêtre, il est donc normal de ne pas y voir `carte.json`. On peut aussi glisser le dossier sur l'outil."),
   P("Un quatrième script, `Relais temps reel.bat`, affichera plus tard le trafic en direct sur la carte. Il a besoin de SNMP en lecture seule sur les switchs. Tant qu'il n'a pas été essayé sur un site, nous l'avons laissé masqué dans l'outil."),
 
   H1("7. Utiliser l'outil"),

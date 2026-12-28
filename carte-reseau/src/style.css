@@ -226,6 +226,12 @@ body:not(.mode-texte) .alertes .n { display: none; }
 .onglets button { border: 0; border-radius: var(--r-s); background: transparent; padding: 4px 12px; color: var(--sourd); }
 .onglets button[aria-selected="true"] { background: rgba(var(--acc-rgb), 0.22); color: var(--encre); font-weight: 600; }
 .onglets button[aria-selected="true"] .ic { color: var(--acc); }
+/* Un dossier glissé sur l'outil : le champ transparent couvre tout et le reçoit */
+.depot { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(var(--acc-rgb), 0.25); }
+.depot[hidden] { display: none; }
+.depot p { margin: 0; padding: 22px 34px; border: 2px dashed var(--acc); border-radius: var(--r-l); background: var(--carte); color: var(--encre); text-align: center; box-shadow: var(--ombre); }
+.depot b { display: block; font-size: 17px; margin-bottom: 4px; }
+.depot input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
 /* Panneaux posés sur la vue : ce qui est affiché, le zoom, la légende */
 .filtres { position: absolute; left: 14px; top: 14px; z-index: 4; display: flex; align-items: center; gap: 2px; padding: 4px; background: var(--carte); border-radius: var(--r-l); box-shadow: var(--ombre); }
 .filtres:not(:has(> :not([hidden], :empty))) { display: none; }

@@ -42,7 +42,7 @@
         <button id="a-excel" type="button"><i data-ic="tableau"></i><span><b>Tableau Excel ou CSV</b><small>Votre inventaire, une ligne par équipement</small></span></button>
         <button id="a-genetec" type="button"><i data-ic="video"></i><span><b>Export Genetec ou Milestone</b><small>État, archiveur et flux des caméras, comparés au réseau</small></span></button>
         <button id="a-systemes" type="button"><i data-ic="serveur"></i><span><b>Inventaire des PC et serveurs</b><small>Les fichiers de « Inventaire du PC.bat » : Windows, disques, réseau</small></span></button>
-        <button id="a-fond" type="button"><i data-ic="carte"></i><span><b>Fond de carte (IGN)</b><small>« Carte Ile-de-France » ou le dossier « Carte » d'un site</small></span></button>
+        <button id="a-fond" type="button"><i data-ic="carte"></i><span><b>Fond de carte (IGN)</b><small>Le dossier « Carte Ile-de-France » en entier, choisi ou glissé sur l'outil</small></span></button>
         <button id="b-releves" type="button"><i data-ic="fichier"></i><span><b>Relevés : fichiers .txt un par un</b><small>Quelques switchs, ou le .json du collecteur</small></span></button>
         <hr />
         <div class="menu-titre">Reprendre un travail</div>
@@ -92,6 +92,7 @@
     <input id="f-positions" type="file" accept=".xlsx,.csv,.txt" multiple hidden />
     <input id="f-dossier" type="file" webkitdirectory multiple hidden />
     <input id="f-fond" type="file" webkitdirectory multiple hidden />
+    <div id="depot-carte" class="depot" hidden><p><b>Déposez ici le dossier de la carte</b>« Carte Ile-de-France », en entier</p><input id="f-depot" type="file" webkitdirectory multiple tabindex="-1" aria-label="Dossier de la carte" /></div>
     <input id="f-systemes" type="file" accept=".json" multiple hidden />
     <input id="f-genetec" type="file" accept=".csv,.xlsx,.txt" multiple hidden />
   </header>

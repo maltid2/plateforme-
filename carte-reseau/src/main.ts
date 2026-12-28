@@ -23,6 +23,7 @@ import { dateEtat, LIBELLE_ETAT, libelleFlux, listerCameras, portsEnDirect, type
 import { $, dateDuJour, fermerMenu, nomFichier, pl, surFichiers, telecharger } from "./ui/outils.ts";
 import { creerPreconisations } from "./ui/preconisations.ts";
 import { creerSuivi } from "./ui/suivi.ts";
+import { brancherFond } from "./ui/fondImport.ts";
 import { creerCarteGps, tableauxDe } from "./ui/gps.ts";
 import { libelleConstat } from "./controles.ts";
 import { nomLogiciel } from "./genetec.ts";
@@ -466,19 +467,11 @@ $("a-positions").addEventListener("click", () => { fermerMenu(); $("f-positions"
 $("b-modele-gps").addEventListener("click", () => { fermerMenu(); gps.modele(); });
 // L'Excel des caméras (noms, IP, MAC, GPS) : avant ou après le relevé, tout se rattache.
 surFichiers("f-positions", async (l) => { await rattachement.importer(l); gps.rafraichir(); });
-// Fond IGN : le dossier « Carte » préparé par le script, pour la topologie affichée.
-$("a-fond").addEventListener("click", () => { fermerMenu(); $("f-fond").click(); });
-surFichiers("f-fond", async (l) => {
-  if (l.length > 1000) notifier(`Fond de carte : ${l.length} images à ranger sur ce poste, patientez une à quelques minutes…`);
-  try {
-    const msg = await gps.ajouterFond(l);
-    notifier(msg.startsWith("carte Île-de-France") ? `${msg[0].toUpperCase()}${msg.slice(1)}.` : `${active().nom} : ${msg}.`);
-    if (vue !== "gps") void montrer("gps");
-  }
-  catch (err) { void informer("Fond de carte illisible", (err as Error).message); }
-});
+// Fond IGN : le dossier « Carte » préparé par le script, choisi ou glissé sur l'outil.
+const fondCarte = brancherFond({ ajouterFond: gps.ajouterFond, montrerCarte: () => { if (vue !== "gps") void montrer("gps"); } });
+$("a-fond").addEventListener("click", () => { fermerMenu(); fondCarte.choisir(); });
 $("a-systemes").addEventListener("click", () => { fermerMenu(); $("f-systemes").click(); });
-surFichiers("f-systemes", async (l) => { await rattachement.importerSystemes(l); remplirFiche(); });
+surFichiers("f-systemes", async (l) => { if (await fondCarte.prendre(l)) return; await rattachement.importerSystemes(l); remplirFiche(); });
 // Genetec ou Milestone : comparaison dans les préconisations, noms donnés aux caméras du relevé, et positions GPS s'il y en a.
 surFichiers("f-genetec", async (l) => {
   await preconisations.importerGenetec(l);
@@ -729,7 +722,7 @@ $("b-restaurer").addEventListener("click", () => { fermerMenu(); $("f-json").cli
 $<HTMLInputElement>("f-json").addEventListener("change", async (e) => {
   const f = (e.target as HTMLInputElement).files?.[0];
   (e.target as HTMLInputElement).value = "";
-  if (!f) return;
+  if (!f || await fondCarte.prendre([f])) return;
   try {
     const { ajoutees } = projets.importer(classeur, await f.text());
     enregistrer(); listerTopologies();
@@ -775,7 +768,7 @@ $<HTMLInputElement>("f-tableur").addEventListener("change", async (e) => {
 $("b-releves").addEventListener("click", () => { fermerMenu(); $("f-releves").click(); });
 const contexteReleves = { ...rattachement, ajouterGenetec: preconisations.ajouterGenetec, ajouterPositions: gps.ajouter, ajouterFond: gps.ajouterFond, enregistrer };
 // Après un import, la saisie se replie : la carte prend toute la largeur.
-const importer = async (l: File[]) => { await importerReleves(l, contexteReleves); panneau.fermer(); };
+const importer = async (l: File[]) => { if (await fondCarte.prendre(l)) return; await importerReleves(l, contexteReleves); panneau.fermer(); };
 surFichiers("f-dossier", importer);
 surFichiers("f-releves", importer);
 $("b-script").addEventListener("click", () => { fermerMenu(); void telechargerScript(); });

@@ -26,7 +26,7 @@ switch, sans pare-feu ni onduleur.
 
 ## Installer : un seul fichier, rien d'autre
 
-**`topologie-reseau-v4.1.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
+**`topologie-reseau-v4.2.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
 l'ouvre en double-cliquant (Edge, Chrome ou Firefox). Pas d'installation, pas
 de compte, pas de serveur.
 
@@ -36,10 +36,10 @@ de compte, pas de serveur.
   sécurité (`connect-src 'none'`, aucune ressource externe) ; le navigateur
   bloque toute tentative d'envoi. Vérifié : zéro requête réseau en usage.
 - **Les données restent sur le poste**, dans le navigateur qui ouvre le fichier.
-- **Intégrité** : `topologie-reseau-v4.1.html.sha256` donne l'empreinte du fichier
+- **Intégrité** : `topologie-reseau-v4.2.html.sha256` donne l'empreinte du fichier
   livré. Avant de le déployer, vérifiez-la :
   ```powershell
-  Get-FileHash .\topologie-reseau-v4.1.html -Algorithm SHA256
+  Get-FileHash .\topologie-reseau-v4.2.html -Algorithm SHA256
   ```
 - **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
   une courte fenêtre rappelle que le fichier est réservé à la cellule
@@ -580,7 +580,7 @@ site et sa fiche, et donne **le switch et le port** où elle est branchée.
      les noms ; environ 10 500 tuiles, 0,5 Go, téléchargées 8 à la fois) dans le dossier
      `Carte Ile-de-France`. Choix **2** : jusqu'au zoom 15, plus net de près
      (environ 1,3 Go). Interrompu, il reprend où il s'était arrêté.
-  2. Dans l'outil : *Importer › Fond de carte* et choisir ce dossier. La carte
+  2. Dans l'outil : *Importer › Fond de carte* et choisir ce dossier en entier (ou le glisser sur l'outil). La carte
      est rangée sur ce poste (dans le navigateur) et s'affiche ensuite **sans
      aucune connexion**, sous tous les sites.
 - **Plus de détail autour d'un site** (facultatif) : choix **3 · Un site** du
@@ -698,12 +698,15 @@ son hôte. Les machines Linux et les hôtes ESXi ne sont pas lus.
 ## Versions
 
 Une seule source : `version` dans `package.json`. Elle s'affiche dans l'outil
-(« Topologie réseau v4.1 ») et donne son nom au fichier livré :
+(« Topologie réseau v4.2 ») et donne son nom au fichier livré :
 `npm run fichier` produit `topologie-reseau-v<majeur.mineur>.html` et son
 empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
+- **v4.2** — import du fond de carte guidé (`src/ui/fondImport.ts`) : l'outil dit de choisir le
+  dossier entier (Windows n'y montre pas les fichiers), accepte le dossier glissé, et le
+  reconnaît aussi par les autres menus ; `carte.json` donné seul ramène au bon endroit.
 - **v4.1** — vue 3D allégée, sans changement d'aspect : plus aucun dessin quand rien ne bouge
   (les voyants ne clignotent que de près), objets identiques dessinés en une fois
   (`grouper` dans `src/vue3d.ts`), câbles moins découpés. Sur 240 caméras : 540 appels de

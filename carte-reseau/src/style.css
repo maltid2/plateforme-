@@ -442,7 +442,7 @@ body.lecture #topologie { appearance: none; -webkit-appearance: none; border: 0;
 }
 
 /* ---------- baies vues de face ---------- */
-.hote.baies { overflow: auto; padding: 72px 24px 40px; }
+.hote.baies { top: 62px; overflow: auto; padding: 10px 24px 40px; }   /* sous le choix « Caméras », qui sinon cache une baie */
 .b-site { display: flex; flex-wrap: wrap; gap: 26px 34px; align-items: flex-end; margin-bottom: 40px; }
 .b-site h3 { flex-basis: 100%; margin: 0; font-size: 20px; }
 .b-site h4 { margin: 0 0 2px; font-size: 14px; color: var(--sourd); font-weight: 600; }

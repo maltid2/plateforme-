@@ -6,6 +6,8 @@
  * déjà présent est mis à jour : l'Excel des caméras, Genetec, les positions
  * et le fond de carte déjà importés y restent et s'y rattachent.
  */
+import { regroupement } from "../noms.ts";
+import { zonesAutour } from "../tuiles.ts";
 import { ALERTE_MOTS_DE_PASSE, contientMotsDePasse } from "../milestone.ts";
 import { informer } from "../boites.ts";
 import { tableauxDe } from "./gps.ts";
@@ -43,7 +45,9 @@ export async function importerReleves(liste: File[], ctx: ContexteReleves) {
     // Le dossier « Carte » (fond IGN) : des centaines d'images, mises de côté avant la lecture des relevés.
     const carte = liste.filter((f) => estFichierCarte(cheminDe(f)));
     liste = liste.filter((f) => !estFichierCarte(cheminDe(f)));
-    const siteDuChemin = (f: File) => cheminDe(f).match(/(?:^|\/)Sites\/([^/]+)/i)?.[1] ?? "";
+    // « Creteil » dans un dossier et « Créteil » dans un autre : le même site.
+    const ecritures = regroupement();
+    const siteDuChemin = (f: File) => ecritures.ranger(cheminDe(f).match(/(?:^|\/)Sites\/([^/]+)/i)?.[1] ?? "");
     const pcs = liste.filter((f) => estFichierInventaire(f.name));
     // Les tableaux du lot (pas ceux du script, comme _bilan.csv) : positions GPS ou export Genetec.
     const tableurs = await Promise.all(liste.filter((x) => /\.(csv|xlsx)$/i.test(x.name) && !/script|configuration/.test(aIgnorer({ nom: x.name }) ?? ""))
@@ -57,7 +61,7 @@ export async function importerReleves(liste: File[], ctx: ContexteReleves) {
       return aIgnorer(base) ? { ...base, texte: "" } : { ...base, texte: await lireTexte(f) };
     }));
     // Une topologie par site (le dossier « Sites » peut en contenir plusieurs).
-    const siteDe = (f: { chemin: string; texte: string }) => siteDuReleve(f.texte) || f.chemin.match(/(?:^|\/)Sites\/([^/]+)/i)?.[1] || "";
+    const siteDe = (f: { chemin: string; texte: string }) => ecritures.ranger(siteDuReleve(f.texte) || f.chemin.match(/(?:^|\/)Sites\/([^/]+)/i)?.[1] || "");
     const sites = [...new Set(fichiers.map(siteDe).filter(Boolean))];
     const groupes = sites.length
       ? sites.map((s) => ({ site: s, fichiers: fichiers.filter((f) => siteDe(f) === s || (!siteDe(f) && sites.length === 1)) }))
@@ -90,7 +94,7 @@ export async function importerReleves(liste: File[], ctx: ContexteReleves) {
         const systemes = machines.length ? await ctx.lireSystemes(machines) : [];
         const liens = ctx.relier(), suite = ctx.garderEtat();
         // Fond IGN : celui du dossier de ce site (ou le seul du lot).
-        const fond = carte.filter((f) => groupes.length === 1 || cheminDe(f).match(/(?:^|\/)Sites\/([^/]+)/i)?.[1] === g.site);
+        const fond = carte.filter((f) => groupes.length === 1 || siteDuChemin(f) === g.site);
         let msgFond = "";
         if (fond.length) { try { msgFond = await ctx.ajouterFond(fond); } catch (err) { msgFond = (err as Error).message; } }
         ctx.enregistrer();
@@ -139,6 +143,25 @@ export async function telechargerInventaire() {
     + "3. Ici : Importer › Inventaire des PC et serveurs, et choisissez les fichiers de « Sites › votre site › Inventaire PC ». Ou réimportez le dossier du site : tout est lu ensemble.\n\n"
     + "Chaque machine retrouve son switch et son port par son adresse MAC. Sa fiche donne Windows, disques, mémoire, cartes réseau et heure ; ce qui ne va pas est dans « Préconisations ».\n\n"
     + "Le script ne fait que lire : il ne change rien, ne se connecte qu'aux machines que vous indiquez, et n'enregistre pas votre mot de passe. Les fichiers écrits décrivent le site : gardez-les en local.");
+}
+
+/**
+ * Le même script, prêt pour ce site : il ne pose plus de question sur l'endroit. On y écrit des carrés de 200 m
+ * autour des caméras, jamais leurs noms ni leurs positions exactes.
+ */
+export async function telechargerCarteNette(site: string, points: { lat: number; lon: number }[]) {
+  const { default: script } = await import("../../releve-switchs/Preparer la carte du site.bat?raw");
+  // Dans une chaîne PowerShell : seulement lettres, chiffres, espace, tiret, point.
+  const nom = site.replace(/[^\p{L}\p{N} ._-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 60).replace(/[. ]+$/, "") || "Site";
+  const zones = zonesAutour(points), fichier = `Carte nette - ${nom}.bat`;
+  const pret = script.replace("$SiteOutil = ''", () => `$SiteOutil = '${nom}'`).replace("$ZonesOutil = ''", () => `$ZonesOutil = '${zones.join(" ")}'`);
+  if (!pret.includes(`$SiteOutil = '${nom}'`) || !pret.includes(`$ZonesOutil = '${zones[0]}`)) throw new Error("script de carte illisible");
+  enregistrerBat(fichier, pret);
+  void informer("Avoir la carte nette", `Le script « ${fichier} » vient d'être téléchargé, déjà réglé pour ce site.\n\n`
+    + "1. Double-cliquez dessus, sur un PC qui a Internet, puis Entrée. C'est rapide : seulement les rues autour des caméras.\n"
+    + `2. Il crée à côté de lui le dossier « Carte nette - ${nom} ».\n`
+    + "3. Glissez ce dossier sur l'outil (ou Importer › Fond de carte). La carte Île-de-France reste en dessous.\n\n"
+    + "L'IGN voit les carrés de 200 m demandés, pas les noms ni le nombre de caméras. Gardez quand même ce script en local : il montre où se trouve le site.");
 }
 
 /** Le script qui prépare le fond IGN d'un site, et le mode d'emploi. */

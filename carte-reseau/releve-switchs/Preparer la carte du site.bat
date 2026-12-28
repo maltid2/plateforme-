@@ -34,7 +34,10 @@ try { [Net.WebRequest]::DefaultWebProxy.Credentials = [Net.CredentialCache]::Def
 
 $Racine = if ($env:CARTO_ICI) { $env:CARTO_ICI.TrimEnd('\', '/') } else { (Get-Location).Path }
 $Sites  = Join-Path $Racine 'Sites'
-$Version = '1.3'
+$Version = '1.4'
+# Remplis par l'outil (bouton « Avoir la carte nette ») : le site, et les carrés de 200 m à détailler (tuiles x/y du zoom 17).
+$SiteOutil = ''
+$ZonesOutil = ''
 # Île-de-France (marge comprise) : latitudes et longitudes acceptées.
 $IDF = @{ lat0 = 48.10; lat1 = 49.25; lon0 = 1.42; lon1 = 3.57 }
 # Toute la région : zooms 8 à 14 (toutes les rues et les bâtiments), ou jusqu'à 15 (plus net de près).
@@ -216,6 +219,42 @@ function Ecrire-Manifeste($dossierCarte, $manifeste) {
 
 # ---------------------------------------------------------------------------
 Banniere 'Fond de carte' $Version 'Télécharge le Plan IGN d''Île-de-France. À lancer sur un PC qui a Internet : ensuite, la carte s''affiche sans connexion.'
+
+if ($ZonesOutil) {
+    # Autour des caméras seulement : zooms 15 et 16 pour le quartier, 17 et 18 pour les rues et les bâtiments.
+    $vues = New-Object System.Collections.Generic.HashSet[string]
+    $liste = New-Object System.Collections.Generic.List[object]
+    foreach ($zone in ($ZonesOutil -split '\s+')) {
+        if ($zone -notmatch '^(\d+)/(\d+)$') { continue }
+        $x = [int]$Matches[1]; $y = [int]$Matches[2]; $h = [Math]::Floor($x / 2); $v = [Math]::Floor($y / 2)
+        $lot = @(@(15, [Math]::Floor($h / 2), [Math]::Floor($v / 2)), @(16, $h, $v), @(17, $x, $y), @(18, (2 * $x), (2 * $y)), @(18, (2 * $x + 1), (2 * $y)), @(18, (2 * $x), (2 * $y + 1)), @(18, (2 * $x + 1), (2 * $y + 1)))
+        foreach ($t in $lot) { if ($vues.Add($t -join '/')) { $liste.Add(@([int]$t[0], [int]$t[1], [int]$t[2])) } }
+    }
+    if (-not $liste.Count) { throw 'aucune zone dans ce script : retéléchargez-le depuis l''outil.' }
+    Etape 1 2 'Avant de lancer'
+    Info 'Site' $SiteOutil
+    Info 'À télécharger' "$($liste.Count) images du Plan IGN, autour des caméras (environ $([Math]::Ceiling($liste.Count * 0.012)) Mo)"
+    Info 'Si ça coupe' 'relancez : le script reprend où il s''était arrêté'
+    Info 'Vu par l''IGN' 'les carrés de 200 m demandés, rien du réseau ni des caméras' 'Yellow'
+    $ok = (Demander 'Télécharger ? (O/n)').Trim()
+    if ($ok -match '^[nN]') { Note 'Abandon.'; return }
+    Etape 2 2 'Téléchargement'
+    $nom = "Carte nette - $SiteOutil"
+    $dossierCarte = Join-Path (Join-Path $Racine $nom) 'Carte'
+    $resume = Telecharger $liste ([ordered]@{ plan = $Couches['plan'] }) $dossierCarte
+    $m = $liste | Where-Object { $_[0] -eq 17 } | Select-Object -First 1
+    $lon = $m[1] / 131072 * 360 - 180; $lat = [Math]::Atan([Math]::Sinh([Math]::PI * (1 - 2 * $m[2] / 131072))) * 180 / [Math]::PI
+    Ecrire-Manifeste $dossierCarte ([ordered]@{
+        outil = 'fond-ign'; version = 1; site = $SiteOutil
+        centre = @([Math]::Round($lat, 4), [Math]::Round($lon, 4)); rayon = 0
+        date = (Get-Date).ToString('yyyy-MM-dd'); couches = $resume
+        source = 'IGN Géoplateforme : Plan IGN — Licence Ouverte Etalab 2.0'
+    })
+    Info 'Dossier' $dossierCarte 'Green'
+    Write-Host ''
+    Note "Ensuite : glissez le dossier « $nom » sur l'outil, ou Importer › Fond de carte."
+    return
+}
 
 Etape 1 3 'Que préparer ?'
 Choix '1' 'toute l''Île-de-France, une seule fois pour tous les sites (0,5 Go)'

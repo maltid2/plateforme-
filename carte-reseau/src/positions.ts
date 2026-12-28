@@ -8,6 +8,7 @@
  * ce poste (stockage local, sauvegarde .json) et ne part jamais dans la
  * visionneuse exportée.
  */
+import { cleLieu, memeLieu } from "./noms.ts";
 import { branchement, etatDe, type EtatGenetec, type Genetec } from "./genetec.ts";
 import type { Equipement, Inventaire } from "./saisie.ts";
 
@@ -64,7 +65,7 @@ function ranger(lat: number, lon: number): [number, number] | null {
 }
 
 const COL = {
-  nom: /^(nom|name|camera|cam|cameras|equipement|unite|unit|libelle|designation|nomcamera|cameraname|nomequipement|device|devicename|hostname)$/,
+  nom: /^(nom|name|camera|cam|cameras|nomdelacamera|nomdelequipement|equipement|unite|unit|libelle|designation|nomcamera|cameraname|nomequipement|device|devicename|hostname)$/,
   ip: /^(ip|adresseip|ipaddress|addresseip|adresse|ipcamera)$/,
   lat: /^(lat|latitude|gpslat|latitudegps|latitudedd|y)$/,
   lon: /^(lon|lng|long|longitude|gpslon|gpslong|longitudegps|longitudedd|x)$/,
@@ -132,6 +133,8 @@ export type PointPlace = PointGps & {
   lieu?: string;
   membres?: string[];
   switch?: string; port?: string;
+  /** Position déduite des équipements branchés dessus, faute de point GPS. */
+  estime?: boolean;
   /** L'état d'après Genetec, s'il y a un export. */
   etat: EtatGenetec;
 };
@@ -186,20 +189,23 @@ export function lieux(inv: Inventaire): { nom: string; membres: string[] }[] {
  * « Bâtiment 1 », « BAT 1 », « Bat. 1 », l'emplacement relevé complet (« Batiment A - local R+0 ») ou « Site A ».
  */
 function lieuxParNom(inv: Inventaire): (nom: string) => string | undefined {
-  const m = new Map<string, string>(), doublons = new Set<string>();
+  const m = new Map<string, string>(), doublons = new Set<string>(), ecrits = new Map<string, string>();
   const ajouter = (k: string, l: string) => { if (!k) return; if (m.has(k) && m.get(k) !== l) doublons.add(k); else m.set(k, l); };
   for (const e of inv.equipements) {
     if (e.genre === "camera" || !e.site) continue;
     const l = lieuDe(e), court = l.includes(" · ") ? l.slice(l.indexOf(" · ") + 3) : "";
-    ajouter(plier(l), l);
-    ajouter(plier(court), l);
-    if (e.point) ajouter(plier(e.point), l);
-    if (!court) ajouter(plier(e.site), l);
+    ajouter(cleLieu(l), l);
+    [l, court, e.point ?? "", court ? "" : e.site].filter((x) => x).forEach((x) => { if (!doublons.has(cleLieu(x))) ecrits.set(x, l); });
+    ajouter(cleLieu(court), l);
+    if (e.point) ajouter(cleLieu(e.point), l);
+    if (!court) ajouter(cleLieu(e.site), l);
   }
   doublons.forEach((k) => m.delete(k));   // un nom ambigu (même bâtiment dans deux sites) : seul le nom complet marche
+  // Une faute de frappe : seulement si un seul bâtiment y ressemble.
+  const parFaute = (nom: string) => { const l = [...new Set([...ecrits].filter(([e]) => memeLieu(e, nom)).map(([, x]) => x))]; return l.length === 1 ? l[0] : undefined; };
   return (nom) => {
     const i = nom.indexOf(" · "), site = i < 0 ? "" : nom.slice(0, i), reste = i < 0 ? nom : nom.slice(i + 3);
-    return m.get(plier(nom)) ?? m.get(plier(`${site}${batimentDe(reste)}`)) ?? m.get(plier(batimentDe(nom)));
+    return m.get(cleLieu(nom)) ?? m.get(cleLieu(`${site} ${batimentDe(reste)}`)) ?? m.get(cleLieu(batimentDe(nom))) ?? parFaute(nom);
   };
 }
 
@@ -234,15 +240,40 @@ export function ouSont(places: PointPlace[]): Map<string, { lat: number; lon: nu
   return ou;
 }
 
-/** Modèle à remplir (CSV pour Excel français), avec les caméras de la carte déjà listées. */
-export function modelePositions(inv: Inventaire): string {
-  const cams = inv.equipements.filter((e) => e.genre === "camera");
-  const lignes = cams.length
-    ? cams.map((e) => [e.nom, e.ip?.split("/")[0] ?? "", "", e.point ?? ""])
-    : [["CAM-PARKING-1", "10.0.30.11", "48.85661, 2.35222", "Parking nord"], ["CAM-ACCUEIL-1", "10.0.30.12", "48.85690, 2.35180", "Hall d'accueil"]];
-  const csv = (s: string) => (/[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
-  // Latitude et longitude dans la même colonne, séparées par une virgule : comme Google Maps les copie.
-  return "\uFEFF" + [["Nom", "IP", "Latitude, Longitude", "Emplacement", "Orientation (facultatif)"], ...lignes.map((l, i) => [...l, cams.length ? "" : ["135", "SO"][i]])].map((l) => l.map(csv).join(";")).join("\r\n") + "\r\n";
+const PAR_LES_CABLES = ["switch", "passerelle", "parefeu"];
+/**
+ * Les switchs (ou leurs bâtiments) sans point GPS : au milieu de ce qui est branché dessus, pour que les câbles se
+ * voient quand même sur la carte. De proche en proche : un switch de cœur se place d'après les switchs déjà estimés.
+ */
+export function estimer(inv: Inventaire, places: PointPlace[]): PointPlace[] {
+  const ou = ouSont(places), groupes = new Map<string, Equipement[]>(), voisins = new Map<string, string[]>();
+  for (const l of inv.liaisons) for (const [a, b] of [[l.a, l.b], [l.b, l.a]]) voisins.set(a, [...(voisins.get(a) ?? []), b]);
+  for (const e of inv.equipements) {
+    if (!PAR_LES_CABLES.includes(e.genre) || ou.has(e.nom)) continue;
+    const lieu = lieuDe(e), cle = lieu === e.site ? e.nom : lieu;
+    groupes.set(cle, [...(groupes.get(cle) ?? []), e]);
+  }
+  const milieu = (v: number[]) => { const t = [...v].sort((a, b) => a - b), m = t.length >> 1; return t.length % 2 ? t[m] : (t[m - 1] + t[m]) / 2; };
+  const res: PointPlace[] = [];
+  for (let reste = true; reste;) {
+    reste = false;
+    const tour: PointPlace[] = [];
+    for (const [cle, eqs] of groupes) {
+      const pts = eqs.flatMap((e) => voisins.get(e.nom) ?? []).flatMap((n) => ou.get(n) ?? []);
+      if (!pts.length) continue;
+      let lat = milieu(pts.map((p) => p.lat));
+      const lon = milieu(pts.map((p) => p.lon));
+      // Jamais posé exactement sur une caméra ou un autre switch : 40 m plus au sud, pour que les câbles se voient.
+      while ([...ou.values(), ...tour].some((p) => Math.abs(p.lat - lat) < 1e-4 && Math.abs(p.lon - lon) < 1.5e-4)) lat -= 3.6e-4;
+      const seul = cle === eqs[0].nom;
+      tour.push({ nom: cle, ip: "", lat, lon, info: "", source: "Position estimée d'après ses câbles", eq: seul ? eqs[0] : null, ...(seul ? {} : { lieu: cle, membres: lieux(inv).find((l) => l.nom === cle)?.membres ?? [] }), estime: true, etat: "inconnu" });
+      groupes.delete(cle);
+      reste = true;
+    }
+    res.push(...tour);
+    for (const [n, p] of ouSont(tour)) if (!ou.has(n)) ou.set(n, p);
+  }
+  return res;
 }
 
 /** Source des positions posées à la main sur la Carte GPS. */

@@ -5,6 +5,8 @@
  */
 import { colonnesDe, SENS, type Feuille, type Sens } from "../tableur.ts";
 
+import { apercuCables } from "./excel.ts";
+
 const CLE_COLONNES = "carte-reseau:colonnes";
 function lireCorrections(): Map<string, Sens> {
   try { return new Map(Object.entries(JSON.parse(localStorage.getItem(CLE_COLONNES) ?? "{}")) as [string, Sens][]); } catch { return new Map(); }
@@ -21,6 +23,7 @@ export function choisirColonnes(feuilles: Feuille[]): Promise<Map<string, Sens> 
   d.innerHTML = `<form method="dialog">
     <h2>Ce que l'outil a compris de votre tableau</h2>
     <p class="aide-col">Vérifiez chaque colonne : si une colonne est mal comprise, choisissez ce qu'elle contient. Vos choix sont retenus pour les prochains imports. Rien ne quitte ce PC.</p>
+    <div class="cables-col" aria-live="polite">${apercuCables(feuilles, choix)}</div>
     <div class="blocs-col">${blocs.map((b) => `<section>
       <h3>${esc(b.bloc)}${b.reconnu ? "" : ` <span class="attention-col">⚠ aucune colonne « Nom » reconnue : indiquez-la ci-dessous</span>`}</h3>
       <table><thead><tr><th>Colonne de votre fichier</th><th>Exemples</th><th>Ce qu'elle contient</th></tr></thead><tbody>
@@ -37,6 +40,7 @@ export function choisirColonnes(feuilles: Feuille[]): Promise<Map<string, Sens> 
     const cle = sel.dataset.cle;
     if (!cle) return;
     choix.set(cle, sel.value as Sens);
+    d.querySelector(".cables-col")!.innerHTML = apercuCables(feuilles, choix);
     // Le même titre dans un autre onglet suit le même choix.
     d.querySelectorAll<HTMLSelectElement>("select[data-cle]").forEach((x) => { if (x.dataset.cle === cle) x.value = sel.value; });
     d.querySelectorAll<HTMLSelectElement>("select[data-cle]").forEach((x) => x.closest("tr")!.className = x.value === "info" ? "col-info" : x.value === "ignorer" ? "col-ignoree" : "");

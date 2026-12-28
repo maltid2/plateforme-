@@ -12,10 +12,10 @@
 import { APPARENCE } from "./apparence.ts";
 import { demander, informer } from "./boites.ts";
 import { icone } from "./ui/icones.ts";
-import { lirePort } from "./facade.ts";
+import { A_FACADE, lirePort } from "./facade.ts";
 import type { Disposition } from "./disposition.ts";
 import { vignette } from "./materiel.ts";
-import { GENRES, lireMedia as lireMediaTexte, MEDIAS, ipPlus, type Equipement, type Genre, type Inventaire, type Liaison, type Media } from "./saisie.ts";
+import { chezLeClient, GENRES, lireMedia as lireMediaTexte, MEDIAS, ipPlus, type Equipement, type Genre, type Inventaire, type Liaison, type Media } from "./saisie.ts";
 
 type Acces = {
   donnees: () => { inv: Inventaire; disp: Disposition };
@@ -42,7 +42,6 @@ const code = (s: string) => {
 // Les séparateurs de la syntaxe ne doivent pas se glisser dans une valeur.
 const propre = (s: string) => s.replace(/[|;\t#]/g, " ").replace(/\s+/g, " ").trim();
 const nomPropre = (s: string) => propre(s).replace(/\s+/g, "-");
-const A_FACADE = new Set<Genre>(["switch", "passerelle", "parefeu"]);
 /** Les ports d'un équipement qui n'a pas de façade dessinée, d'après « ports= » / « sfp= » / « wan= ». */
 function portsDeclares(e: Equipement): string[] {
   const n = (re: RegExp) => Math.min(96, parseInt(e.kv.find(([k]) => re.test(k))?.[1] ?? "", 10) || 0);
@@ -99,6 +98,7 @@ export function creerFormulaire(racine: HTMLElement, acces: Acces) {
         <label>Ports RJ45 <small>(un par switch : 24, 8, 48)</small><input data-f="ports" inputmode="numeric" list="l-rj45" value="24" autocomplete="off" spellcheck="false" /></label>
         <label>Cages SFP <small>(fibre · 4, 0, 2)</small><input data-f="sfp" inputmode="numeric" list="l-sfp" value="4" autocomplete="off" spellcheck="false" /></label>
         <label class="etroit f-wan">Ports WAN<input data-f="wan" inputmode="numeric" value="1" autocomplete="off" spellcheck="false" /></label>
+        <label class="f-case f-client"><input type="checkbox" data-f="client" /> Switch géré par le client (pas d'IP, pas de relevé)</label>
         <datalist id="l-rj45"><option value="2"><option value="4"><option value="5"><option value="8"><option value="10"><option value="16"><option value="24"><option value="48"></datalist>
         <datalist id="l-sfp"><option value="0"><option value="1"><option value="2"><option value="4"><option value="8"></datalist>
       </div>
@@ -322,6 +322,7 @@ export function creerFormulaire(racine: HTMLElement, acces: Acces) {
     if (ctx.baie) p.push(`baie=${propre(ctx.baie)}`);
     if (champ("gw").value.trim()) p.push(`passerelle=${propre(champ("gw").value)}`);
     if (champ("masque").value.trim()) p.push(`masque=${propre(champ("masque").value).replace(/\s+/g, "")}`);
+    if (genre === "switch" && champ("client").checked) p.push("gestion=client");
     // N° de série et MAC : un par équipement, dans l'ordre des noms.
     for (const k of ["serie", "mac"]) {
       const v = champ(k).value.split(",").map((x) => propre(x).replace(/=/g, "-"));
@@ -499,6 +500,7 @@ export function creerFormulaire(racine: HTMLElement, acces: Acces) {
     champ("monport").value = "";
     champ("gw").value = "";
     for (const k of ["masque", "serie", "mac"]) champ(k).value = "";
+    champ("client").checked = false;
     // Le type de câble choisi pour un équipement ne s'applique pas au suivant.
     champ<HTMLSelectElement>("media").value = "";
     // Nouveau formulaire : les nombres de ports reprennent les valeurs du type.
@@ -517,12 +519,14 @@ export function creerFormulaire(racine: HTMLElement, acces: Acces) {
     // Ports RJ45 / SFP : en vue pour un switch, une passerelle, un pare-feu ; pour
     // une caméra, un poste… ils passent dans « Plus de détails » (rarement utiles).
     const ligneSw = racine.querySelector<HTMLElement>(".f-switch")!, details = $<HTMLDetailsElement>(".f-plus-eq");
-    ligneSw.hidden = false;
+    // Hors switch, routeur et pare-feu : un seul câble, on ne demande pas leurs ports (sauf s'ils en ont déjà d'écrits).
+    ligneSw.hidden = !A_FACADE.has(genre) && !(edition && aDesPorts());
+    racine.querySelector<HTMLElement>(".f-client")!.hidden = genre !== "switch";
     if (A_FACADE.has(genre)) { if (ligneSw.parentElement === details) details.before(ligneSw); }
     else if (ligneSw.parentElement !== details) details.append(ligneSw);
     details.querySelector("summary")!.textContent = A_FACADE.has(genre)
       ? "Plus de détails · passerelle, masque, n° de série, MAC"
-      : "Plus de détails · passerelle, masque, n° de série, MAC, ports";
+      : `Plus de détails · passerelle, masque, n° de série, MAC${ligneSw.hidden ? "" : ", ports"}`;
     racine.querySelector<HTMLElement>(".f-wan")!.hidden = !avecWan();
     const vide = A_FACADE.has(genre) ? "" : " (vide = un seul port)";
     racine.querySelector<HTMLElement>(".f-switch label:first-child small")!.textContent = `(un par équipement : 24, 8, 48)${vide}`;
@@ -715,6 +719,7 @@ export function creerFormulaire(racine: HTMLElement, acces: Acces) {
     for (const k of ["masque", "serie", "mac"]) champ(k).value = e.kv.find(([c]) => c === k)?.[1] ?? "";
     $<HTMLDetailsElement>(".f-plus-eq").open = ["gw", "masque", "serie", "mac"].some((k) => champ(k).value.trim());
     const kv = (re: RegExp) => e.kv.find(([k]) => re.test(k))?.[1] ?? "";
+    champ("client").checked = chezLeClient(e);
     champ("ports").value = kv(/^ports?$/i);
     champ("sfp").value = kv(/^sfp$/i);
     champ("wan").value = kv(/^wan$/i) || (e.genre === "switch" ? "" : "1");
@@ -865,8 +870,11 @@ export function creerFormulaire(racine: HTMLElement, acces: Acces) {
       const memeNom = nom === (cote === "a" ? l.a : l.b);
       const liste = portsLibres(nom, memeNom ? garder : undefined);
       const v = memeNom ? garder ?? "" : "";
+      const eq = tous.find((e) => e.nom === nom);
       const tout = v && !liste.includes(v) ? [v, ...liste] : liste;
-      options(q<HTMLSelectElement>(cote === "a" ? "pa" : "pb"), [{ v: "", t: tout.length ? "— sans port —" : "—" }, ...tout.map((p) => ({ v: p, t: p }))], v);
+      // Caméra, poste, serveur : rien à renseigner de ce côté du câble.
+      q(cote === "a" ? "pa" : "pb").parentElement!.hidden = !v && !!eq && !A_FACADE.has(eq.genre) && !portsDeclares(eq).length;
+      options(q<HTMLSelectElement>(cote === "a" ? "pa" : "pb"), [{ v: "", t: "— sans port —" }, ...tout.map((p) => ({ v: p, t: p }))], v);
     };
     ports("a", l.portA); ports("b", l.portB);
     d.addEventListener("change", (ev) => {

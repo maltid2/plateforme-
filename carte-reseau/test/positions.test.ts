@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { analyser } from "../src/saisie.ts";
-import { lireCap, lireCoordonnee, lirePaire, lirePositions, modelePositions, placer, estTableauPositions, poserPoint, retirerPoint, PLACE_A_LA_MAIN } from "../src/positions.ts";
+import { lireCap, lireCoordonnee, lirePaire, lirePositions, placer, estTableauPositions, poserPoint, retirerPoint, PLACE_A_LA_MAIN } from "../src/positions.ts";
 
 test("Positions : coordonnées en décimal (point ou virgule) et en degrés-minutes-secondes", () => {
   assert.equal(lireCoordonnee("48.8566"), 48.8566);
@@ -55,14 +55,6 @@ test("Positions : l'orientation d'une caméra est facultative, en degrés ou en 
   assert.ok(!("cap" in positions.points[1]));
   // Déplacée à la main, elle garde son orientation.
   assert.equal(poserPoint(analyser("camera CAM-1"), positions, "CAM-1", 48.9, 2.4).points.find((p) => p.nom === "CAM-1")!.cap, 45);
-});
-
-test("Positions : modèle CSV avec les caméras de la carte", () => {
-  const csv = modelePositions(analyser("camera CAM-A | ip 10.0.30.5/24"));
-  assert.match(csv, /^\uFEFFNom;IP;Latitude, Longitude;Emplacement;Orientation \(facultatif\)\r\nCAM-A;10\.0\.30\.5;;/);
-  // Le modèle rempli se relit tel quel.
-  const rempli = [["Nom", "IP", "Latitude, Longitude", "Emplacement"], ["CAM-A", "10.0.30.5", "48.85661, 2.35222", "Parking"]];
-  assert.equal(lirePositions([rempli], "modele.csv").positions.points[0].lon, 2.35222);
 });
 
 test("Positions : latitude et longitude dans la même colonne, séparées par une virgule", () => {

@@ -91,7 +91,7 @@ async function importerUn(idSite: string, fichiers: File[]): Promise<string> {
   await chargerFonds();
   const mo = Math.round(fichiers.reduce((a, f) => a + (tuileDuChemin(chemin(f)) ? f.size : 0), 0) / 1e5) / 10;
   const taille = `${n} tuiles (${String(mo).replace(".", ",")} Mo), du ${manifeste.date}`;
-  return manifeste.region ? `carte Île-de-France : ${taille}, pour tous les sites` : `fond IGN : ${taille}, ${manifeste.rayon} m autour du site`;
+  return manifeste.region ? `carte Île-de-France : ${taille}, pour tous les sites` : `fond IGN : ${taille}, ${manifeste.rayon ? `${manifeste.rayon} m autour du site` : `autour des caméras de « ${manifeste.site} »`}`;
 }
 
 /** Retire le fond d'une topologie (et ses tuiles). */

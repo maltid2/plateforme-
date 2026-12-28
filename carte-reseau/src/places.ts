@@ -8,7 +8,7 @@ import type { BilanFlux } from "./flux.ts";
 import { branchement } from "./genetec.ts";
 import type { Photo } from "./historique.ts";
 import { lieuDe } from "./positions.ts";
-import type { Equipement, Inventaire } from "./saisie.ts";
+import { chezLeClient, type Equipement, type Inventaire } from "./saisie.ts";
 
 /** Puissance qu'un switch réserve par port, selon la norme de la caméra. */
 export const NORMES_POE = [
@@ -80,7 +80,7 @@ export function chercherPlaces(inv: Inventaire, besoin: Besoin, flux?: BilanFlux
   const prises = new Set(inv.equipements.flatMap((e) => [e.ip, e.passerelleIp]).filter(Boolean).map((x) => x!.split("/")[0]));
   const cameras = inv.equipements.filter((e) => e.genre === "camera");
   const chez = (sw: string) => { const noms = new Set(inv.liaisons.flatMap((l) => (l.a === sw ? [l.b] : l.b === sw ? [l.a] : []))); return cameras.filter((c) => noms.has(c.nom)); };
-  return inv.equipements.filter((e) => e.genre === "switch" && !/voisin/i.test(val(e, "source"))).filter((s) => !besoin.lieu || lieuDe(s) === besoin.lieu).map((s): Place => {
+  return inv.equipements.filter((e) => e.genre === "switch" && !/voisin/i.test(val(e, "source")) && !chezLeClient(e)).filter((s) => !besoin.lieu || lieuDe(s) === besoin.lieu).map((s): Place => {
     const p = portsLibres(s, inv), reserves: string[] = [], siennes = chez(s.nom), duSite = cameras.filter((c) => c.site === s.site), poe = lirePoe(val(s, "poe"));
     const lien = Math.max(-1, ...(flux?.troncons ?? []).filter((t) => t.a === s.nom || t.b === s.nom).map((t) => t.charge ?? -1));
     const raisons: string[] = []; let verdict = "oui" as Verdict;

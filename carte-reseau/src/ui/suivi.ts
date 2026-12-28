@@ -98,7 +98,7 @@ export function creerSuivi(ctx: ContexteSuivi) {
   function vuePlaces(): string {
     const lieux = [...new Set(ctx.inv().equipements.filter((e) => e.genre === "switch").map(lieuDe))].sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
     if (!lieux.includes(besoin.lieu)) besoin.lieu = "";
-    if (!lieux.length) return `<p class="s-vide">Aucun switch dans « ${echap(ctx.active().nom)} » : importez d'abord un relevé des switchs.</p>`;
+    if (!lieux.length) return `<p class="s-vide">Aucun switch dans « ${echap(ctx.active().nom)} » dont vous avez la main. Importez un relevé des switchs ; pour un switch géré par le client, c'est à lui de donner un port.</p>`;
     const l = places();
     return `<div class="c-filtres"><label>Caméras à ajouter <input id="u-nombre" type="number" min="1" max="48" value="${besoin.nombre}"></label>
         <label>Type <select id="u-watts">${NORMES_POE.map((n) => `<option value="${n.watts}"${n.watts === besoin.watts ? " selected" : ""}>${n.nom}</option>`).join("")}</select></label>

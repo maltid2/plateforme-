@@ -525,7 +525,7 @@ body.lecture #topologie { appearance: none; -webkit-appearance: none; border: 0;
 .f-phrase { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; font-size: 13px; color: var(--encre); }
 .f-phrase > span { color: var(--sourd); min-width: 92px; }
 .f-phrase .f-moi { font-family: var(--mono); font-size: 12.5px; color: #fff; }
-.f-phrase label { display: flex !important; flex-direction: row !important; align-items: center; gap: 6px; font-size: 12.5px; color: var(--sourd); flex: 0 1 auto !important; }
+.f-phrase label:not([hidden]) { display: flex !important; flex-direction: row !important; align-items: center; gap: 6px; font-size: 12.5px; color: var(--sourd); flex: 0 1 auto !important; }
 .f-phrase label.large { flex: 1 1 200px !important; }
 .f-phrase label select { min-width: 92px; }
 .f-schema { display: grid; grid-template-columns: minmax(0, 1fr) minmax(90px, 1.3fr) minmax(0, 1fr); align-items: center; gap: 6px; margin: 10px 0 2px; }
@@ -1028,8 +1028,6 @@ i.g-absent { background: transparent; border: 2px solid var(--sourd); }
 .gps-vide [data-g="vide-fermer"] { position: absolute; top: 6px; right: 6px; padding: 2px 8px; }
 .gps-vide div { display: flex; gap: 8px; flex-wrap: wrap; }
 .gps-svg.placement { cursor: crosshair; }
-.gps-lien { stroke: var(--sourd); stroke-width: 1.2; stroke-dasharray: 4 3; opacity: 0.6; }
-.gps-lien.vu { stroke: var(--cuivre); opacity: 1; stroke-width: 2; stroke-dasharray: none; }
 .g-reseau rect, i.g-reseau { fill: var(--cuivre); background: var(--cuivre); }
 i.g-reseau { border-radius: 2px; }
 .gps-cam rect { stroke: var(--bg); stroke-width: 1.5; }
@@ -1087,14 +1085,27 @@ i.g-reseau { border-radius: 2px; }
 .gps-cam.choisi path { stroke: var(--encre); stroke-width: 2.5; }
 .g-batiment .gps-compte { fill: #fff; font-size: 10px; font-weight: 700; text-anchor: middle; stroke: none; }
 i.g-batiment { clip-path: polygon(50% 0, 100% 45%, 100% 100%, 0 100%, 0 45%); border-radius: 0; }
-.gps-cable { stroke: var(--cuivre); stroke-width: 2.5; opacity: 0.85; }
+/* Liseré clair sous chaque câble : il se détache des rues, quel que soit le fond. */
+.gps-halo { stroke: var(--bg2); stroke-width: 5.5; opacity: 0.7; }
+/* Large et invisible : la phrase du câble s'affiche au survol. */
+.gps-prise { stroke: transparent; stroke-width: 16; pointer-events: stroke; }
+.gps-cable { stroke: var(--cuivre); stroke-width: 3.5; }
+.gps-cable.camera { stroke-width: 2; }
+.gps-cam.estime { opacity: 0.85; } .gps-cam.estime > circle, .gps-cam.estime > rect { stroke: var(--cuivre); stroke-width: 2; stroke-dasharray: 5 4; }
 .gps-cable.fibre { stroke: var(--fibre); }
-.gps-cable.vu { stroke-dasharray: none; stroke-width: 3.5; opacity: 1; }
+.gps-cable.vu { stroke-width: 5; }
 .gps-trait.fibre { background: var(--fibre) !important; } .gps-trait.champ { height: 10px !important; opacity: 0.35; }
 .gps-trait { display: inline-block; width: 16px; height: 3px; background: var(--cuivre); vertical-align: middle; border-radius: 2px; }
 .gps-appel { position: absolute; bottom: 74px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); padding: 10px 14px; border-radius: var(--r);
   background: var(--bg2); color: var(--encre); border: 1px solid rgba(var(--acc-rgb), 0.45); box-shadow: var(--ombre); font-size: 12.5px; line-height: 1.45; z-index: 3; }
 .gps-appel[hidden] { display: none; }
+.gps-appel button { margin: 6px 0 0 6px; }
+.cables-col { margin: 0 20px 12px; padding: 10px 14px; border-radius: var(--r); border: 1px solid rgba(var(--acc-rgb), 0.45); background: rgba(var(--acc-rgb), 0.1); }
+.cables-col ul { margin: 6px 0 0; padding-left: 18px; }
+.panne-3d { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 24px; text-align: center; background: var(--bg); color: var(--encre); }
+.panne-3d[hidden] { display: none; }
+.panne-3d b { font-size: 18px; } .panne-3d p { margin: 0; max-width: 60ch; line-height: 1.5; } .panne-3d .detail { font-size: 12.5px; opacity: 0.8; }
+#accueil-positions { justify-self: center; margin: 6px 0; } #accueil-positions[hidden] { display: none; }
 
 
 /* ---------- vue Caméras : état figé (Genetec), port en direct (relais) ---------- */

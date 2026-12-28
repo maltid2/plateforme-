@@ -64,6 +64,18 @@ export const coteTuile = (z: number) => MONDE / 2 ** z;
 /** Coin haut-gauche de la tuile x/y en unités Mercator (y vers le sud, comme la carte). */
 export const coinTuile = (z: number, x: number, y: number): [number, number] => [-MONDE / 2 + x * coteTuile(z), -MONDE / 2 + y * coteTuile(z)];
 
+/** Zoom des zones de détail : des carrés d'environ 200 m. */
+export const ZOOM_ZONES = 17;
+/** Les zones de détail (« x/y ») qui couvrent `marge` mètres autour de chaque point : le script télécharge le plan net là, et rien d'autre. */
+export function zonesAutour(points: { lat: number; lon: number }[], marge = 120): string[] {
+  const n = 2 ** ZOOM_ZONES, zones = new Set<string>();
+  for (const p of points) {
+    const r = p.lat * Math.PI / 180, x = (p.lon + 180) / 360 * n, y = (1 - Math.asinh(Math.tan(r)) / Math.PI) / 2 * n, d = marge / (MONDE / n * Math.cos(r));
+    for (let i = Math.floor(x - d); i <= Math.floor(x + d); i++) for (let j = Math.floor(y - d); j <= Math.floor(y + d); j++) zones.add(`${i}/${j}`);
+  }
+  return [...zones];
+}
+
 /** Le zoom de tuile qui donne environ 256 pixels par tuile à cette échelle (pixels par unité). */
 export const zoomPour = (echelle: number) => Math.log2(MONDE * echelle / 256);
 

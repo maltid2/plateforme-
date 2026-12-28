@@ -307,12 +307,8 @@ test("import Excel (.xlsx) : colonnes reconnues par leur titre, topologie sans e
   assert.ok(inv.liaisons.some((x) => (x.a === "AP-1" && x.b === "SW-CORE") || (x.b === "AP-1" && x.a === "SW-CORE")));
 });
 
-test("import CSV (Excel français, « ; ») et modèle fourni", async () => {
-  const { lireCsv, tableurVersTexte, modeleCsv } = await import("../src/tableur.ts");
-  const r = tableurVersTexte(lireCsv(modeleCsv().replace(/^﻿/, "")));
-  assert.equal(r.equipements, 8);
-  const inv = analyser(r.texte);
-  assert.deepEqual(inv.alertes.filter((a) => a.niveau === "erreur"), []);
+test("import CSV (Excel français, « ; »)", async () => {
+  const { lireCsv } = await import("../src/tableur.ts");
   const c = lireCsv('Nom;IP;Remarque\r\n"CAM;1";10.0.0.5;"dit ""bonjour"""\r\n');
   assert.deepEqual(c[1], ["CAM;1", "10.0.0.5", 'dit "bonjour"']);
 });
@@ -453,7 +449,7 @@ test("tous les équipements ont des ports (serveur, NAS, enregistreur) et tous l
 });
 
 test("Excel : ports et câbles pour tous les équipements, plusieurs câbles sur une ligne", async () => {
-  const { tableurVersTexte, lireCsv, modeleCsv } = await import("../src/tableur.ts");
+  const { tableurVersTexte } = await import("../src/tableur.ts");
   const r = tableurVersTexte([["Nom", "Type", "Ports", "SFP", "Branché sur", "Port", "Port local", "Câble", "Branché sur 2", "Port 2", "Port local 2", "Câble 2"],
     ["SW-1", "switch", "24", "4", "", "", "", "", "", "", "", ""],
     ["SRV-1", "serveur", "2", "2", "SW-1", "SFP1", "SFP1", "DAC", "SW-1", "RJ45 20", "1", "cuivre"],
@@ -465,9 +461,6 @@ test("Excel : ports et câbles pour tous les équipements, plusieurs câbles sur
   assert.deepEqual(de("SRV-1"), ["API-1:->SRV-1:2 serie", "SRV-1:1->SW-1:20 cuivre", "SRV-1:SFP1->SW-1:SFP1 dac"]);
   assert.deepEqual(de("NAS-1"), ["NAS-1:1->SW-1:21 cuivre"]);
   assert.ok(!inv.equipements.find((e) => e.nom === "SRV-1")!.kv.some(([k]) => /2$/.test(k)));   // pas recopié en « info »
-  const m = analyser(tableurVersTexte(lireCsv(modeleCsv().replace(/^﻿/, ""))).texte);
-  assert.deepEqual(m.alertes.filter((a) => a.niveau === "erreur"), []);
-  assert.equal(m.equipements.length, 8);
 });
 
 test("Excel : « SW-1 port 5 » dans une seule case, colonnes « Port caméra » / « Port switch »", async () => {

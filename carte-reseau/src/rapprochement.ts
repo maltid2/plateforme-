@@ -6,7 +6,10 @@
  * l'Excel, ou l'inverse.
  */
 import "./releve/carto-core.js";
-import { analyser, type Equipement } from "./saisie.ts";
+import { analyser, SITE_DEFAUT, type Equipement, type Genre, type Inventaire } from "./saisie.ts";
+import { cleNom, regroupement } from "./noms.ts";
+import { tableurVersTexte } from "./tableur.ts";
+import { PLACE_A_LA_MAIN, placer, type Positions } from "./positions.ts";
 import { macSimple, type Genetec } from "./genetec.ts";
 import { estClasseurMilestone, estExportMilestone } from "./milestone.ts";
 
@@ -14,8 +17,12 @@ import { estClasseurMilestone, estExportMilestone } from "./milestone.ts";
 const C = (globalThis as any).CartoCore;
 
 /** Une caméra de l'inventaire (Excel du client, export Genetec). */
-export type FicheCamera = { nom: string; ip: string; mac: string; modele: string; source: string };
-export type Cameras = { sources: { nom: string; date: string; lignes: number }[]; fiches: FicheCamera[] };
+export type FicheCamera = { nom: string; ip: string; mac: string; modele: string; source: string; };
+export type Cameras = { sources: { nom: string; date: string; lignes: number }[]; fiches: FicheCamera[]; liens?: Lien[] };
+/** Un câble lu dans l'Excel : ses deux bouts, avec le type de chacun. */
+/** `options` : le type de câble, le VLAN… tels qu'ils s'écrivent dans la carte. */
+export type Lien = { a: Bout; b: Bout; fibre: boolean; source: string; options?: string };
+type Bout = { nom: string; port: string; genre: Genre };
 
 const plier = (s: string) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 
@@ -34,12 +41,85 @@ export function lireCameras(tableaux: string[][][], source: string): FicheCamera
   return fiches;
 }
 
+/** Tous les câbles d'un Excel, quelle que soit sa présentation (colonnes « Switch » et « Port », onglet de câbles, tableau de brassage…). */
+export function lireLiens(tableaux: string[][][], source: string): Lien[] {
+  let inv: Inventaire;
+  try { inv = analyser(tableurVersTexte(tableaux.map((lignes) => ({ nom: "", lignes }))).texte); } catch { return []; }
+  const genre = new Map(inv.equipements.map((e) => [e.nom, e.genre]));
+  return inv.liaisons.filter((l) => genre.has(l.a) && genre.has(l.b)).map((l) => ({
+    a: { nom: l.a, port: l.portA ?? "", genre: genre.get(l.a)! }, b: { nom: l.b, port: l.portB ?? "", genre: genre.get(l.b)! }, fibre: l.media === "fibre", source }));
+}
+
+/** Le numéro au bout d'un port : « Gi1/0/5 », « 5 » → 5 ; les cages fibre à part. */
+const numeroPort = (p: string) => (/^(sfp|te|xg)/i.test(p) ? "f" : "") + (p.match(/(\d+)$/)?.[1] ?? p);
+
+/**
+ * Écrit dans la carte les câbles de l'Excel que le relevé ne donne pas. Le relevé l'emporte toujours : une caméra
+ * déjà branchée ou un port déjà occupé ne changent pas. Ce que l'Excel nomme et que la carte n'a pas est ajouté.
+ */
+export function brancher(texte: string, liens: Lien[], siteParDefaut = "Site"): { texte: string; cables: number; ajoutes: string[]; occupes: string[] } {
+  const inv = analyser(texte), noms = new Map(inv.equipements.map((e) => [cleNom(e.nom), e])), site = inv.sites[0]?.nom;
+  const paires = new Set(inv.liaisons.map((l) => [cleNom(l.a), cleNom(l.b)].sort().join("§")));
+  const branches = new Set(inv.liaisons.flatMap((l) => [cleNom(l.a), cleNom(l.b)]));
+  const pris = new Map(inv.liaisons.flatMap((l) => [[`${cleNom(l.a)}:${numeroPort(l.portA ?? "")}`, l.b], [`${cleNom(l.b)}:${numeroPort(l.portB ?? "")}`, l.a]]));
+  const lignes: string[] = [], nouveaux = new Map<string, Bout>(), occupes: string[] = [];
+  for (const l of liens) {
+    const ka = cleNom(l.a.nom), kb = cleNom(l.b.nom), paire = [ka, kb].sort().join("§");
+    if (paires.has(paire) || [l.a, l.b].some((x) => (noms.get(cleNom(x.nom))?.genre ?? x.genre) === "camera" && branches.has(cleNom(x.nom)))) continue;
+    const gene = [l.a, l.b].find((x) => x.port && pris.has(`${cleNom(x.nom)}:${numeroPort(x.port)}`));
+    if (gene) { occupes.push(`${gene.nom} port ${gene.port}`); continue; }
+    for (const x of [l.a, l.b]) { if (!noms.has(cleNom(x.nom))) nouveaux.set(cleNom(x.nom), x); if (x.port) pris.set(`${cleNom(x.nom)}:${numeroPort(x.port)}`, x.nom); }
+    paires.add(paire); branches.add(ka).add(kb);
+    const bout = (x: Bout) => `${noms.get(cleNom(x.nom))?.nom ?? x.nom}${x.port ? `:${x.port}` : ""}`;
+    lignes.push(`${bout(l.a)} -> ${bout(l.b)}${l.options ? ` | ${l.options}` : l.fibre ? " | fibre" : ""}`);
+  }
+  if (!lignes.length) return { texte, cables: 0, ajoutes: [], occupes };
+  const ajoutes = [...nouveaux.values()];
+  const t = texte.replace(/\s*$/, texte.trim() ? "\n\n" : "") + "# Câbles de l'Excel\n" + (site || !ajoutes.length ? "" : `site ${siteParDefaut}\n`)
+    + [...ajoutes.map((x) => `${x.genre} ${x.nom}${site ? ` | @${site}` : ""}`), ...lignes].join("\n") + "\n";
+  return { texte: t, cables: lignes.length, ajoutes: ajoutes.map((x) => x.nom), occupes };
+}
+
+/**
+ * Complète une carte avec un autre tableau du même site : les équipements qu'elle n'a pas (ni par le nom, ni par
+ * l'IP), puis leurs câbles. Rien de ce qui est déjà écrit ne change.
+ */
+export function completer(texte: string, autre: string): { texte: string; ajoutes: number; cables: number; occupes: string[] } {
+  const ici = analyser(texte), la = analyser(autre), sites = regroupement(ici.sites.map((s) => s.nom));
+  const ipDe = (e: Equipement) => e.ip?.split("/")[0], connus = new Map<string, string>(), lignes: string[] = [];
+  const trouver = (e: Equipement) => ici.equipements.find((x) => cleNom(x.nom) === cleNom(e.nom)) ?? (ipDe(e) ? ici.equipements.find((x) => ipDe(x) === ipDe(e)) : undefined);
+  for (const e of la.equipements) {
+    const deja = trouver(e);
+    connus.set(e.nom, deja?.nom ?? e.nom);
+    if (deja) continue;
+    const site = e.site === SITE_DEFAUT && ici.sites.length ? ici.sites[0].nom : sites.ranger(e.site), lieux = regroupement(ici.equipements.filter((x) => x.site === site && x.point).map((x) => x.point!));
+    lignes.push([`${e.genre} ${e.nom}`, e.ip, ...e.infos, `site=${site}`, e.point && `point=${lieux.ranger(e.point)}`, e.baie && `baie=${e.baie}`, ...e.kv.map(([k, v]) => `${k}=${v}`)].filter(Boolean).join(" | "));
+  }
+  const genre = new Map(la.equipements.map((e) => [e.nom, e.genre])), bout = (nom: string, port?: string): Bout => ({ nom: connus.get(nom)!, port: port ?? "", genre: genre.get(nom)! });
+  const t = lignes.length ? `${texte.trimEnd()}\n\n# Ajoutés d'un tableau\n${lignes.join("\n")}\n` : texte;
+  const r = brancher(t, la.liaisons.filter((l) => connus.has(l.a) && connus.has(l.b)).map((l) => ({ a: bout(l.a, l.portA), b: bout(l.b, l.portB), fibre: l.media === "fibre", source: "", options: [l.media, l.mode, l.vlans && `vlan=${l.vlans}`, l.libelle].filter(Boolean).join(" | ") })));
+  return { texte: r.texte, ajoutes: lignes.length, cables: r.cables, occupes: r.occupes };
+}
+
 /** Ajoute les caméras d'un fichier ; un nouvel import du même fichier remplace l'ancien. */
-export function ajouterCameras(avant: Cameras | undefined, fiches: FicheCamera[], source: string): Cameras {
+export function ajouterCameras(avant: Cameras | undefined, fiches: FicheCamera[], source: string, liens: Lien[] = []): Cameras {
   return {
     sources: [...(avant?.sources ?? []).filter((s) => s.nom !== source), { nom: source, date: new Date().toISOString(), lignes: fiches.length }],
     fiches: [...(avant?.fiches ?? []).filter((f) => f.source !== source), ...fiches],
+    liens: [...(avant?.liens ?? []).filter((f) => f.source !== source), ...liens],
   };
+}
+
+const COMMENCE_BATIMENT = /^(batiment|bat|building|bldg|immeuble|pavillon|bloc|aile|parking|local|site|entree|accueil)\b/;
+/**
+ * Un Excel qui n'a que le nom et la position GPS : ses caméras existent aussi hors de la Carte GPS.
+ * Les bâtiments (« Bâtiment A », « Parking », sans IP), eux, restent de simples points sur la carte.
+ */
+export function fichesDesPositions(p: Positions | null | undefined, inv?: Inventaire): FicheCamera[] {
+  const connus = inv ? new Set(placer(inv, p).filter((x) => x.lieu).map((x) => x.nom)) : new Set<string>();
+  return (p?.points ?? []).filter((x) => x.nom && x.source !== PLACE_A_LA_MAIN && !connus.has(x.nom) && !estSwitch(x.nom)
+    && (x.ip || !COMMENCE_BATIMENT.test(x.nom.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase())))
+    .map((x) => ({ nom: x.nom, ip: x.ip, mac: "", modele: "", source: x.source }));
 }
 
 /** Les unités d'un export Genetec, vues comme des fiches (leurs noms servent aussi). */

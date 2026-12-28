@@ -15,7 +15,7 @@
  * À part : les pannes trouvées (caméras hors ligne, liens en erreur…), qui
  * relèvent du dépannage plutôt que de la sécurité.
  */
-import { lireMasque, type Equipement, type Genre, type Inventaire } from "./saisie.ts";
+import { chezLeClient, lireMasque, type Equipement, type Genre, type Inventaire } from "./saisie.ts";
 import { controlerSysteme, joursEnregistrement, systemesParEquipement, type Systeme } from "./systeme.ts";
 import { listerCameras } from "./cameras.ts";
 import { regrouperConstats } from "./controles.ts";
@@ -144,7 +144,8 @@ export function analyserSecurite(inv: Inventaire, genetec?: Genetec | null, syst
   const eq = inv.equipements;
   const parNom = new Map(eq.map((e) => [e.nom, e]));
   const de = (g: Genre[]) => eq.filter((e) => g.includes(e.genre));
-  const voisin = (e: Equipement) => /voisin/i.test(val(e, "source") ?? "");
+  // Ni les voisins seulement aperçus, ni les switchs du client : on n'a pas la main dessus.
+  const voisin = (e: Equipement) => /voisin/i.test(val(e, "source") ?? "") || chezLeClient(e);
   const cameras = de(["camera"]), switchs = de(["switch"]).filter((s) => !voisin(s)), serveurs = de(VIDEO_SRV);
   const releve = switchs.some((s) => val(s, "ports-relevés") || val(s, "firmware") || val(s, "releve-date"));
   const cg = comparerGenetec(inv, genetec), vms = nomLogiciel(genetec);
@@ -190,7 +191,8 @@ export function analyserSecurite(inv: Inventaire, genetec?: Genetec | null, syst
   };
   const mesures: Mesure[] = [];
   const mesure = (m: Brouillon) => { mesures.push(fabriquer(m)); };
-  const RELEVE = "Se voit avec un relevé des switchs (« Relever les switchs.bat ») : à importer.";
+  const RELEVE = !switchs.length && eq.some(chezLeClient) ? "Switchs gérés par le client : à voir avec lui."
+    : "Se voit avec un relevé des switchs (« Relever les switchs.bat ») : à importer.";
 
   /* ======================= CLASSE 1 · INDISPENSABLE ======================= */
 
@@ -324,7 +326,7 @@ export function analyserSecurite(inv: Inventaire, genetec?: Genetec | null, syst
 
   // Tout relevé, carte et sauvegardes à jour.
   const elAJour: Element[] = [];
-  eq.filter((e) => voisin(e) && RESEAU.includes(e.genre)).forEach((e) => {
+  eq.filter((e) => voisin(e) && !chezLeClient(e) && RESEAU.includes(e.genre)).forEach((e) => {
     const l = liensDe(e.nom)[0];
     const ou = l ? (l.a === e.nom ? `${l.b} port ${l.portB ?? "?"}` : `${l.a} port ${l.portA ?? "?"}`) : "";
     elAJour.push({ cible: e.nom, texte: `vu${ou ? ` sur ${ou}` : ""} mais pas relevé : ajouter son IP dans switchs.txt`, commandes: [] });

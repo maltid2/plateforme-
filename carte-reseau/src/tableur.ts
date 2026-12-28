@@ -9,6 +9,7 @@
  * Type, Nom, IP, Modèle, Site, Lieu, Baie, Branché sur, Port, Port local,
  * VLAN, Ports RJ45, SFP, WAN, Passerelle, Câble, Remarque.
  */
+import { cleNom, regroupement } from "./noms.ts";
 import { GENRES, genreDe, type Genre } from "./saisie.ts";
 
 /* ---------------- lecture du fichier ---------------- */
@@ -20,8 +21,13 @@ export type Feuille = {
   tableaux?: { nom: string; ref: string; total?: number }[];
 };
 
+/** Onglets du modèle de l'outil qui expliquent : jamais importés. */
+export const ONGLETS_AIDE = ["Mode d'emploi", "Exemple"];
 /** Lit un .xlsx (tous ses onglets, dans l'ordre) ou un .csv (un seul). */
 export async function lireTableur(nom: string, donnees: ArrayBuffer): Promise<Feuille[]> {
+  return (await lireFeuilles(nom, donnees)).filter((f) => !ONGLETS_AIDE.includes(f.nom));
+}
+async function lireFeuilles(nom: string, donnees: ArrayBuffer): Promise<Feuille[]> {
   const octets = new Uint8Array(donnees);
   // « PK » : un zip, donc un classeur Excel.
   if (octets[0] === 0x50 && octets[1] === 0x4b) return lireXlsx(octets);
@@ -172,11 +178,11 @@ const plat = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
 /** Titres de colonnes reconnus (sans accents, en minuscules). L'ordre compte : le plus précis d'abord. */
 const TITRES: [Champ, RegExp][] = [
   // Onglet de liaisons : « De / Port A / Vers / Port B ».
-  ["de", /^(de|depuis|equipement a|extremite a|origine|cote a|equipement 1|equipement source)$/],
+  ["de", /^(de|du|depuis|depart|source|tenant|(equipement|extremite|cote|point|bout|appareil) (a|1|(de )?depart|source|tenant)|origine|de equipement)$/],
   ["passerelle", /^(ip )?(passerelle|gateway|gw|default gateway|passerelle par defaut)( ip)?$/],
-  ["monport", /^(port (local|de l equipement|equipement|source|depart|camera|cam|serveur|nvr|nas|poste|pc|borne|ap|imprimante|automate|carte|nic|eth)|mon port|son port|port a|local port|port cote equipement)$/],
-  ["port", /^(prise|n prise|port( du)?( switch| commutateur)?|port sw|port arrivee|port b|n port|no port|numero de port|interface|remote port|port distant|port (switch )?amont|port uplink|port d arrivee|port cote switch|port de raccordement|port brassage)$/],
-  ["vers", /^(branche sur|branche|connecte a|connecte sur|relie a|switch|sw|switch amont|uplink|amont|parent|equipement amont|vers|destination|raccorde a|sur|equipement b|extremite b|cote b|equipement 2|equipement destination|commutateur|switch de raccordement|raccordement|raccorde sur|connexion|uplink switch)$/],
+  ["monport", /^(port (de )?(depart|origine|tenant)( entre deux switchs( seulement)?)?|port (local|de l equipement|equipement|source|depart|camera|cam|serveur|nvr|nas|poste|pc|borne|ap|imprimante|automate|carte|nic|eth)|mon port|son port|port a|local port|port cote equipement)$/],
+  ["port", /^(prise|n prise|port( d[eu]| sur( le)?)?( switch| commutateur)|port|switch port n|(n|no|num|numero)( de| du)? port( d[eu])?( switch)?|nport|port sw|port arrivee|port (d |de )?(arrivee|destination|aboutissant)|port b|n port|no port|numero de port|interface|remote port|port distant|port (switch )?amont|port uplink|port d arrivee|port cote switch|port de raccordement|port brassage)$/],
+  ["vers", /^(arrivee|aboutissant|(nom )?(d[eu] )?(switch|commutateur)( port| et port| de rattachement| de raccordement| d acces| associe)?|(branchee?|raccordee?|connectee?|reliee?) (sur|a|au)( le)?( switch)?|vers (switch|equipement)|(equipement|extremite|cote|point|bout|appareil) (b|2|(d )?arrivee|destination|aboutissant)|branche|connecte a|connecte sur|relie a|switch|sw|switch amont|uplink|amont|parent|equipement amont|vers|destination|raccorde a|sur|equipement b|extremite b|cote b|equipement 2|equipement destination|commutateur|switch de raccordement|raccordement|raccorde sur|connexion|uplink switch)$/],
   ["ports", /^((nb|nombre|total)( de)? )?ports?( rj45| cuivre| ethernet| total)?$|^(ports? )?(rj45|cuivre)$|^capacite( ports?)?$|^nb ports? rj45$/],
   ["sfp", /^((nb|nombre)( de)? )?(sfp\+?|cages? sfp|ports? sfp|ports? fibre|fibre|uplinks? sfp)$/],
   ["wan", /^((nb|nombre)( de)? )?(ports? )?wan$/],
@@ -184,14 +190,14 @@ const TITRES: [Champ, RegExp][] = [
   ["mac", /^((adresse )?mac|mac address|adresse physique|adr mac)$/],
   ["masque", /^(masque( de sous reseau)?|netmask|subnet( mask)?|mask|sous reseau|cidr)$/],
   ["type", /^(type|genre|categorie|famille|type d equipement|nature)$/],
-  ["nom", /^(nom|name|hostname|hote|nom d hote|equipement|designation|libelle|identifiant|id|nom equipement|nom du materiel|appareil|device)$/],
+  ["nom", /^((nom|libelle|repere|n)( d[eu]| de la| de l)? (cameras?|cam|equipement|materiel|appareil|peripherique)|cameras?|cam|(equipement|materiel|appareil|peripherique) (raccorde|connecte|branche|relie)|nom|name|hostname|hote|nom d hote|equipement|designation|libelle|identifiant|id|nom equipement|nom du materiel|appareil|device)$/],
   ["ip", /^((adresse )?ip|adresse|ip address|adresse ip v4|ipv4|adresse reseau|ip v4|ip fixe|ip de gestion|ip admin)$/],
   ["modele", /^(modele|model|reference|ref|marque|marque modele|materiel)$/],
   ["site", /^(site|ville|agence|client|etablissement|commune)$/],
   ["lieu", /^(lieu|batiment|emplacement|point|local|salle|localisation|ecole|zone|etage)$/],
   ["baie", /^(baie|rack|armoire|baie de brassage)$/],
   ["vlan", /^(vlans?|vlan id)$/],
-  ["cable", /^(cable|media|support|type de cable|liaison|lien)$/],
+  ["cable", /^(cable|media|support|(type|nature)( de| du)? (cable|liaison|lien|media|support)|liaison|lien)$/],
   ["remarque", /^(remarques?|commentaires?|notes?|observations?|description|info|infos)$/],
 ];
 
@@ -214,6 +220,7 @@ export function portExcel(v: string): string {
     const reste = s.replace(/rj\s*-?\s*45/g, " ").replace(/(^|\s)(port|n|no|num|numero|cuivre|ethernet|lan)(?=\s|\d|$)/g, " ").replace(/[-:#.]/g, " ").trim();
     if (/^\d+$/.test(reste)) return reste;
   }
+  if (/^p\s*\d+$/.test(s)) return s.replace(/\D/g, "");   // « P5 »
   return t.replace(/\s+/g, "");
 }
 
@@ -221,6 +228,9 @@ export function portExcel(v: string): string {
 export function versEtPort(v: string): { nom: string; port: string } {
   const t = v.trim();
   const m = t.match(/^(.+?)\s*(?:\(\s*(?:port\s*)?([^()]+?)\s*\)|:\s*(\S+)|\s+port\s+(\S+)|\s+\/\s+(\S+)|\s+-\s+(?:port\s*)?(\S+))$/i);
+  // « SW-1 P5 », « SW-1 Gi1/0/5 » ; et « SW-1 24 » si le nom du switch se suffit (« SW 1 » reste un nom).
+  const p = m ? null : t.match(/^(.+?)\s+(p\s*\d+|[a-z]{1,4}\d+\/[\d/]+|sfp\+?\s*\d+)$/i) ?? t.match(/^(\S*[-_\d]\S*)\s+(\d{1,2})$/);
+  if (p) return { nom: p[1].trim(), port: p[2].trim() };
   if (!m) return { nom: t, port: "" };
   return { nom: m[1].trim(), port: (m[2] ?? m[3] ?? m[4] ?? m[5] ?? m[6] ?? "").trim() };
 }
@@ -259,14 +269,20 @@ function deviner(type: string, nom: string): Genre | undefined {
     if (/routeur|router|box|passerelle/.test(t)) return "passerelle";
     if (/wifi|borne|point d acces/.test(t)) return "borne";
   }
-  const debut = nom.toLowerCase().match(/^[a-z]+/)?.[0] ?? "";
-  return genreDe(debut);
+  // « CAM-12 », sinon un mot connu ailleurs dans le nom : « ILM-CAM 1 », « PARKING_SW2 ».
+  const mots = nom.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/[a-z]+/g) ?? [];
+  const debut = genreDe(/^[a-z]/i.test(nom) ? mots[0] ?? "" : "");
+  if (debut) return debut;
+  const g = mots.slice(1).map((m) => (/^(dome|ptz|bullet)$/.test(m) ? "camera" : m.length > 1 && m !== "ap" && m !== "box" ? genreDe(m) : undefined)).find(Boolean);
+  return g ?? (/^(dome|ptz|bullet)$/.test(mots[0] ?? "") ? "camera" : undefined);
 }
 
 export type ResultatImport = {
   texte: string; equipements: number; liaisons: number; ignorees: number;
   onglets: { nom: string; lu: string }[];   // ce qui a été fait de chaque onglet
   manquantes: string[];
+  /** Sites et emplacements écrits de plusieurs façons, rangés ensemble : « « creteil » rangé avec « Créteil » ». */
+  regroupes?: string[];
 };
 
 /** Noms d'onglet ou de tableau qui ne disent rien du site (« Feuil1 », « Tableau1 »…). */
@@ -276,16 +292,16 @@ const ONGLET_BANAL = /^(feuil|feuille|sheet|onglet|tableau|table|tab|tbl|inventa
 type Bloc = { onglet: string; nom: string; titre: string; lignes: string[][] };
 
 const nbCases = (l: string[]) => l.filter((c) => String(c ?? "").trim()).length;
-/** Ce qu'une colonne veut dire : un champ, « info » (gardée telle quelle) ou « ignorer ». */
-export type Sens = Champ | "info" | "ignorer";
+/** Ce qu'une colonne veut dire : un champ, « info » (gardée telle quelle), « gps » (lue par la Carte, jamais écrite dans le texte) ou « ignorer ». */
+export type Sens = Champ | "info" | "gps" | "ignorer";
 /** Libellés pour la fenêtre de correspondance, dans l'ordre où on les propose. */
 export const SENS: [Sens, string][] = [
   ["nom", "Nom de l'équipement"], ["type", "Type (switch, caméra…)"], ["ip", "Adresse IP"], ["masque", "Masque"],
   ["modele", "Modèle"], ["serie", "N° de série"], ["mac", "Adresse MAC"], ["site", "Site"], ["lieu", "Lieu / bâtiment"],
-  ["baie", "Baie"], ["vers", "Branché sur (switch)"], ["port", "Port du switch"], ["monport", "Port de l'équipement"],
+  ["baie", "Baie"], ["vers", "Branché sur (switch)"], ["port", "Port du switch"], ["monport", "Port de départ (entre deux switchs)"],
   ["cable", "Câble (fibre, RJ45…)"], ["vlan", "VLAN"], ["ports", "Nombre de ports RJ45"], ["sfp", "Nombre de SFP"],
   ["wan", "Ports WAN"], ["passerelle", "Passerelle"], ["remarque", "Remarque"], ["de", "De (onglet de liaisons)"],
-  ["info", "Garder en information"], ["ignorer", "Ignorer"],
+  ["info", "Garder en information"], ["gps", "Position GPS (pour la Carte)"], ["ignorer", "Ignorer"],
 ];
 /**
  * Colonnes au titre inconnu : on regarde ce qu'elles contiennent. Une colonne
@@ -323,6 +339,18 @@ function deduire(titres: string[], donnees: string[][], connus: (Sens | undefine
       if (i !== undefined) res[i] = "port";
     }
   }
+  // « Switch port » peut nommer le switch et son port (« SW-1 / 5 »), ou seulement le port.
+  const iVers = res.indexOf("vers");
+  if (iVers >= 0 && /port$/.test(plat(titres[iVers] ?? "")) && !a("port") && part(valeurs(iVers).map(portExcel), /^(\d{1,3}|SFP\d+|[A-Za-z]{1,10}\d+(\/\d+){1,2})$/) >= 0.7) {
+    res[iVers] = "port";
+    const autre = titres.findIndex((t, i) => i !== iVers && sensDe(t) === "vers");
+    if (autre >= 0) res[autre] = "vers";
+  }
+  // « Extrémité 1, Port 1, Extrémité 2, Port 2 » : le numéro du port est celui du bout.
+  if (a("de") && a("vers")) titres.forEach((t, i) => {
+    const bout = plat(t).match(/^(?:n |numero )?port (?:cote )?([ab12])$/)?.[1];
+    if (bout) res[i] = "a1".includes(bout) ? "monport" : "port";
+  });
   // Le type : une colonne aux mots de types connus (switch, caméra, serveur…).
   if (!a("type")) {
     const i = inconnus().find((k) => { const v = valeurs(k); return v.length > 0 && v.filter((x) => deviner(x, "")).length / v.length >= 0.7; });
@@ -339,12 +367,17 @@ const sensDe = (titre: string): Sens | undefined => {
   const f = forcees?.get(t);
   if (f) return f;
   if (/^vlan/.test(t)) return "vlan";
+  if (/^en clair/.test(t)) return "ignorer";   // la phrase que l'outil écrit lui-même dans son Excel
+  if (/^(lat|latitude|lon|lng|long|longitude|gps|coord|coordonnees?|orientation|azimut)\b/.test(t) || /lat.*lon/.test(t)) return "gps";
   return TITRES.find(([, re]) => re.test(t))?.[0];
 };
-const champsDe = (l: string[]) => l.map((c) => { const s = sensDe(c); return s === "info" || s === "ignorer" ? undefined : s; });
+const champsDe = (l: string[]) => l.map((c) => { const s = sensDe(c); return s === "info" || s === "ignorer" || s === "gps" ? undefined : s; });
 const estEntete = (l: string[]) => {
   const c = champsDe(l);
-  return c.includes("nom") || (c.includes("de") && c.includes("vers")) || (c.includes("ip") && c.includes("type"));
+  // « Caméra » est aussi un type d'équipement : c'est un titre seulement si d'autres titres suivent.
+  const nom = l[c.indexOf("nom")], sur = c.includes("nom") && !/^cam(era)?s?$/.test(plat(String(nom ?? "")));
+  if (c.includes("nom") && !sur) return (["ip", "vers", "port", "mac", "type"] as Champ[]).some((x) => c.includes(x)) || l.some((x) => sensDe(x) === "gps");
+  return sur || (c.includes("de") && c.includes("vers")) || (c.includes("ip") && c.includes("type"));
 };
 /** Le titre posé au-dessus d'un tableau (1 ou 2 cases remplies sur la ligne). */
 function titreAuDessus(lignes: string[][], haut: number, plancher: number): { texte: string; ligne: number } {
@@ -437,6 +470,20 @@ function convertir(entree: Feuille[] | string[][]): ResultatImport {
   const liaisons: string[] = [];
   const onglets: ResultatImport["onglets"] = [];
   const vus = new Set<string>();
+  /** Tout ce que les câbles nomment : ce qui n'a pas sa propre ligne est ajouté à la fin, pour qu'aucun câble ne se perde. */
+  const nommes = new Map<string, { nom: string; genre: Genre; site: string }>();
+  const nommer = (nom: string, defaut: Genre, site = "") => { if (nom && !nommes.has(nom.toLowerCase())) nommes.set(nom.toLowerCase(), { nom, genre: deviner("", nom) ?? defaut, site }); };
+  // « Créteil Soleil » / « creteil soleils », « Bâtiment A » / « bat a », « SW PARKING » / « sw-parking » : une seule écriture.
+  const sites = regroupement(), lieux = new Map<string, ReturnType<typeof regroupement>>(), ecritures = new Map<string, string>(), ips = new Map<string, string>();
+  const lieuDe = (site: string, sorte: string, v: string) => { const k = `${sorte}§${site}`; if (!lieux.has(k)) lieux.set(k, regroupement()); return lieux.get(k)!.ranger(v); };
+  const ecrit = (nom: string, ip = "") => {
+    const cle = cleNom(nom), deja = ecritures.get(cle);
+    // Deux lignes aux noms presque pareils mais à deux adresses : deux équipements.
+    if (deja && ip && ips.has(deja) && ips.get(deja) !== ip) return nom;
+    if (!deja) ecritures.set(cle, nom);
+    if (ip) ips.set(deja ?? nom, ip);
+    return deja ?? nom;
+  };
   const vuesCol = new Set<Champ>();
   let equipements = 0, ignorees = 0, nbLiens = 0;
 
@@ -447,7 +494,7 @@ function convertir(entree: Feuille[] | string[][]): ResultatImport {
     const { iTitre, sens } = enteteDe(pleines);
     if (iTitre < 0) { onglets.push({ nom: etiquette, lu: pleines.length ? "ignoré (pas de colonne « Nom »)" : "vide" }); continue; }
     const col = new Map<Champ, number>();
-    sens.forEach((c, i) => { if (c && c !== "info" && c !== "ignorer" && !col.has(c)) col.set(c, i); });
+    sens.forEach((c, i) => { if (c && c !== "info" && c !== "gps" && c !== "ignorer" && !col.has(c)) col.set(c, i); });
     col.forEach((_v, k) => vuesCol.add(k));
     // Toutes les colonnes « VLAN… » (VLAN 1, VLAN 2, VLAN vidéo…) comptent.
     const colsVlan = sens.map((c, i) => (c === "vlan" ? i : -1)).filter((i) => i >= 0);
@@ -469,26 +516,29 @@ function convertir(entree: Feuille[] | string[][]): ResultatImport {
     });
     const pris = new Set([...col.values(), ...colsVlan, ...[...groupes.values()].flatMap((g) => Object.values(g))]);
     const autres: [number, string][] = pleines[iTitre].map((t, i): [number, string] => [i, propre(String(t ?? "")).replace(/[=:]/g, " ").trim()])
-      .filter(([i, t]) => t && !pris.has(i) && sens[i] !== "ignorer" && !/^colonne\s*\d+$/i.test(t) && !/^(site|point|baie|ports?|sfp|wan|vlans?|passerelle|sur|trunk|access)$/i.test(t));
+      .filter(([i, t]) => t && !pris.has(i) && sens[i] !== "ignorer" && sens[i] !== "gps" && !/^colonne\s*\d+$/i.test(t) && !/^(site|point|baie|ports?|sfp|wan|vlans?|passerelle|sur|trunk|access)$/i.test(t));
     const vlanDe = (l: string[]) => vlansDe(colsVlan.map((i) => l[i] ?? ""));
     const media = (l: string[], i?: number) => {
       const c = plat(i === undefined ? lire(l, "cable") : propre(l[i] ?? ""));
-      return /dac|twinax|direct attach/.test(c) ? "dac" : /fibre|fiber|optique|sfp/.test(c) ? "fibre" : /coax|bnc|rg ?59|rg ?6\b/.test(c) ? "coax"
+      return /dac|twinax|direct attach/.test(c) ? "dac" : /fibre|fiber|optique|sfp|\bfo\b|monomode|multimode|\bo[ms] ?[1-5]\b/.test(c) ? "fibre" : /coax|bnc|rg ?59|rg ?6\b/.test(c) ? "coax"
         : /rs ?232|rs ?485|rs ?422|serie|modbus|\bcom\b/.test(c) ? "serie" : /usb/.test(c) ? "usb"
-        : /rj|cuivre|copper|ethernet/.test(c) ? "rj45" : /radio|wifi|4g|5g/.test(c) ? "radio" : /vpn/.test(c) ? "vpn" : "";
+        : /rj|cuivre|copper|ethernet|\bcat ?\d|[fu] ?utp|ftp/.test(c) ? "rj45" : /radio|wifi|4g|5g/.test(c) ? "radio" : /vpn/.test(c) ? "vpn" : "";
     };
 
-    // Bloc de liaisons (De / Vers, sans colonne Nom).
-    if (!col.has("nom") && col.has("de")) {
+    // Onglet « Câbles » écrit avec une colonne « Équipement » : c'est un départ de câble, pas une nouvelle fiche.
+    if (col.has("nom") && col.has("vers") && !col.has("de") && !col.has("type") && !col.has("ip") && /\b(cables?|cablage|liaisons?|liens?|brassage|raccordements?)\b/.test(plat(`${onglet} ${bloc.titre} ${bloc.nom}`))) { col.set("de", col.get("nom")!); col.delete("nom"); }
+    // Bloc de liaisons (De / Vers).
+    if (col.has("de") && col.has("vers") && !col.has("ip")) {
       let n = 0;
       for (const l of pleines.slice(iTitre + 1)) {
         if (estEntete(l)) continue;
         const va = versEtPort(lire(l, "de")), vb = versEtPort(lire(l, "vers"));
-        const a = nomPropre(va.nom), b = nomPropre(vb.nom);
+        const a = ecrit(nomPropre(va.nom)), b = ecrit(nomPropre(vb.nom));
         if (!a || !b) { ignorees++; continue; }
+        nommer(a, "autre"); nommer(b, "switch");
         const pa = portExcel(lire(l, "monport") || va.port), pb = portExcel(lire(l, "port") || vb.port);
         const vlan = vlanDe(l), rem = lire(l, "remarque").replace(/=/g, "-");
-        liaisons.push([`${a}${pa ? `:${pa}` : ""} -> ${b}${pb ? `:${pb}` : ""}`, media(l), vlan ? `vlan=${vlan}` : "", rem].filter(Boolean).join(" | "));
+        liaisons.push([`${a}${pa ? `:${pa}` : ""} -> ${b}${pb ? `:${pb}` : ""}`, media(l) || (col.has("type") ? media(l, col.get("type")) : ""), vlan ? `vlan=${vlan}` : "", rem].filter(Boolean).join(" | "));
         n++;
       }
       nbLiens += n;
@@ -504,45 +554,58 @@ function convertir(entree: Feuille[] | string[][]): ResultatImport {
       if (!pv || ONGLET_BANAL.test(pv)) continue;
       const g = genreDe(pv) ?? genreDe(pv.replace(/s$/, "")) ?? genreDe((pv.split(" ")[0] ?? "").replace(/s$/, ""));
       if (g) { genreBloc ??= g; continue; }
-      if (!siteBloc) siteBloc = v;
+      if (/\bcameras?\b/.test(pv)) { genreBloc ??= "camera"; continue; }
+      if (!siteBloc) siteBloc = sites.ranger(v);
     }
+    if (/^cam|camera/.test(plat(String(pleines[iTitre][col.get("nom") ?? -1] ?? "")))) genreBloc ??= "camera";   // titre « Caméra », « Nom caméra »
     if (siteBloc) vuesCol.add("site");
     sortie.push("", `# ${etiquette}`);
+    // Tableau de brassage (« Switch | Port | Équipement ») : le nom du switch n'est écrit qu'une fois, puis la case est vide.
+    const brassage = col.has("vers") && col.has("port") && col.get("vers")! < col.get("nom")!;
+    let dernierVers = "";
     let dernierSite = "";
     let n = 0;
     for (const l of pleines.slice(iTitre + 1)) {
       if (estEntete(l)) continue;
-      const nom = nomPropre(lire(l, "nom"));
+      const ip = lire(l, "ip").match(/\d{1,3}(\.\d{1,3}){3}(\/\d{1,2})?/)?.[0];
+      const nom = ecrit(nomPropre(lire(l, "nom")), ip);
       if (!nom) { ignorees++; continue; }
-      if (vus.has(nom.toLowerCase())) { sortie.push(`# Déjà vu, ignoré : ${nom}`); ignorees++; continue; }
+      const versLu = lire(l, "vers") || (brassage && lire(l, "port") ? dernierVers : "");
+      if (versLu) dernierVers = versLu;
+      // « SW-1 port 5 », « SW-1:5 », « SW-1 / Gi1/0/5 » dans la seule case Branché sur.
+      const { nom: versBrut, port: portDansVers } = col.has("port") && lire(l, "port") ? { nom: versLu, port: "" } : versEtPort(versLu);
+      const vers = ecrit(nomPropre(versBrut));
+      const port = portExcel(lire(l, "port") || portDansVers);
+      const monport = portExcel(lire(l, "monport"));
+      const vlan = vlanDe(l);
+      const opts = [media(l), vlan ? `vlan=${vlan}` : ""].filter(Boolean);
+      const cable = () => liaisons.push([`${nom}${monport ? `:${monport}` : ""} -> ${vers}${port ? `:${port}` : ""}`, ...opts].join(" | "));
+      if (vers) nommer(vers, "switch", sites.ranger(lire(l, "site")) || siteBloc);
+      if (vus.has(nom.toLowerCase())) {
+        // Déjà décrit plus haut : si cette ligne donne un câble, c'est le câble qui compte.
+        if (vers) { cable(); nbLiens++; } else { sortie.push(`# Déjà vu, ignoré : ${nom}`); ignorees++; }
+        continue;
+      }
       vus.add(nom.toLowerCase());
       const genre = deviner(lire(l, "type"), nom) ?? genreBloc ?? "autre";
       const p: string[] = [`${genre} ${nom}`];
-      const ip = lire(l, "ip").match(/\d{1,3}(\.\d{1,3}){3}(\/\d{1,2})?/)?.[0];
       if (ip) p.push(ip);
       const modele = lire(l, "modele"); if (modele) p.push(modele.replace(/=/g, "-"));
       // Case Site vide : le site du tableau (titre, nom), sinon celui de la ligne
       // du dessus (cellules fusionnées). Sans site du tout, l'équipement
       // rejoint le site de ce à quoi il est branché.
-      const siteLu = lire(l, "site") || siteBloc || dernierSite;
+      const siteLu = sites.ranger(lire(l, "site")) || siteBloc || dernierSite;
       if (siteLu) { p.push(`site=${siteLu}`); dernierSite = siteLu; }
-      const lieu = lire(l, "lieu"); if (lieu) p.push(`point=${lieu}`);
-      const baie = lire(l, "baie"); if (baie) p.push(`baie=${baie}`);
+      const lieu = lieuDe(siteLu, "lieu", lire(l, "lieu")); if (lieu) p.push(`point=${lieu}`);
+      const baie = lieuDe(`${siteLu}§${lieu}`, "baie", lire(l, "baie")); if (baie) p.push(`baie=${baie}`);
       const gw = lire(l, "passerelle").match(/\d{1,3}(\.\d{1,3}){3}(\/\d{1,2})?/)?.[0]; if (gw) p.push(`passerelle=${gw}`);
       const { rj, sfp } = portsEtSfp(lire(l, "ports"), lire(l, "sfp"));
       if (rj) p.push(`ports=${rj}`);
       if (sfp) p.push(`sfp=${sfp}`);
       const wan = nombreDe(lire(l, "wan")); if (wan) p.push(`wan=${wan}`);
-      const vlan = vlanDe(l);
-      // « SW-1 port 5 », « SW-1:5 », « SW-1 / Gi1/0/5 » dans la seule case Branché sur.
-      const { nom: versBrut, port: portDansVers } = versEtPort(lire(l, "vers"));
-      const vers = nomPropre(versBrut);
-      const port = portExcel(lire(l, "port") || portDansVers);
-      const monport = portExcel(lire(l, "monport"));
-      const opts = [media(l), vlan ? `vlan=${vlan}` : ""].filter(Boolean);
       if (vers && monport) {
         // Port à port (deux switchs) : une liaison à part, écrite après tous les équipements.
-        liaisons.push([`${nom}:${monport} -> ${vers}${port ? `:${port}` : ""}`, ...opts].join(" | "));
+        cable();
         if (vlan) p.push(`vlan=${vlan}`);
         nbLiens++;
       } else if (vers) {
@@ -555,8 +618,9 @@ function convertir(entree: Feuille[] | string[][]): ResultatImport {
       // Les autres colonnes (date de pose, garantie, firmware…) restent en informations.
       for (const [i, cle] of autres) { const v = propre(l[i] ?? "").replace(/=/g, "-"); if (v) p.push(`${cle}=${v}`); }
       for (const g of groupes.values()) {
-        const v2 = g.vers !== undefined ? nomPropre(propre(l[g.vers] ?? "")) : "";
+        const v2 = g.vers !== undefined ? ecrit(nomPropre(propre(l[g.vers] ?? ""))) : "";
         if (!v2) continue;
+        nommer(v2, "switch");
         const p2 = g.port !== undefined ? portExcel(propre(l[g.port] ?? "")) : "";
         const m2 = g.monport !== undefined ? portExcel(propre(l[g.monport] ?? "")) : "";
         liaisons.push([`${nom}${m2 ? `:${m2}` : ""} -> ${v2}${p2 ? `:${p2}` : ""}`, g.cable !== undefined ? media(l, g.cable) : ""].filter(Boolean).join(" | "));
@@ -571,24 +635,13 @@ function convertir(entree: Feuille[] | string[][]): ResultatImport {
   }
   if (!equipements && !liaisons.length)
     throw new Error("Je ne trouve pas la ligne de titres : il faut au moins une colonne « Nom » (ou « Équipement », « Hostname »).");
+  const oublies = [...nommes].filter(([k]) => !vus.has(k)).map(([, x]) => x);
+  if (oublies.length) {
+    sortie.push("", "# Nommés dans les câbles, sans ligne à eux dans le tableau", ...oublies.map((x) => `${x.genre} ${x.nom}${x.site ? ` | site=${x.site}` : ""}`));
+    equipements += oublies.length;
+  }
   if (liaisons.length) sortie.push("", "# Liaisons", ...liaisons);
   const entete = `# Importé d'un tableau : ${onglets.filter((o) => /\d/.test(o.lu)).map((o) => `${o.nom} (${o.lu})`).join(", ")}.`;
   const manquantes = (["type", "ip", "site", "vers", "port"] as Champ[]).filter((c) => !vuesCol.has(c));
-  return { texte: [entete, ...sortie].join("\n") + "\n", equipements, liaisons: nbLiens, ignorees, onglets, manquantes };
-}
-
-/** Un modèle de tableau à remplir dans Excel (CSV « ; », comme l'Excel français). */
-export function modeleCsv(): string {
-  const l = [
-    ["Type", "Nom", "IP", "Masque", "Modèle", "N° de série", "Adresse MAC", "Site", "Lieu", "Baie", "Branché sur", "Port", "Port local", "Câble", "VLAN", "Ports RJ45", "SFP", "Passerelle", "Remarque", "Branché sur 2", "Port 2", "Port local 2", "Câble 2"],
-    ["switch", "SW-CORE", "10.0.0.2", "255.255.255.0", "Cisco 9300", "FOC0000A1", "00:11:22:00:00:01", "Site A", "Bâtiment 1", "Baie A1", "", "", "", "", "10, 20, 30", "48", "4", "10.0.0.1", "cœur de réseau"],
-    ["switch", "SW-ETAGE1", "10.0.0.3", "255.255.255.0", "Cisco 9200", "FOC0000B2", "00:11:22:00:00:02", "Site A", "Bâtiment 1", "Baie A1", "SW-CORE", "SFP1", "SFP1", "fibre", "10, 30", "24", "2", "", ""],
-    ["camera", "CAM-ENTREE", "10.0.30.11", "255.255.255.0", "Dôme 4 MP", "", "", "Site A", "Bâtiment 1", "", "SW-ETAGE1", "3", "", "", "30", "", "", "", ""],
-    ["camera", "CAM-PARKING", "10.0.30.12", "255.255.255.0", "Bullet 4 MP", "", "", "Site A", "Bâtiment 1", "", "SW-ETAGE1", "7", "", "", "30", "", "", "", ""],
-    ["borne", "AP-HALL", "10.0.40.5", "255.255.255.0", "", "", "", "Site A", "Bâtiment 1", "", "SW-ETAGE1", "12", "", "", "40", "", "", "", ""],
-    ["serveur", "SRV-VIDEO", "10.0.0.20", "255.255.255.0", "Dell R650", "", "", "Site A", "Bâtiment 1", "Baie A1", "SW-CORE", "SFP2", "SFP1", "DAC", "10, 30", "2", "2", "", "2 cartes réseau", "SW-ETAGE1", "20", "1", "RJ45"],
-    ["nvr", "NVR-1", "10.0.30.2", "255.255.255.0", "", "", "", "Site A", "Bâtiment 1", "Baie A1", "SW-ETAGE1", "21", "", "", "30", "8", "", "", "8 ports PoE"],
-    ["camera", "CAM-COUR", "10.0.30.13", "255.255.255.0", "Dôme", "", "", "Site A", "Bâtiment 1", "", "NVR-1", "RJ45 3", "", "", "30", "", "", "", ""],
-  ];
-  return "﻿" + l.map((r) => r.map((c) => (/[;"\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(";")).join("\r\n") + "\r\n";
+  return { texte: [entete, ...sortie].join("\n") + "\n", equipements, liaisons: nbLiens, ignorees, onglets, manquantes, regroupes: [sites, ...lieux.values()].flatMap((x) => x.dire()) };
 }

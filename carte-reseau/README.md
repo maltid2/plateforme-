@@ -26,7 +26,7 @@ switch, sans pare-feu ni onduleur.
 
 ## Installer : un seul fichier, rien d'autre
 
-**`topologie-reseau-v4.2.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
+**`topologie-reseau-v4.3.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
 l'ouvre en double-cliquant (Edge, Chrome ou Firefox). Pas d'installation, pas
 de compte, pas de serveur.
 
@@ -36,10 +36,10 @@ de compte, pas de serveur.
   sécurité (`connect-src 'none'`, aucune ressource externe) ; le navigateur
   bloque toute tentative d'envoi. Vérifié : zéro requête réseau en usage.
 - **Les données restent sur le poste**, dans le navigateur qui ouvre le fichier.
-- **Intégrité** : `topologie-reseau-v4.2.html.sha256` donne l'empreinte du fichier
+- **Intégrité** : `topologie-reseau-v4.3.html.sha256` donne l'empreinte du fichier
   livré. Avant de le déployer, vérifiez-la :
   ```powershell
-  Get-FileHash .\topologie-reseau-v4.2.html -Algorithm SHA256
+  Get-FileHash .\topologie-reseau-v4.3.html -Algorithm SHA256
   ```
 - **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
   une courte fenêtre rappelle que le fichier est réservé à la cellule
@@ -107,7 +107,8 @@ la ligne de titres peut être sous un titre de page :
 | IP, Modèle | IP, Adresse IP · Modèle, Référence, Marque |
 | Site, Lieu, Baie | Site, Ville, Agence · Lieu, Bâtiment, Emplacement, Salle · Baie, Rack |
 | Branché sur, Port | Branché sur, Switch, Connecté à, Uplink · Port, Port switch |
-| Port local | Port local, Port de l'équipement — pour un switch relié port à port |
+| Port de départ | Port local, Port de départ — seulement entre deux switchs, routeurs ou pare-feu : une caméra, un poste, un serveur n'ont que le port du switch |
+| Géré par le client | Géré par le client (Oui), Géré par (Client) — switch sans IP ni relevé |
 | *Façon d'écrire un port* | `9`, `RJ45 9`, `Port 9`, `n°9` → port 9 · `SFP 2`, `Fibre 1` → SFP2 · `WAN 1` · `Gi1/0/9`, `Te1` tels quels |
 | Câble, VLAN | Câble (fibre, RJ45, radio, VPN) · VLAN |
 | Ports RJ45, SFP, WAN | Nb ports, Ports RJ45 · SFP, Cages SFP · WAN |
@@ -139,8 +140,20 @@ feuille (titre, ligne de titres, lignes) sont reconnues de la même façon.
 (`VLAN 1`, `VLAN 2`, `VLAN vidéo`…). Sur un switch relié à un autre, ils
 passent sur le lien (trunk).
 
-*Importer › Modèle de tableau* donne un CSV prêt à ouvrir dans
-Excel. Formats lus : `.xlsx` (tous les onglets) et `.csv` ; un ancien `.xls`
+**Les câbles, en clair** : la fenêtre d'import montre les premiers câbles en
+toutes lettres (« CAM-1 est branchée sur SW-PARKING, port 5, en cuivre ») et se
+met à jour quand on corrige une colonne. Sont compris : *Caméra / Switch /
+Port*, *Tenant / Aboutissant*, *Départ / Arrivée*, *Source / Destination*,
+*Extrémité 1 / 2*, « SW-1 / 5 » dans une seule case, et le tableau de brassage
+(*Switch / Port / Équipement raccordé*, switch écrit une seule fois). Un switch
+nommé seulement dans un câble est créé. Les colonnes GPS vont sur la Carte,
+jamais dans le texte.
+
+**L'Excel de l'outil** : *Exporter › Tableau Excel (équipements et câbles)*
+donne la carte affichée, *Importer › Modèle Excel* le même fichier vide. Un
+onglet **Équipements**, un onglet **Câbles** (une ligne = un câble : équipement,
+switch, port, type, et la phrase en clair), un exemple et un mode d'emploi. Il
+se réimporte tel quel. Formats lus : `.xlsx` (tous les onglets) et `.csv` ; un ancien `.xls`
 s'enregistre d'abord en `.xlsx` depuis Excel.
 
 ### Relever les switchs automatiquement
@@ -564,9 +577,17 @@ site et sa fiche, et donne **le switch et le port** où elle est branchée.
   réseau), les **câbles entre bâtiments** (orange pour la fibre) et le câble
   de chaque caméra vers son switch. Un clic sur un bâtiment donne ses
   équipements et ses caméras placées (dont hors ligne) et surligne ses câbles.
-- **Le modèle** : *Importer › Modèle des positions GPS (.csv)* liste les
-  caméras de la carte, il ne reste qu'à remplir la colonne « Latitude,
-  Longitude ».
+- **Le modèle** : *Exporter › Tableau Excel* liste les équipements de la carte,
+  il ne reste qu'à remplir la colonne « Latitude, Longitude ».
+- **Les câbles** : chaque caméra est reliée à son switch, d'après le relevé ou
+  les colonnes *Switch* et *Port* de l'Excel ; la phrase complète s'affiche au
+  survol. Un switch sans position est placé d'office près de ce qui est branché
+  dessus (rond en pointillé) : clic › **Placer au bon endroit**. Le bouton
+  **Câbles** les cache.
+- **Fond flou de près** : la carte de la région s'arrête au zoom 14. L'outil
+  propose alors **Avoir la carte nette** : un script déjà réglé, qui ne
+  télécharge que les rues autour des caméras (zooms 15 à 18, quelques Mo). On
+  glisse ensuite le dossier « Carte nette - SITE » sur l'outil.
 - **Contours dans le fichier** (`src/fonds-carte.json`, ~300 Ko : IGN Admin
   Express / INSEE, Licence Ouverte Etalab, simplifiés par
   `scripts/fonds-carte.mjs`) : départements et communes d'Île-de-France,
@@ -698,12 +719,23 @@ son hôte. Les machines Linux et les hôtes ESXi ne sont pas lus.
 ## Versions
 
 Une seule source : `version` dans `package.json`. Elle s'affiche dans l'outil
-(« Topologie réseau v4.2 ») et donne son nom au fichier livré :
+(« Topologie réseau v4.3 ») et donne son nom au fichier livré :
 `npm run fichier` produit `topologie-reseau-v<majeur.mineur>.html` et son
 empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
+- **v4.3** (noms) — un même site, emplacement ou switch écrit de plusieurs façons est rangé ensemble (`src/noms.ts`) :
+  casse, accents, espaces, tirets, pluriel et une faute de frappe sur les noms longs ; jamais sur un numéro ou un mot
+  court. Un Excel d'un site déjà présent peut le compléter (`completer`, `src/rapprochement.ts`). Dans la saisie en
+  texte, une faute de frappe est signalée, pas corrigée.
+- **v4.3** — câbles compris et écrits en clair : 11 présentations courantes d'Excel reconnues (`src/tableur.ts`,
+  essais dans `test/excel.test.ts`), phrases « CAM-1 est branchée sur SW-PARKING, port 5 » avant l'import, export et modèle
+  Excel à deux onglets (`src/excel.ts`, `src/xlsx.ts`). Carte : câbles des caméras tracés, switch sans position estimé
+  d'après ses câbles, avis quand le fond est agrandi et script « Carte nette » réglé pour le site. 3D : un message au lieu
+  d'une page blanche, reprise après une coupure de la carte graphique, caméras créées même avec un Excel « nom + position ».
+  Switch géré par le client (`gestion=client`, `chezLeClient` dans `src/saisie.ts`) : dessiné avec ses câbles, sans IP ni
+  relevé réclamés, absent des préconisations et de « Où brancher ». Ports demandés seulement aux switchs, routeurs et pare-feu.
 - **v4.2** — import du fond de carte guidé (`src/ui/fondImport.ts`) : l'outil dit de choisir le
   dossier entier (Windows n'y montre pas les fichiers), accepte le dossier glissé, et le
   reconnaît aussi par les autres menus ; `carte.json` donné seul ramène au bon endroit.
@@ -844,7 +876,9 @@ npm run fichier    # reconstruit topologie-reseau-v<version>.html et son emprein
 | `src/systeme.ts` | inventaire des serveurs et PC : lecture, rattachement (MAC, IP, nom), contrôles, dates de fin de suivi de Windows |
 | `src/controles.ts` | caméras en ligne mais à contrôler : règles, gravité, conseils |
 | `src/milestone.ts` | lecture d'un export Milestone, alerte sur les mots de passe |
-| `src/positions.ts` | positions GPS : lecture de l'Excel / CSV, rapprochement avec la carte (switch, port, état Genetec), modèle |
+| `src/positions.ts` | positions GPS : lecture de l'Excel / CSV, rapprochement avec la carte (switch, port, état Genetec), position estimée des switchs |
+| `src/excel.ts`, `src/xlsx.ts`, `src/ui/excel.ts` | l'Excel de l'outil : onglets et phrases en clair, écriture du .xlsx, téléchargement et aperçu avant import |
+| `src/ui/scene3d.ts` | la vue 3D dans la page : chargement, message si elle ne peut pas s'afficher, reprise |
 | `src/vueGps.ts`, `src/ui/gps.ts` | la Carte GPS (tous les sites) et son branchement dans l'outil |
 | `src/fonds-carte.json`, `scripts/fonds-carte.mjs` | fond de carte intégré (départements, communes d'Île-de-France) et le script qui le fabrique |
 | `src/tuiles.ts`, `src/ui/fondsCarte.ts` | fond IGN du site : lecture du dossier `Carte`, rangement sur le poste (IndexedDB), tuiles à afficher |

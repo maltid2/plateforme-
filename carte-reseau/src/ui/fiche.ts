@@ -6,8 +6,8 @@
  */
 import { APPARENCE, COULEUR_TRUNK } from "../apparence.ts";
 import type { Disposition } from "../disposition.ts";
-import { cheminPasserelle, lirePort } from "../facade.ts";
-import { GENRES, LIBELLE_CLE, MEDIAS, type Equipement, type Inventaire, type Liaison } from "../saisie.ts";
+import { A_FACADE, cheminPasserelle, lirePort } from "../facade.ts";
+import { chezLeClient, GENRES, LIBELLE_CLE, MEDIAS, type Equipement, type Inventaire, type Liaison } from "../saisie.ts";
 import { imageGrande, materielDe } from "../materiel.ts";
 import { icone } from "./icones.ts";
 
@@ -92,7 +92,7 @@ export function dessinerFiche(fiche: HTMLElement, ctx: ContexteFiche) {
 
   const dl = document.createElement("dl");
   const ligne = (k: string, v: string | Node) => { const dd = h("dd"); dd.append(v); dl.append(h("dt", "", k), dd); };
-  ligne("Adresse IP", e.ip ?? "—");
+  ligne("Adresse IP", e.ip ?? (chezLeClient(e) ? "pas communiquée (switch géré par le client)" : "—"));
   ligne("Emplacement", [e.site, e.point, e.baie && `baie ${e.baie}`].filter(Boolean).join(" · "));
   ctx.suivi.forEach(([k, v]) => ligne(k, v));
   // Passerelle : une seule ligne (IP de passerelle, et l'équipement qui la porte s'il est sur la carte).
@@ -105,7 +105,7 @@ export function dessinerFiche(fiche: HTMLElement, ctx: ContexteFiche) {
   e.infos.slice(1).forEach((i) => ligne("Info", i));
   // N° de série, MAC, masque d'abord, puis les autres informations (colonnes Excel en plus…).
   const rang = (k: string) => { const i = ["masque", "serie", "mac"].indexOf(k); return i < 0 ? 9 : i; };
-  e.kv.filter(([k]) => !/^(ports?|sfp|wan)$/i.test(k))
+  e.kv.filter(([k]) => !/^(ports?|sfp|wan)$/i.test(k) && !(k === "gestion" && chezLeClient(e)))
     .sort(([a], [b]) => rang(a) - rang(b))
     .forEach(([k, v]) => ligne(LIBELLE_CLE[k] ?? k, v));
   fiche.append(dl);
@@ -160,12 +160,14 @@ export function dessinerFiche(fiche: HTMLElement, ctx: ContexteFiche) {
   if (!liens.length) fiche.append(h("p", "vide-fiche", "Aucun câble déclaré."));
   else {
     const tab = document.createElement("table");
-    tab.innerHTML = `<thead><tr><th>Port</th><th>Branché sur</th><th>Câble · VLAN</th>${ctx.lectureSeule ? "" : "<th></th>"}</tr></thead>`;
+    // Hors switch, routeur et pare-feu : pas de port à eux, la colonne serait toujours vide.
+    const avecPort = A_FACADE.has(e.genre) || liens.some((x) => x.monPort);
+    tab.innerHTML = `<thead><tr>${avecPort ? "<th>Port</th>" : ""}<th>Branché sur</th><th>Câble · VLAN</th>${ctx.lectureSeule ? "" : "<th></th>"}</tr></thead>`;
     const tb = document.createElement("tbody");
     liens.sort((x, y) => (x.monPort ?? "").localeCompare(y.monPort ?? "", "fr", { numeric: true })).forEach((x) => {
       const tr = document.createElement("tr");
       const td = (v: string | Node, cls = "") => { const c = h("td", cls); c.append(v); tr.append(c); };
-      td(x.monPort ?? "—", "mono");
+      if (avecPort) td(x.monPort ?? "—", "mono");
       td(lien(x.autre, x.sonPort));
       // « trunk · VLAN 10,30 », « VLAN 30 », le type de câble s'il est précisé, la remarque.
       td([x.l.media ? MEDIAS[x.l.media] : "", x.l.mode === "trunk" ? "trunk" : "", x.l.vlans ? `VLAN ${x.l.vlans}` : "", x.l.libelle ?? ""].filter(Boolean).join(" · ") || "—",

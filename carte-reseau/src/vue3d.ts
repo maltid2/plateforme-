@@ -25,7 +25,8 @@ import { chargerModeles, type Modeles } from "./modeles3d.ts";
 import { passage } from "./trajets.ts";
 import type { Equipement, Inventaire, Liaison } from "./saisie.ts";
 
-type Rappels = { choisir: (nom: string | null) => void };
+/** `coupee` : la carte graphique a perdu la scène (false), ou l'a rendue (true) ; elle est alors à reconstruire. */
+type Rappels = { choisir: (nom: string | null) => void; coupee: (revenue: boolean) => void };
 export type Vue3D = {
   afficher: (inv: Inventaire, d: Disposition, site: string | null) => void;
   selectionner: (nom: string | null, centrer?: boolean) => void;
@@ -35,6 +36,8 @@ export type Vue3D = {
   exporterGLB: () => Promise<Blob>;
   /** L'image de la vue 3D (dessinée juste avant la capture, sinon le canvas est vide). */
   capturer: () => Promise<Blob | null>;
+  /** Retire la vue de la page et libère la carte graphique. */
+  jeter: () => void;
 };
 
 const U = 0.3;              // hauteur d'un U
@@ -899,8 +902,11 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
     cam.updateProjectionMatrix();
     aRendre = true;
   };
-  new ResizeObserver(taille).observe(hote);
+  const suiviTaille = new ResizeObserver(taille);
+  suiviTaille.observe(hote);
   taille();
+  rnd.domElement.addEventListener("webglcontextlost", () => cb.coupee(false));
+  rnd.domElement.addEventListener("webglcontextrestored", () => cb.coupee(true));
 
   let derniereFrappe = 0;
   document.addEventListener("keydown", (e) => {
@@ -1024,6 +1030,13 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
       return new Promise((ok) => rnd.domElement.toBlob((b) => ok(b), "image/png"));
     },
     selectionner,
+    jeter() {
+      rnd.setAnimationLoop(null);
+      suiviTaille.disconnect();
+      ctrl.dispose();
+      [rnd.domElement, etiq.domElement, voile].forEach((e) => e.remove());
+      rnd.dispose();
+    },
     zoomer(f) { voler(ctrl.target.clone(), ctrl.target.clone().add(cam.position.clone().sub(ctrl.target).multiplyScalar(1 / f))); },
   };
 }

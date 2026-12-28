@@ -11,7 +11,7 @@
  *
  * Unités : celles du plan 2D. La 3D met tout à l'échelle.
  */
-import type { Equipement, Inventaire, Liaison } from "./saisie.ts";
+import type { Equipement, Genre, Inventaire, Liaison } from "./saisie.ts";
 
 export type TypePort = "rj45" | "sfp" | "wan" | "autre";
 export type Port = {
@@ -28,7 +28,8 @@ export type Facade = {
   branches: Map<string, Branchement>;   // id de port → ce qui y est branché
 };
 
-export const A_FACADE = new Set(["switch", "passerelle", "parefeu"]);
+/** Les seuls équipements dont les ports se renseignent. Tous les autres (caméra, poste, serveur…) : un câble, et c'est le port du switch qui compte. */
+export const A_FACADE: ReadonlySet<Genre> = new Set<Genre>(["switch", "passerelle", "parefeu"]);
 export const aFacade = (e: Equipement) => A_FACADE.has(e.genre);
 
 export const PAS = 0.62, PW = 0.5, PH = 0.42, ETIQ = 2.9, FH = 2.0;

@@ -8,6 +8,7 @@
  */
 
 import { lirePort } from "./facade.ts";
+import { cleLieu, memeLieu } from "./noms.ts";
 
 export type Genre =
   | "passerelle" | "parefeu" | "switch" | "camera" | "nvr" | "borne"
@@ -49,6 +50,8 @@ export const MEDIAS: Record<Media, string> = {
 
 export type Site = { nom: string; infos: string[]; ligne: number; passerelleIp?: string };
 export type Alerte = { ligne: number; niveau: "erreur" | "attention"; msg: string };
+/** Le site des équipements écrits sans site. */
+export const SITE_DEFAUT = "Site principal";
 export type Inventaire = { sites: Site[]; equipements: Equipement[]; liaisons: Liaison[]; alertes: Alerte[] };
 
 export const GENRES: Record<Genre, { libelle: string; mots: string[] }> = {
@@ -82,17 +85,21 @@ function cleKv(brut: string): string {
   if (/^(serie|sn|s n|serial|serial number|n serie|no serie|num serie|numero de serie|numero serie|n de serie)$/.test(p)) return "serie";
   if (/^(mac|adresse mac|mac address|adr mac)$/.test(p)) return "mac";
   if (/^(masque|mask|netmask|masque de sous reseau|subnet|subnet mask|sous reseau)$/.test(p)) return "masque";
+  if (/^(gestion|gere par( le client)?|exploite par|administre par)$/.test(p)) return "gestion";
   return k;
 }
 /** Libellé lisible d'une clé (fiche, dossier PDF). */
 export const LIBELLE_CLE: Record<string, string> = {
-  serie: "N° de série", mac: "Adresse MAC", masque: "Masque", VLAN: "VLAN",
+  gestion: "Géré par", serie: "N° de série", mac: "Adresse MAC", masque: "Masque", VLAN: "VLAN",
   // Informations venues du relevé automatique (Cartographie Réseau)
   firmware: "Firmware", releve: "Relevé", archiveur: "Archiveur", lldp: "Nom LLDP", source: "Source", anomalies: "Anomalies du relevé", marque: "Marque",
   "ports-libres-actifs": "Ports libres restés actifs", "trunk-natif-vlan1": "Trunks en VLAN natif 1", "acces-vlan1": "Ports d'accès en VLAN 1",
   "multi-mac": "Ports à plusieurs MAC", "trunk-tous-vlan": "Trunks ouverts à tous les VLAN", "vers-non-releve": "Ports vers un équipement non relevé", "ports-relevés": "Ports relevés", "releve-date": "Date du relevé",
   poe: "PoE utilisé", "ports-libres-désactivés": "Ports libres désactivés", "ports-libres-poe": "Ports PoE libres", "ports-libres-nommés": "Ports éteints qui portent un nom",
 };
+
+/** Switch du client (ou d'un autre prestataire) : ni IP, ni accès, ni relevé. L'outil ne réclame alors rien. */
+export const chezLeClient = (e: Equipement) => /^(client|tiers|prestataire|autre|oui|o|x|1)\b/i.test(e.kv.find(([k]) => k === "gestion")?.[1].trim() ?? "");
 
 /** « 00-11-22-AA-BB-CC », « 0011.22aa.bbcc », « 001122AABBCC » → « 00:11:22:AA:BB:CC » ; sinon null. */
 function lireMac(v: string): string | null {
@@ -212,6 +219,13 @@ export function analyser(texte: string): Inventaire {
   const liaisons: Liaison[] = [];
   const alertes: Alerte[] = [];
   let siteCourant: string | null = null;
+  const ecritures = new Map<string, string>();
+  const memeEcriture = (ou: string, nom?: string) => {
+    if (!nom) return nom;
+    const cle = `${ou}§${cleLieu(nom)}`;
+    if (!ecritures.has(cle)) ecritures.set(cle, nom);
+    return ecritures.get(cle);
+  };
   let baieCourante: string | undefined;
   let pointCourant: string | undefined;
   const passerellesLieux = new Map<string, string>();
@@ -220,7 +234,6 @@ export function analyser(texte: string): Inventaire {
 
   // Site créé faute de mieux (aucun « site … » ni « @… » avant la ligne) : ses
   // équipements rejoindront plus bas le site de ce qui leur est relié.
-  const SITE_DEFAUT = "Site principal";
   const sansSite = new Set<string>();
   const assurerSite = (ligne: number) => {
     if (!siteCourant) {
@@ -259,12 +272,12 @@ export function analyser(texte: string): Inventaire {
 
     if (mot === "site") {
       if (!reste) { alertes.push({ ligne, niveau: "erreur", msg: "Site sans nom : écrire  site NomDuSite" }); return; }
-      if (sitesDeclares.has(simple(reste)))
+      if (sitesDeclares.has(cleLieu(reste)))
         alertes.push({ ligne, niveau: "attention", msg: `Le site « ${reste} » est déclaré deux fois : les équipements s'ajoutent au premier.` });
-      else if (!sites.some((s) => simple(s.nom) === simple(reste)))
+      else if (!sites.some((s) => cleLieu(s.nom) === cleLieu(reste)))
         sites.push({ nom: reste, infos: champs.filter((c) => c && !CLE_PASSERELLE.test(c.trim())), ligne });
-      sitesDeclares.add(simple(reste));
-      const leSite = sites.find((s) => simple(s.nom) === simple(reste))!;
+      sitesDeclares.add(cleLieu(reste));
+      const leSite = sites.find((s) => cleLieu(s.nom) === cleLieu(reste))!;
       const gwSite = lirePasserelle(champs, ligne, alertes);
       if (gwSite) leSite.passerelleIp = gwSite;
       siteCourant = leSite.nom;
@@ -278,7 +291,7 @@ export function analyser(texte: string): Inventaire {
       pointCourant = reste || undefined;
       baieCourante = undefined;
       const gwPoint = lirePasserelle(champs, ligne, alertes);
-      if (gwPoint && pointCourant) passerellesLieux.set(`${simple(s0)}§${simple(pointCourant)}`, gwPoint);
+      if (gwPoint && pointCourant) passerellesLieux.set(`${cleLieu(s0)}§${cleLieu(pointCourant)}`, gwPoint);
       return;
     }
     if (mot === "baie" || mot === "rack") {
@@ -370,11 +383,11 @@ export function analyser(texte: string): Inventaire {
 
     let site: string;
     if (siteLigne) {
-      const connu = sites.find((x) => simple(x.nom) === simple(siteLigne!));
+      const connu = sites.find((x) => cleLieu(x.nom) === cleLieu(siteLigne!));
       if (!connu) sites.push({ nom: siteLigne, infos: [], ligne });
       site = connu?.nom ?? siteLigne;
     } else site = assurerSite(ligne);
-    const implicite = !siteLigne && site === SITE_DEFAUT && !sitesDeclares.has(simple(SITE_DEFAUT));
+    const implicite = !siteLigne && site === SITE_DEFAUT && !sitesDeclares.has(cleLieu(SITE_DEFAUT));
     if (ips && ips.length !== noms.length)
       alertes.push({ ligne, niveau: "attention", msg: ips.length > noms.length
         ? `${ips.length} IP pour ${noms.length} équipement${noms.length > 1 ? "s" : ""} : les IP en trop sont ignorées.`
@@ -416,11 +429,12 @@ export function analyser(texte: string): Inventaire {
         continue;
       }
       // Un « @Site » explicite remet le lieu à zéro, sauf s'il en donne un.
-      const point = pointLigne ?? (siteLigne ? undefined : pointCourant);
+      // « Bâtiment A », « batiment a », « Bat A » : le même endroit, écrit comme la première fois.
+      const point = memeEcriture(site, pointLigne ?? (siteLigne ? undefined : pointCourant));
       // IP de la liste à son rang ; au-delà, on continue à partir de la dernière.
       const ipK = ips ? (k < ips.length ? ips[k] : ipPlus(ips[ips.length - 1], k - ips.length + 1)) : ip && ipPlus(ip, k);
       if (implicite) sansSite.add(n);
-      equipements.push({ nom: n, genre, site, ...(point ? { point } : {}), baie: baieLigne ?? baieCourante, ip: ipK, ...(passerelleLigne ? { passerelleIp: passerelleLigne } : {}), infos, kv: kvDe(k), ligne });
+      equipements.push({ nom: n, genre, site, ...(point ? { point } : {}), baie: memeEcriture(`${site}§${point ?? ""}§baie`, baieLigne ?? baieCourante), ip: ipK, ...(passerelleLigne ? { passerelleIp: passerelleLigne } : {}), infos, kv: kvDe(k), ligne });
       if (versInline) {
         // « sur SW-1:3, 7, 9 » : un port par équipement, dans l'ordre des noms
         // (au-delà de la liste, on continue après le dernier).
@@ -524,18 +538,26 @@ export function analyser(texte: string): Inventaire {
         }
       }
     }
-    if (!equipements.some((e) => e.site === SITE_DEFAUT) && !sitesDeclares.has(simple(SITE_DEFAUT))) {
+    if (!equipements.some((e) => e.site === SITE_DEFAUT) && !sitesDeclares.has(cleLieu(SITE_DEFAUT))) {
       const i = sites.findIndex((x) => x.nom === SITE_DEFAUT);
       if (i >= 0) sites.splice(i, 1);
     }
   }
+
+  // Une lettre d'écart : on le signale, sans décider à la place de l'utilisateur.
+  const ressemble = (l: { nom: string; ligne: number }[], quoi: string) => l.forEach((x, i) => {
+    const y = l.slice(0, i).find((z) => memeLieu(z.nom, x.nom));
+    if (y) alertes.push({ ligne: x.ligne, niveau: "attention", msg: `« ${x.nom} » ressemble à « ${y.nom} » : même ${quoi} ? Écrivez-les pareil pour les ranger ensemble.` });
+  });
+  ressemble(sites, "site");
+  for (const s of sites) ressemble([...new Map(equipements.filter((e) => e.site === s.nom && e.point).map((e) => [e.point!, { nom: e.point!, ligne: e.ligne }])).values()], "emplacement");
 
   // IP de passerelle héritée : du lieu d'abord, sinon du site.
   equipements.forEach((e) => {
     if (e.passerelleIp) return;
     // L'équipement qui EST la passerelle du site n'en hérite pas.
     const pasSoi = (gw?: string) => (gw && gw.split("/")[0] !== e.ip?.split("/")[0] ? gw : undefined);
-    const duLieu = pasSoi(e.point ? passerellesLieux.get(`${simple(e.site)}§${simple(e.point)}`) : undefined);
+    const duLieu = pasSoi(e.point ? passerellesLieux.get(`${cleLieu(e.site)}§${cleLieu(e.point)}`) : undefined);
     const duSite = pasSoi(sites.find((s) => s.nom === e.site)?.passerelleIp);
     if (duLieu) { e.passerelleIp = duLieu; e.passerelleHeritee = "lieu"; }
     else if (duSite) { e.passerelleIp = duSite; e.passerelleHeritee = "site"; }

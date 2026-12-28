@@ -9,7 +9,8 @@
  *   restent attachés eux aussi ;
  * - à chaque relevé ou inventaire, l'état du site est gardé, pour dire ce qui a changé.
  */
-import { analyser } from "../saisie.ts";
+import { cleLieu, memeLieu, regroupement } from "../noms.ts";
+import { analyser, SITE_DEFAUT } from "../saisie.ts";
 import { ALERTE_MOTS_DE_PASSE, contientMotsDePasse } from "../milestone.ts";
 import { estTableauPositions } from "../positions.ts";
 import { tableauxDe } from "./gps.ts";
@@ -19,7 +20,7 @@ import type { Classeur, Topologie } from "../projets.ts";
 import { PLACE_A_LA_MAIN } from "../positions.ts";
 import { ajouterSysteme, controlerSysteme, estTableauDuScript, lireInventaire, rapprocherSystemes } from "../systeme.ts";
 import { ajouterPhoto, aUnReleve, comparer, dateLisible, photographier, resumer } from "../historique.ts";
-import { ajouterCameras, estExportGenetec, fichesGenetec, lireCameras, rapprocher, resume } from "../rapprochement.ts";
+import { ajouterCameras, estExportGenetec, brancher, fichesDesPositions, fichesGenetec, lireCameras, lireLiens, rapprocher, resume } from "../rapprochement.ts";
 
 export type ContexteRattacher = {
   classeur: () => Classeur;
@@ -38,10 +39,12 @@ const plier = (s: string) => String(s ?? "").normalize("NFD").replace(/[\u0300-\
 export function creerRattachement(ctx: ContexteRattacher) {
   function lireTableau(tableaux: string[][][], source: string): "genetec" | number | null {
     if (estExportGenetec(tableaux)) return "genetec";
-    const fiches = lireCameras(tableaux, source);
-    if (!fiches.length) return null;
+    // L'Excel peut aussi lister switchs et serveurs : ils ne sont pas pris pour des caméras.
+    const liens = lireLiens(tableaux, source), autres = new Set(liens.flatMap((l) => [l.a, l.b]).filter((x) => x.genre !== "camera" && x.genre !== "autre").map((x) => plier(x.nom)));
+    const fiches = lireCameras(tableaux, source).filter((f) => !autres.has(plier(f.nom)));
+    if (!fiches.length && !liens.length) return null;
     const t = ctx.active();
-    t.cameras = ajouterCameras(t.cameras, fiches, source);
+    t.cameras = ajouterCameras(t.cameras, fiches, source, liens);
     return fiches.length;
   }
 
@@ -70,14 +73,21 @@ export function creerRattachement(ctx: ContexteRattacher) {
 
   function relierCameras(): string {
     const t = ctx.active();
-    if (!t.cameras?.fiches.length && !t.genetec?.unites.length) return "";
+    const fiches = t.cameras?.fiches ?? [], dejaLues = new Set(fiches.flatMap((f) => [plier(f.nom), f.ip]).filter(Boolean));
+    // Les caméras connues par leur seule position GPS (nom, ou IP) complètent la liste.
+    const avecPositions = [...fiches, ...fichesDesPositions(t.positions, analyser(t.texte)).filter((f) => !dejaLues.has(plier(f.nom)) && !dejaLues.has(f.ip))];
+    const liens = t.cameras?.liens ?? [];
+    if (!avecPositions.length && !liens.length && !t.genetec?.unites.length) return "";
     const g = rapprocher(t.texte, fichesGenetec(t.genetec), t.nom, false);
-    const c = rapprocher(g.texte, t.cameras?.fiches ?? [], t.nom, true);
-    if (c.texte === t.texte) return "";
+    const c = rapprocher(g.texte, avecPositions, t.nom, true);
+    const cables = brancher(c.texte, liens, t.nom);
+    if (cables.texte === t.texte) return "";
     const renommees = [...g.renommees, ...c.renommees];
     suivreNoms(t, renommees);
-    ctx.ecrire(c.texte, undefined, false);
-    return resume({ ...c, renommees, completees: g.completees + c.completees });
+    ctx.ecrire(cables.texte, undefined, false);
+    return [resume({ ...c, renommees, completees: g.completees + c.completees }),
+      cables.cables && `${pl(cables.cables, "câble")} d'après votre Excel${cables.ajoutes.length ? ` (ajoutés : ${cables.ajoutes.slice(0, 6).join(", ")}${cables.ajoutes.length > 6 ? "…" : ""})` : ""}`,
+      cables.occupes.length && `${pl(cables.occupes.length, "câble")} de l'Excel laissé${cables.occupes.length > 1 ? "s" : ""} de côté, port déjà occupé d'après le relevé (${cables.occupes.slice(0, 4).join(", ")})`].filter(Boolean).join(" ; ");
   }
 
   /** Garde l'état du site après un import, et dit ce qui a changé depuis le précédent. */
@@ -97,10 +107,22 @@ export function creerRattachement(ctx: ContexteRattacher) {
 
   /** La topologie de ce site : même nom, ou un site du même nom dans son texte. */
   function duSite(site: string): Topologie | undefined {
-    const s = plier(site);
-    if (!s) return undefined;
-    return ctx.classeur().topologies.find((t) => plier(t.nom) === s)
-      ?? ctx.classeur().topologies.find((t) => analyser(t.texte).sites.some((x) => plier(x.nom) === s));
+    if (!site.trim()) return undefined;
+    // Même nom à la casse, aux accents, aux espaces ou au pluriel près ; à défaut, à une faute de frappe près.
+    const tous = ctx.classeur().topologies.map((t) => ({ t, noms: [t.nom, ...analyser(t.texte).sites.map((x) => x.nom)] }));
+    for (const pareil of [(n: string) => cleLieu(n) === cleLieu(site), (n: string) => memeLieu(n, site)])
+      for (const quoi of [(x: string[]) => x.slice(0, 1), (x: string[]) => x]) {
+        const trouve = tous.find((x) => quoi(x.noms).some(pareil));
+        if (trouve) return trouve.t;
+      }
+    return undefined;
+  }
+
+  /** La topologie où ranger ce tableau : celle qui a déjà tous ses sites (sans colonne Site : le nom du fichier). */
+  function topologieDe(texte: string, fichier: string): Topologie | undefined {
+    const noms = analyser(texte).sites.map((s) => s.nom), sites = noms.length === 1 && noms[0] === SITE_DEFAUT ? [fichier] : noms;
+    const trouvees = new Set(sites.map(duSite)), t = [...trouvees][0];
+    return trouvees.size === 1 && t?.texte.trim() ? t : undefined;
   }
 
   /** Les fichiers de « Inventaire du PC.bat », gardés avec la topologie affichée. */
@@ -126,10 +148,10 @@ export function creerRattachement(ctx: ContexteRattacher) {
 
   /** Des inventaires seuls (sans relevé) : chaque fichier va au site qu'il indique. Une phrase de bilan par site. */
   async function rangerSystemes(fichiers: File[], plusieursSites = false): Promise<string[]> {
-    const parSite = new Map<string, File[]>();
+    const parSite = new Map<string, File[]>(), sites = regroupement();
     for (const f of fichiers) {
       let site = "";
-      try { site = lireInventaire(await lireTexte(f)).site; } catch { /* dit plus bas, à la lecture */ }
+      try { site = sites.ranger(lireInventaire(await lireTexte(f)).site); } catch { /* dit plus bas, à la lecture */ }
       parSite.set(site, [...(parSite.get(site) ?? []), f]);
     }
     const bilans: string[] = [];
@@ -144,7 +166,7 @@ export function creerRattachement(ctx: ContexteRattacher) {
   }
 
   return {
-    lireSystemes, rangerSystemes, garderEtat,
+    topologieDe, lireSystemes, rangerSystemes, garderEtat,
     /** Inventaire des PC et serveurs choisi dans le menu. */
     async importerSystemes(choisis: File[]) {
       // Tout le dossier choisi d'un coup : les tableaux pour Excel sont laissés de côté.
@@ -191,6 +213,8 @@ export function creerRattachement(ctx: ContexteRattacher) {
         if (sorte === "genetec") { try { morceaux.push(`export vidéo, ${await ctx.ajouterGenetec(f)}`); } catch (err) { morceaux.push((err as Error).message); } }
         else {
           if (sorte) morceaux.push(pl(sorte, "caméra"));
+          const liens = (ctx.active().cameras?.liens ?? []).filter((l) => l.source === f.name).length;
+          if (sorte !== null && liens) morceaux.push(pl(liens, "câble"));
           if (contientMotsDePasse(tableaux)) morceaux.push(ALERTE_MOTS_DE_PASSE);
         }
         if (tableaux.some(estTableauPositions)) { try { morceaux.push(`positions : ${await ctx.ajouterPositions(f)}`); } catch (err) { morceaux.push((err as Error).message); } }
@@ -201,7 +225,7 @@ export function creerRattachement(ctx: ContexteRattacher) {
       const releve = analyser(ctx.active().texte).equipements.some((e) => e.genre === "switch");
       void informer("Caméras importées", `${lus.join("\n")}\n\n`
         + (liens ? `Rattachement à « ${ctx.active().nom} » : ${liens}.` : `Rien de nouveau à rattacher dans « ${ctx.active().nom} ».`)
-        + (releve ? "" : "\n\nPas encore de relevé des switchs pour ce site : importez-le quand vous l'avez (Importer › Relevés des switchs). Les caméras de cet Excel y seront retrouvées par leur MAC ou leur IP et branchées sur leur switch."));
+        + (releve ? "" : "\n\nPas encore de relevé des switchs pour ce site : importez-le quand vous l'avez (Importer › Relevés des switchs). Les caméras de cet Excel y seront retrouvées par leur MAC ou leur IP et branchées sur leur switch. Switchs gérés par le client : pas besoin de relevé, les colonnes « Switch » et « Port » de votre Excel suffisent."));
     },
   };
 }

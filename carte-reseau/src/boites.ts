@@ -43,6 +43,16 @@ export async function confirmer(o: { titre: string; texte?: string; ok: string; 
   return choix === "ok";
 }
 
+/** Deux façons de continuer. `null` si l'on annule. */
+export async function choisirEntre(o: { titre: string; texte: string; a: string; b: string }): Promise<"a" | "b" | null> {
+  const choix = await ouvrir(
+    `<h2>${echap(o.titre)}</h2><p class="aide-col boite-texte">${echap(o.texte)}</p>`,
+    `<button type="button" data-fermer>Annuler</button><button value="b" type="submit">${echap(o.b)}</button><button value="a" type="submit" class="primaire">${echap(o.a)}</button>`,
+    (d) => d.querySelector<HTMLButtonElement>(".primaire")!.focus(),
+  );
+  return choix === "a" || choix === "b" ? choix : null;
+}
+
 /** Un message à lire (résultat d'un import, saisie à corriger…). */
 export async function informer(titre: string, texte = "", ok = "OK", entete = ""): Promise<void> {
   await ouvrir(

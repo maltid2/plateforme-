@@ -6,16 +6,15 @@ import { disposer, type Disposition } from "./disposition.ts";
 import { creerEditeur } from "./editeur.ts";
 import { cheminPasserelle } from "./facade.ts";
 import { elevations } from "./elevation.ts";
-import { confirmer, demander, informer } from "./boites.ts";
+import { choisirEntre, confirmer, demander, informer } from "./boites.ts";
 import { cartoVersTexte, estExportCarto } from "./carto.ts";
 import { creerFormulaire } from "./formulaire.ts";
 import { expliquer } from "./explication.ts";
-import { lireTableur, modeleCsv, tableurVersTexte } from "./tableur.ts";
+import { lireTableur, tableurVersTexte } from "./tableur.ts";
 import { EXEMPLE_COMPLET, MODELES } from "./modeles.ts";
 import { creerPlan2D, type Repere, type FiltrePlan } from "./plan2d.ts";
 import * as projets from "./projets.ts";
 import { analyser, MEDIAS, type Inventaire, type Liaison, type Media } from "./saisie.ts";
-import type { Vue3D } from "./vue3d.ts";
 import { choisirColonnes, LIBELLE_COLONNE } from "./ui/colonnes.ts";
 import { basculerTheme, lireCouleurs, ouvrirCouleurs } from "./ui/couleurs.ts";
 import { dessinerFiche } from "./ui/fiche.ts";
@@ -29,8 +28,11 @@ import { libelleConstat } from "./controles.ts";
 import { nomLogiciel } from "./genetec.ts";
 import { ficheSysteme, systemesParEquipement } from "./systeme.ts";
 import { estTableauPositions } from "./positions.ts";
+import { completer, fichesDesPositions } from "./rapprochement.ts";
 import { avertirConfidentialite } from "./ui/avertissement.ts";
-import { importerReleves, telechargerCarte, telechargerInventaire, telechargerRelais, telechargerScript } from "./ui/releves.ts";
+import { telechargerExcel, telechargerModele } from "./ui/excel.ts";
+import { creerScene3D } from "./ui/scene3d.ts";
+import { importerReleves, telechargerCarte, telechargerCarteNette, telechargerInventaire, telechargerRelais, telechargerScript } from "./ui/releves.ts";
 import { creerRattachement } from "./ui/rattacher.ts";
 import { supprimerFond } from "./ui/fondsCarte.ts";
 import { creerVueCameras } from "./ui/cameras.ts";
@@ -78,7 +80,6 @@ let site: string | null = null;
 let choisi: string | null = null;
 type Vue = "2d" | "3d" | "baies" | "cameras" | "gps";
 let vue: Vue = "2d";
-let v3: Vue3D | null = null;
 
 const active = () => classeur.topologies.find((t) => t.id === classeur.active)!;
 const plan = creerPlan2D(hote2d, {
@@ -202,9 +203,9 @@ function ouvrirTopologie(id: string) {
   editeur.definir(active().texte);
   listerTopologies();
   recalculer();
-  maj3D(true);
+  scene3d.maj(true);
   cadrerPlan();
-  v3?.cadrer();
+  scene3d.vue()?.cadrer();
 }
 function creer(nom: string, texte: string) {
   const t = projets.nouvelle(nom, texte);
@@ -353,7 +354,7 @@ function dessiner() {
   suivreCameras();
   preconisations.rafraichir();
   gps.rafraichir();
-  maj3D();
+  scene3d.maj();
 }
 /* ---------------- préconisations (sécurité, flux, Genetec) ---------------- */
 // Pas sur la carte : un bouton, une fois la carte faite, ouvre le rapport.
@@ -450,12 +451,19 @@ function etatDe(nom: string): { titre: string; texte: string } | null {
   };
 }
 
+/* ---------------- vue 3D ---------------- */
+const scene3d = creerScene3D(hote3d, {
+  visible: () => vue === "3d", choisir, ouSontLesCameras: $<HTMLSelectElement>("o-cams"),
+  dessiner: (v) => { v.afficher(inv, disp, site); v.selectionner(choisi); },
+});
+
 /* ---------------- carte GPS (tous les sites) ---------------- */
 const gps = creerCarteGps($("hote-gps"), {
   classeur: () => classeur, topologie: active, inv: () => inv, enregistrer,
   // Une caméra d'un autre site : on ouvre ce site, puis sa fiche.
   choisir: (id, nom) => { if (id !== classeur.active) ouvrirTopologie(id); choisir(nom); },
   importer: () => $("f-positions").click(),
+  carteNette: (points) => void telechargerCarteNette(active().nom, points),
   direct: () => portsDirect,
 });
 /* ---------------- rattachement : tout ce qu'on importe va au même site ---------------- */
@@ -464,7 +472,6 @@ const rattachement = creerRattachement({
   ajouterPositions: gps.ajouter, ajouterGenetec: preconisations.ajouterGenetec,
 });
 $("a-positions").addEventListener("click", () => { fermerMenu(); $("f-positions").click(); });
-$("b-modele-gps").addEventListener("click", () => { fermerMenu(); gps.modele(); });
 // L'Excel des caméras (noms, IP, MAC, GPS) : avant ou après le relevé, tout se rattache.
 surFichiers("f-positions", async (l) => { await rattachement.importer(l); gps.rafraichir(); });
 // Fond IGN : le dossier « Carte » préparé par le script, choisi ou glissé sur l'outil.
@@ -507,7 +514,7 @@ function choisir(nom: string | null, centrer = false) {
   if (e && site && e.site !== site) { site = null; filtre.value = ""; dessiner(); }
   remplirFiche();   // d'abord : la fiche prend sa place, la vue se centre dans le reste
   plan.selectionner(nom, centrer && vue === "2d");
-  v3?.selectionner(nom, centrer && vue === "3d");
+  scene3d.vue()?.selectionner(nom, centrer && vue === "3d");
   gps.selectionner(nom, centrer && vue === "gps");
   marquerBaies();
 }
@@ -574,22 +581,14 @@ function montrerPort() {
   h.append(t);
 }
 
-/**
- * La 3D n'est reconstruite que si elle est affichée, et après une courte
- * pause dans la frappe : sur un grand réseau, la reconstruire à chaque
- * touche (même onglet caché) ralentissait la saisie.
- */
-let a3D = false, minuteur3D = 0;
-function maj3D(immediat = false) {
-  a3D = true;
-  if (!v3 || vue !== "3d") return;
-  clearTimeout(minuteur3D);
-  const faire = () => { if (!a3D || !v3) return; a3D = false; v3.afficher(inv, disp, site); v3.selectionner(choisi); };
-  if (immediat) faire(); else minuteur3D = window.setTimeout(faire, 450);
-}
-
 /** Carte vide : un accueil avec les façons de commencer (pas sur la Carte GPS, qui montre tous les sites). */
-function majAccueil() { $("accueil").hidden = !!inv.equipements.length || !!EMBARQUE || vue === "gps"; }
+function majAccueil() {
+  $("accueil").hidden = !!inv.equipements.length || !!EMBARQUE || vue === "gps";
+  // Un Excel de positions importé avec une version d'avant : ses caméras n'étaient que sur la Carte GPS.
+  const n = $("accueil").hidden ? 0 : fichesDesPositions(active().positions).length;
+  $("accueil-positions").hidden = !n;
+  if (n) $("accueil-positions").querySelector("b")!.textContent = `Ajouter les ${n} caméras de votre Excel`;
+}
 async function montrer(v: Vue) {
   vue = v;
   majAccueil();
@@ -613,22 +612,12 @@ async function montrer(v: Vue) {
   $("filtre-site").classList.toggle("absent", v === "gps");   // la carte montre tous les sites
   filtrerPlan();
   $("b-png").querySelector("b")!.textContent = v === "3d" ? "Image de la vue 3D (.png)" : "Image du plan 2D (.png)";
-  if (v === "3d" && !v3) {
-    const m = await import("./vue3d.ts");
-    m.options.cameras = $<HTMLSelectElement>("o-cams").value as "murs" | "baie";
-    $<HTMLSelectElement>("o-cams").addEventListener("change", (e) => {
-      m.options.cameras = (e.target as HTMLSelectElement).value as "murs" | "baie";
-      maj3D(true);
-    });
-    v3 = m.creerVue3D(hote3d, { choisir });
-    maj3D(true);
-    v3.cadrer();
-  } else if (v === "3d") maj3D(true);   // rattrape les changements faits pendant que la 3D était cachée
+  if (v === "3d") await scene3d.montrer();
 }
 
 /* ---------------- événements ---------------- */
 
-filtre.addEventListener("change", () => { site = filtre.value || null; dessiner(); maj3D(true); cadrerPlan(); v3?.cadrer(); });
+filtre.addEventListener("change", () => { site = filtre.value || null; dessiner(); scene3d.maj(true); cadrerPlan(); scene3d.vue()?.cadrer(); });
 installerRecherche({ equipements: () => inv.equipements, choisir: (nom) => choisir(nom, true) });
 $("v-2d").addEventListener("click", () => montrer("2d"));
 $("v-3d").addEventListener("click", () => montrer("3d"));
@@ -636,7 +625,7 @@ $("v-baies").addEventListener("click", () => montrer("baies"));
 $("v-cameras").addEventListener("click", () => montrer("cameras"));
 $("v-gps").addEventListener("click", () => montrer("gps"));
 $<HTMLSelectElement>("o-cams").addEventListener("change", () => { if (vue === "baies") dessinerBaies(); });
-const vueZoom = () => (vue === "2d" ? plan : vue === "gps" ? gps : v3);
+const vueZoom = () => (vue === "2d" ? plan : vue === "gps" ? gps : scene3d.vue());
 $("b-plus").addEventListener("click", () => vueZoom()?.zoomer(1.6));
 $("b-moins").addEventListener("click", () => vueZoom()?.zoomer(1 / 1.6));
 $("b-cadrer").addEventListener("click", () => (vue === "2d" ? plan.cadrer(false) : vueZoom()?.cadrer()));
@@ -683,6 +672,7 @@ $("accueil").addEventListener("click", (e) => {
   if (k === "excel") $("f-tableur").click();
   else if (k === "releves") $("f-dossier").click();
   else if (k === "equipement") versAjout();
+  else if (k === "positions") { const liens = rattachement.relier(); enregistrer(); if (liens) notifier(`${liens}.`); }
   else if (k === "exemple") creer("Exemple (à supprimer)", EXEMPLE_COMPLET);
 });
 
@@ -737,7 +727,8 @@ $<HTMLInputElement>("f-txt").addEventListener("change", async (e) => {
   if (f) creer(f.name.replace(/\.txt$/i, ""), await f.text());
 });
 // Tableau Excel / CSV → nouvelle topologie (lu dans le navigateur, rien n'est envoyé).
-$("b-modele-tableur").addEventListener("click", () => { fermerMenu(); telecharger("modele-topologie.csv", modeleCsv(), "text/csv;charset=utf-8"); });
+$("b-modele-tableur").addEventListener("click", () => { fermerMenu(); telechargerModele(); });
+$("b-excel").addEventListener("click", () => { fermerMenu(); telechargerExcel(active(), inv); });
 $<HTMLInputElement>("f-tableur").addEventListener("change", async (e) => {
   const f = (e.target as HTMLInputElement).files?.[0];
   (e.target as HTMLInputElement).value = "";
@@ -752,13 +743,32 @@ $<HTMLInputElement>("f-tableur").addEventListener("change", async (e) => {
     if (!carto && !corrections) return;
     const r = carto ? cartoVersTexte(feuilles) : tableurVersTexte(feuilles, corrections!);
     if (!r.equipements) { void informer("Aucun équipement trouvé", "Vérifiez que la colonne « Nom » est remplie, puis réessayez."); return; }
-    creer(f.name.replace(/\.(xlsx|xls|csv|txt)$/i, ""), r.texte);
+    const fichier = f.name.replace(/\.(xlsx|xls|csv|txt)$/i, ""), deja = carto ? undefined : rattachement.topologieDe(r.texte, fichier);
+    const ou = deja ? await choisirEntre({ titre: "Ce site est déjà sur la carte", a: "Compléter ce site", b: "Nouvelle topologie",
+      texte: `« ${analyser(r.texte).sites[0]?.nom ?? fichier} » est déjà dans la topologie « ${deja.nom} ». La compléter ajoute les équipements et les câbles qui manquent, sans changer ce qui y est déjà.` }) : "b";
+    if (!ou) return;
+    const regroupes = ("regroupes" in r && r.regroupes) || [];
+    let occupes: string[] = [];
+    let bilan = `${pl(r.equipements, "équipement")} et ${pl(r.liaisons, "câble")} dans une nouvelle topologie`;
+    if (deja && ou === "a") {
+      if (deja.id !== classeur.active) ouvrirTopologie(deja.id);
+      const c = completer(deja.texte, r.texte);
+      if (c.texte !== deja.texte) ecrireTexte(c.texte);
+      bilan = `${pl(c.ajoutes, "équipement ajouté", "équipements ajoutés")} et ${pl(c.cables, "câble ajouté", "câbles ajoutés")} dans`;
+      occupes = c.occupes;
+    } else creer(fichier, r.texte);
     panneau.fermer();
     // Ses caméras sont gardées : un relevé importé ensuite les retrouvera (MAC, IP) sans les perdre.
     if (!carto) rattachement.lireTableau(feuilles.map((x) => x.lignes), f.name);
+    // Ses coordonnées vont sur la Carte, pas dans le texte.
+    const gpsLus = !carto && feuilles.some((x) => estTableauPositions(x.lignes)) ? await gps.ajouter(f).catch(() => "") : "";
+    enregistrer(); gps.rafraichir();
     const nb = inv.alertes.filter((a) => a.niveau === "erreur").length;
-    void informer(carto ? "Relevé Cartographie Réseau importé" : "Tableau importé", `${pl(r.equipements, "équipement")} et ${pl(r.liaisons, "câble")} dans une nouvelle topologie « ${active().nom} ».`
+    void informer(carto ? "Relevé Cartographie Réseau importé" : "Tableau importé", `${bilan} « ${active().nom} ».`
+      + (occupes.length ? `\n\nPorts déjà pris sur la carte, câbles laissés de côté : ${occupes.slice(0, 6).join(", ")}${occupes.length > 6 ? "…" : ""}.` : "")
+      + (regroupes.length ? `\n\nÉcrits de plusieurs façons, rangés ensemble :\n${regroupes.slice(0, 8).map((x) => `  • ${x}`).join("\n")}${regroupes.length > 8 ? `\n  • et ${regroupes.length - 8} autres` : ""}\nSi ce sont deux endroits différents, donnez-leur un numéro ou un nom plus distinct dans le tableau.` : "")
       + (r.onglets.length > 1 ? `\n\nOnglets :\n${r.onglets.map((o) => `  • ${o.nom} : ${o.lu}`).join("\n")}` : "")
+      + (gpsLus ? `\n\nCarte GPS : ${gpsLus}.` : "")
       + (r.ignorees ? `\n\n${pl(r.ignorees, "ligne")} sans nom ou en double ignorée${r.ignorees > 1 ? "s" : ""}.` : "")
       + (r.manquantes.length ? `\nColonnes absentes (facultatives) : ${r.manquantes.map((c) => LIBELLE_COLONNE[c] ?? c).join(", ")}.` : "")
       + (nb ? `\n${pl(nb, "point")} à corriger : voir la liste en bas de l'écran.` : ""));
@@ -783,14 +793,14 @@ $("b-carte-script").addEventListener("click", () => { fermerMenu(); void telecha
 const contexteCouleurs = {
   lire: () => couleurs,
   ecrire: (c: Couleurs) => { couleurs = c; },
-  redessiner: () => { recalculer(); maj3D(true); },
+  redessiner: () => { recalculer(); scene3d.maj(true); },
 };
 $("b-couleurs").addEventListener("click", () => ouvrirCouleurs(contexteCouleurs));
 $("b-theme").addEventListener("click", () => basculerTheme(contexteCouleurs));
 
 installerExports({
   plan, planAJour, inv: () => inv, disp: () => disp, site: () => site, vue: () => vue,
-  v3: () => v3, montrer3D: () => montrer("3d"), topologie: active, texte: () => editeur.valeur,
+  v3: scene3d.vue, montrer3D: () => montrer("3d"), topologie: active, texte: () => editeur.valeur,
   auteur: () => auteur(), couleurs: () => couleurs, modele: MODELE,
 });
 document.addEventListener("click", (e) => { if (!(e.target as Element).closest("details.menu")) fermerMenu(); });

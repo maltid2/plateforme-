@@ -1,11 +1,11 @@
 /**
  * La vue 3D branchée sur l'outil : chargée au premier affichage, reconstruite
  * seulement quand elle est visible, relancée si la carte graphique l'a coupée
- * (mise en veille, pilote redémarré). Si le navigateur refuse la 3D, on dit
- * pourquoi et quoi faire, au lieu de laisser une page blanche.
+ * (mise en veille, pilote redémarré). Sans carte graphique, la 3D simplifiée
+ * prend le relais (rendu3d.ts) et une note dit comment retrouver la complète.
  */
 import type { Vue3D } from "../vue3d.ts";
-import { echap } from "../boites.ts";
+import { echap, informer } from "../boites.ts";
 
 export type ContexteScene3D = {
   visible: () => boolean;
@@ -16,13 +16,24 @@ export type ContexteScene3D = {
   ouSontLesCameras: HTMLSelectElement;
 };
 
+const AIDE_CARTE_GRAPHIQUE = "Ce navigateur n'a pas donné accès à la carte graphique. L'outil calcule donc l'image lui-même : tout est là, sans les ombres ni les reflets, et un très grand site bouge moins vite.\n\n"
+  + "Pour retrouver la 3D complète, activez l'accélération matérielle, puis redémarrez le navigateur :\n"
+  + "  • Firefox : Paramètres › Général › Performances. Décochez « Utiliser les paramètres de performance recommandés », puis cochez « Utiliser l'accélération graphique matérielle si disponible ».\n"
+  + "  • Edge : Paramètres › Système et performances. Chrome : Paramètres › Système. Activez l'accélération graphique (ou matérielle).\n\n"
+  + "Sur un bureau à distance, une machine virtuelle ou un poste réglé par l'entreprise, la 3D simplifiée peut être la seule possible.";
+
 export function creerScene3D(hote: HTMLElement, ctx: ContexteScene3D) {
-  let v: Vue3D | null = null, aRefaire = false, minuteur = 0, secours = 0;
+  let v: Vue3D | null = null, aRefaire = false, minuteur = 0, secours = 0, coupures = 0;
   const panne = document.createElement("div");
   panne.className = "panne-3d";
   panne.setAttribute("role", "alert");
   panne.hidden = true;
-  hote.append(panne);
+  const note = document.createElement("div");
+  note.className = "note-3d";
+  note.hidden = true;
+  note.innerHTML = `3D simplifiée, sans carte graphique <button type="button">Pourquoi ?</button>`;
+  hote.append(panne, note);
+  note.addEventListener("click", (e) => { if ((e.target as HTMLElement).closest("button")) void informer("3D simplifiée", AIDE_CARTE_GRAPHIQUE); });
 
   function dire(titre: string, texte: string, detail = "") {
     panne.innerHTML = `<b>${echap(titre)}</b><p>${echap(texte)}</p>${detail ? `<p class="detail">Message : ${echap(detail)}</p>` : ""}<button type="button" class="primaire">Relancer la 3D</button>`;
@@ -30,20 +41,23 @@ export function creerScene3D(hote: HTMLElement, ctx: ContexteScene3D) {
   }
   function jeter() { clearTimeout(secours); v?.jeter(); v = null; }
 
-  /** La carte graphique a coupé la 3D : on la refait dès qu'elle revient, sinon on propose de la relancer. */
+  /** La carte graphique a coupé la 3D : on la refait dès qu'elle revient, sinon sans elle. */
   function coupee(revenue: boolean) {
     clearTimeout(secours);
     if (revenue) { jeter(); if (ctx.visible()) void montrer(); return; }
-    secours = window.setTimeout(() => dire("La 3D s'est arrêtée", "La carte graphique du PC l'a coupée, souvent après une mise en veille. Vos données sont intactes."), 2500);
+    coupures++;
+    secours = window.setTimeout(() => { jeter(); if (ctx.visible()) void montrer(); }, 2500);
+  }
+
+  function rate(err: Error) {
+    console.error(err);
+    dire("La 3D n'a pas pu être dessinée", "Vos données sont intactes : le Plan 2D, les Baies et la Carte marchent toujours. Envoyez le message ci-dessous à la personne qui suit l'outil.", err.message);
   }
 
   function dessiner() {
     if (!aRefaire || !v) return;
     aRefaire = false;
-    try { ctx.dessiner(v); } catch (err) {
-      console.error(err);
-      dire("La 3D n'a pas pu être dessinée", "Vos données sont intactes : le Plan 2D et les Baies marchent toujours. Envoyez le message ci-dessous à la personne qui suit l'outil.", (err as Error).message);
-    }
+    try { ctx.dessiner(v); } catch (err) { rate(err as Error); }
   }
 
   async function montrer() {
@@ -54,11 +68,10 @@ export function creerScene3D(hote: HTMLElement, ctx: ContexteScene3D) {
       try {
         const m = await import("../vue3d.ts");
         m.options.cameras = ctx.ouSontLesCameras.value as "murs" | "baie";
-        v ??= m.creerVue3D(hote, { choisir: ctx.choisir, coupee });
-      } catch (err) {
-        return dire("Ce navigateur n'affiche pas la 3D", "Dans Edge ou Chrome : Paramètres › Système, activez « Utiliser l'accélération matérielle », puis redémarrez le navigateur. "
-          + "Sur un bureau à distance ou une machine virtuelle, la 3D peut rester indisponible : ouvrez l'outil sur votre PC. Le Plan 2D, les Baies et la Carte marchent sans elle.", (err as Error).message);
-      }
+        // Coupée plusieurs fois : ce pilote ne tient pas, on s'en passe jusqu'au prochain démarrage.
+        v ??= m.creerVue3D(hote, { choisir: ctx.choisir, coupee, panne: rate }, coupures > 2);
+        note.hidden = !v.secours;
+      } catch (err) { return rate(err as Error); }
     }
     dessiner();
     if (neuve) v.cadrer();

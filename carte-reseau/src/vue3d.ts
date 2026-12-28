@@ -14,7 +14,6 @@ import { NOM_OUTIL } from "./version.ts";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { CSS2DObject, CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { COULEUR_MEDIA, FOND_CARTE } from "./apparence.ts";
 import type { Cadre, Disposition } from "./disposition.ts";
 import { cheminPasserelle, FH, type Facade } from "./facade.ts";
@@ -22,11 +21,12 @@ import { svgFacade } from "./plan2d.ts";
 import { CAM_PAR_PLATEAU, EN_BAIE, HAUTEUR_U, U_PLATEAU } from "./baies.ts";
 import { materielDe, type Materiel } from "./materiel.ts";
 import { chargerModeles, type Modeles } from "./modeles3d.ts";
+import { creerMoteur } from "./rendu3d.ts";
 import { passage } from "./trajets.ts";
 import type { Equipement, Inventaire, Liaison } from "./saisie.ts";
 
-/** `coupee` : la carte graphique a perdu la scène (false), ou l'a rendue (true) ; elle est alors à reconstruire. */
-type Rappels = { choisir: (nom: string | null) => void; coupee: (revenue: boolean) => void };
+/** `panne` : la scène n'a pas pu être construite. `coupee` : la carte graphique a perdu la scène (false), ou l'a rendue (true) ; elle est alors à reconstruire. */
+type Rappels = { choisir: (nom: string | null) => void; coupee: (revenue: boolean) => void; panne: (err: Error) => void };
 export type Vue3D = {
   afficher: (inv: Inventaire, d: Disposition, site: string | null) => void;
   selectionner: (nom: string | null, centrer?: boolean) => void;
@@ -36,6 +36,8 @@ export type Vue3D = {
   exporterGLB: () => Promise<Blob>;
   /** L'image de la vue 3D (dessinée juste avant la capture, sinon le canvas est vide). */
   capturer: () => Promise<Blob | null>;
+  /** Affichée sans la carte graphique : plus simple, mais dans tous les navigateurs. */
+  secours: boolean;
   /** Retire la vue de la page et libère la carte graphique. */
   jeter: () => void;
 };
@@ -64,18 +66,12 @@ function arrondir(pts: THREE.Vector3[]) {
   return out;
 }
 
-export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
+export function creerVue3D(hote: HTMLElement, cb: Rappels, sansCarte = false): Vue3D {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color();
   scene.fog = new THREE.Fog(0, 160, 420);
   const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 3000);
-  const rnd = new THREE.WebGLRenderer({ antialias: true });
-  rnd.setPixelRatio(Math.min(devicePixelRatio, 2));
-  rnd.outputColorSpace = THREE.SRGBColorSpace;
-  rnd.toneMapping = THREE.NeutralToneMapping;   // garde les couleurs des câbles et du matériel
-  rnd.shadowMap.enabled = true;
-  rnd.shadowMap.type = THREE.PCFSoftShadowMap;
-  rnd.shadowMap.autoUpdate = false;             // les ombres ne sont refaites que si la scène change
+  const rnd = creerMoteur(sansCarte);
   hote.appendChild(rnd.domElement);
   const etiq = new CSS2DRenderer();
   Object.assign(etiq.domElement.style, { position: "absolute", inset: "0", pointerEvents: "none", zIndex: "0" });
@@ -89,9 +85,7 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
   ctrl.minDistance = 3;
 
   // Lumière de studio : un environnement doux pour le métal et le plastique, un soleil qui porte ombre.
-  const pmrem = new THREE.PMREMGenerator(rnd);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  pmrem.dispose();
+  rnd.eclairer(scene);
   const soleil = new THREE.DirectionalLight(0xfff3e2, 2.4);
   soleil.castShadow = true;
   soleil.shadow.mapSize.set(4096, 4096);
@@ -116,14 +110,14 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
     teinte = PALETTES[c.contains("theme-studio") ? "studio" : c.contains("theme-clair") ? "clair" : "sombre"];
     scene.environmentIntensity = teinte.env;
     soleil.intensity = teinte.soleil;
-    rnd.toneMappingExposure = teinte.expo;
+    rnd.exposition(teinte.expo);
     voile.hidden = teinte !== PALETTES.studio;
   }
 
   // Le matériel est décodé une fois ; la scène se dessine dès qu'il est prêt.
   let modeles: Modeles | null = null;
   let enAttente: Parameters<Vue3D["afficher"]> | null = null;
-  void chargerModeles().then((m) => { modeles = m; if (enAttente) { afficher(...enAttente); cadrer(); if (choisi) selectionner(choisi); } });
+  void chargerModeles().then((m) => { modeles = m; if (enAttente) { afficher(...enAttente); cadrer(); if (choisi) selectionner(choisi); } }).catch(cb.panne);
   let choisi: string | null = null;
 
   let racine = new THREE.Group();
@@ -170,7 +164,7 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
     canvas.height = Number(svg.match(/\sheight="(\d+)"/)?.[1] ?? 256);
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = rnd.capabilities.getMaxAnisotropy();
+    tex.anisotropy = rnd.anisotropie;
     img.onload = () => {
       canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
       tex.needsUpdate = true;
@@ -236,7 +230,7 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
     const t = new THREE.CanvasTexture(cv);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = rnd.capabilities.getMaxAnisotropy();
+    t.anisotropy = rnd.anisotropie;
     return t;
   };
   // Voyants des équipements : trois rythmes de clignotement, pour que la
@@ -827,7 +821,7 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
     soleil.position.set(mi.x - r * 0.5, r * 1.3, mi.z + r * 0.35);
     Object.assign(soleil.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.1, far: r * 3 });
     soleil.shadow.camera.updateProjectionMatrix();
-    rnd.shadowMap.needsUpdate = true;
+    rnd.ombres();
   }
 
   function cadrer() {
@@ -896,7 +890,7 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
   const taille = () => {
     const w = hote.clientWidth, h = hote.clientHeight;
     if (!w || !h) return;
-    rnd.setSize(w, h);
+    rnd.taille(w, h);
     etiq.setSize(w, h);
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
@@ -919,7 +913,7 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
   // On redessine quand la vue bouge, quand la scène ou la sélection change,
   // et au rythme des voyants quand on est assez près pour les voir.
   ctrl.addEventListener("change", () => { aRendre = true; });
-  rnd.setAnimationLoop(() => {
+  rnd.boucle(() => {
     if (!hote.offsetParent) return; // onglet caché : on ne dessine rien
     // Pendant la frappe, la 3D se met en pause (la dernière image reste) :
     // sur un PC modeste, dessiner une grande scène ralentirait la saisie.
@@ -937,7 +931,7 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
     // les noms des baies et des équipements s'ajoutent.
     const dist = cam.position.distanceTo(ctrl.target);
     loin = pxParUnite(dist) < PX_LOIN;
-    if (pxParUnite(dist) > PX_LOIN * 4) {
+    if (pxParUnite(dist) > PX_LOIN * 4 && !rnd.secours) {
       // Les voyants clignotent, si on est assez près pour les voir : une image seulement quand l'un d'eux change.
       const tps = performance.now() / 1000;
       const allumes = voyants.map((_, i) => Math.sin(tps * (2.1 + i * 1.7) + i * 2) > -0.2);
@@ -957,7 +951,7 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
     etiq.domElement.classList.toggle("proche", pxParUnite(dist) > PX_LOIN * 9);
     // Assez près pour lire les noms des caméras sans qu'ils se chevauchent.
     etiq.domElement.classList.toggle("pres", pxParUnite(dist) > PX_LOIN * 4);
-    rnd.render(scene, cam);
+    rnd.rendre(scene, cam);
     etiq.render(scene, cam);
     if (aJeter.length) { aJeter.forEach((j) => j.dispose()); aJeter = []; }
   });
@@ -1022,20 +1016,21 @@ export function creerVue3D(hote: HTMLElement, cb: Rappels): Vue3D {
   }
 
   return {
+    secours: rnd.secours,
     afficher,
     cadrer,
     exporterGLB,
     capturer() {
-      rnd.render(scene, cam);
+      rnd.rendre(scene, cam, true);
       return new Promise((ok) => rnd.domElement.toBlob((b) => ok(b), "image/png"));
     },
     selectionner,
     jeter() {
-      rnd.setAnimationLoop(null);
+      rnd.boucle(null);
       suiviTaille.disconnect();
       ctrl.dispose();
       [rnd.domElement, etiq.domElement, voile].forEach((e) => e.remove());
-      rnd.dispose();
+      rnd.jeter();
     },
     zoomer(f) { voler(ctrl.target.clone(), ctrl.target.clone().add(cam.position.clone().sub(ctrl.target).multiplyScalar(1 / f))); },
   };

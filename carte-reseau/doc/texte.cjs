@@ -14,7 +14,7 @@ module.exports = ({ version, P, H1, H2, L, N, T, IMG, commandes }) => { const ou
   P("Chaque source apporte sa part. Les switchs donnent les ports, les câbles, les VLAN et la puissance PoE, mais ils ne connaissent pas le nom d'usage des caméras. Ce nom vient de l'Excel, qui a le dernier mot si l'export du VMS dit autre chose. L'état des caméras et leur archiveur viennent de l'export Genetec ou Milestone. Les switchs, eux, gardent toujours le nom qui est configuré dessus."),
 
   H1("3. Installation"),
-  P("Il faut un PC sous Windows 10 ou 11, avec Edge ou Chrome. Le relevé des switchs a aussi besoin de `plink.exe`, la version en ligne de commande de PuTTY. Il n'est pas fourni dans le dossier : le télécharger sur le site officiel de PuTTY (chiark.greenend.org.uk/~sgtatham/putty), et pas ailleurs."),
+  P("Il faut un PC sous Windows 10 ou 11, avec Edge, Chrome ou Firefox. Le relevé des switchs a aussi besoin de `plink.exe`, la version en ligne de commande de PuTTY. Il n'est pas fourni dans le dossier : le télécharger sur le site officiel de PuTTY (chiark.greenend.org.uk/~sgtatham/putty), et pas ailleurs."),
   ...N("Extraire `Carto Reseau.zip` dans un dossier local. Éviter OneDrive et tout autre dossier synchronisé, à cause des données qu'il va contenir.",
     "Copier `plink.exe` dans ce dossier, à côté des scripts.",
     "Préparer le fond de carte d'Île-de-France, comme expliqué au chapitre 6. C'est à faire une seule fois, et on peut s'en passer si on n'utilise pas la carte GPS."),
@@ -108,7 +108,7 @@ module.exports = ({ version, P, H1, H2, L, N, T, IMG, commandes }) => { const ou
     ["Relais temps reel", "Switchs", "UDP 161"]),
 
   H1("9. Ce qui a été testé, ce qui ne l'est pas encore"),
-  P("L'outil a été vérifié sous Chromium, le moteur d'Edge et de Chrome, avec un site d'exemple de onze switchs. Les scripts ont surtout tourné sur du matériel simulé. Le relevé a été essayé sur de faux switchs Cisco, Aruba CX et HP, et sur une vraie connexion SSH avec plink. L'inventaire a tourné sur des machines Windows simulées, et la carte n'a été téléchargée que partiellement."),
+  P("L'outil a été vérifié sous Chromium, le moteur d'Edge et de Chrome, et dans Firefox, avec un site d'exemple de onze switchs. Les scripts ont surtout tourné sur du matériel simulé. Le relevé a été essayé sur de faux switchs Cisco, Aruba CX et HP, et sur une vraie connexion SSH avec plink. L'inventaire a tourné sur des machines Windows simulées, et la carte n'a été téléchargée que partiellement."),
   P("Il manque donc l'essentiel, le terrain. Avant de généraliser, il faut essayer le relevé sur de vrais switchs, marque par marque, l'inventaire sur deux ou trois machines d'un vrai domaine, et le téléchargement complet de la carte derrière le proxy. Il faudra aussi importer un vrai export Genetec et un vrai export Milestone, parce que les noms de colonnes peuvent varier."),
   P("Certaines choses ne sont pas prévues pour l'instant. Les machines Linux et les hôtes VMware ne sont pas lus. Le fond de carte s'arrête à l'Île-de-France. Enfin, chacun travaille sur son poste : pour passer un site à un collègue, on lui transmet une sauvegarde."),
 
@@ -123,6 +123,7 @@ module.exports = ({ version, P, H1, H2, L, N, T, IMG, commandes }) => { const ou
     ["Accès refusé pendant l'inventaire", "Le compte n'est pas administrateur, ou le poste n'est pas dans le domaine. Passer par le choix 1."],
     ["Le tableau est ouvert dans Excel", "Le fermer, puis appuyer sur Entrée."],
     ["Les sites ont disparu de l'outil", "Les données du navigateur ont été effacées, ou ce n'est pas le même navigateur. Importer › Restaurer une sauvegarde."],
+    ["La 3D affiche « 3D simplifiée »", "Le navigateur n'a pas accès à la carte graphique. Tout reste utilisable ; pour les ombres, activer l'accélération matérielle dans ses paramètres."],
     ["Une caméra apparaît deux fois", "Mettre son IP ou sa MAC dans l'Excel et réimporter."]),
   P("Pour les autres échecs de connexion, regarder `_journal.txt` dans le dossier `Log Switch`. Avant de l'envoyer à quelqu'un, en retirer les adresses."),
 

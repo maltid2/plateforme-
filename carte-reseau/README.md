@@ -26,7 +26,7 @@ switch, sans pare-feu ni onduleur.
 
 ## Installer : un seul fichier, rien d'autre
 
-**`topologie-reseau-v4.3.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
+**`topologie-reseau-v4.4.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
 l'ouvre en double-cliquant (Edge, Chrome ou Firefox). Pas d'installation, pas
 de compte, pas de serveur.
 
@@ -36,10 +36,10 @@ de compte, pas de serveur.
   sécurité (`connect-src 'none'`, aucune ressource externe) ; le navigateur
   bloque toute tentative d'envoi. Vérifié : zéro requête réseau en usage.
 - **Les données restent sur le poste**, dans le navigateur qui ouvre le fichier.
-- **Intégrité** : `topologie-reseau-v4.3.html.sha256` donne l'empreinte du fichier
+- **Intégrité** : `topologie-reseau-v4.4.html.sha256` donne l'empreinte du fichier
   livré. Avant de le déployer, vérifiez-la :
   ```powershell
-  Get-FileHash .\topologie-reseau-v4.3.html -Algorithm SHA256
+  Get-FileHash .\topologie-reseau-v4.4.html -Algorithm SHA256
   ```
 - **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
   une courte fenêtre rappelle que le fichier est réservé à la cellule
@@ -719,12 +719,15 @@ son hôte. Les machines Linux et les hôtes ESXi ne sont pas lus.
 ## Versions
 
 Une seule source : `version` dans `package.json`. Elle s'affiche dans l'outil
-(« Topologie réseau v4.3 ») et donne son nom au fichier livré :
+(« Topologie réseau v4.4 ») et donne son nom au fichier livré :
 `npm run fichier` produit `topologie-reseau-v<majeur.mineur>.html` et son
 empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
+- **v4.4** — la 3D s'affiche dans tous les navigateurs, Firefox compris : `src/rendu3d.ts` essaie la carte graphique
+  (réglages complets, puis simples), sinon calcule l'image avec le processeur (mêmes formes, sans ombres ni reflets).
+  Essayé dans Firefox et Firefox ESR avec et sans WebGL, et dans Chromium.
 - **v4.3** (noms) — un même site, emplacement ou switch écrit de plusieurs façons est rangé ensemble (`src/noms.ts`) :
   casse, accents, espaces, tirets, pluriel et une faute de frappe sur les noms longs ; jamais sur un numéro ou un mot
   court. Un Excel d'un site déjà présent peut le compléter (`completer`, `src/rapprochement.ts`). Dans la saisie en
@@ -859,6 +862,7 @@ npm run fichier    # reconstruit topologie-reseau-v<version>.html et son emprein
 | `src/disposition.ts` | placement automatique : sites › lieux › équipements sous leur port |
 | `src/plan2d.ts` | plan 2D en SVG (façades réalistes, version claire pour l'export) |
 | `src/vue3d.ts` | salles, baies, plateaux à caméras, câbles ; export .glb |
+| `src/rendu3d.ts` | dessine la vue 3D : carte graphique si le navigateur la donne, sinon le processeur |
 | `src/formulaire.ts` | saisie simple par listes |
 | `src/editeur.ts` | éditeur texte avec coloration et suggestions |
 | `src/impression.ts` | dossier imprimable / PDF |

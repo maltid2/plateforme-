@@ -8,13 +8,6 @@ Règles : chaque entrée donne ce qui a été **lu à la source** avec URL et da
 
 ---
 
-## 2026-12-19 (samedi)
-**Fenêtre glissante :** 1 section purgée (2026-12-09).
-**Catalogue CISA (KEV) :** version **2026.12.18**, **1861** entrées (+8 le 12-18). **Aucun ajout d'un éditeur de ta liste.**
-- **Échéances aujourd'hui (12-19), déjà consignées :** Cisco ASA/FTD CVE-2026-131524 (CVSS 10,0, aucun contournement), Veeam VSPC CVE-2026-58072 et CVE-2026-58073, Fortinet FortiWeb CVE-2026-142383, Zyxel CVE-2022-0342 ; vCenter CVE-2026-123903 (échéance passée le 12-18).
-- **Informatif (hors liste, avis non lus), ajouts du 12-18 :** **Mitel MiCollab / MiVoice** : huit entrées (injections de commandes OS, injection SQL, téléversement de fichier dangereux, identifiants codés en dur, chemin de recherche non fiable, configuration par défaut non sûre ; CVE-2026-146857, -146859, -146868, -146879, -146888, -155111, -155112, -155117) ; échéance **2026-12-21**. **Acronis Backup** : CVE-2026-152070 (autorisation incorrecte) et CVE-2026-152079 (injection de commandes OS), échéance 2027-01-01. Si tu as de la téléphonie Mitel ou Acronis Backup : à vérifier ; éditeurs hors de ta liste.
-- **Issue ATLAS :** aucune. **Fiche :** poste de travail, pare-feu Windows et profils réseau.
-
 ## 2026-12-20 (dimanche)
 **Fenêtre glissante :** 1 section purgée (2026-12-10).
 **Catalogue CISA (KEV) :** version **2026.12.18**, **1861** entrées, **aucune entrée nouvelle** depuis le 12-18 (flux relu le 12-20). Rien de neuf à consigner côté éditeurs. **Rappels :** Mitel MiCollab (échéance 12-21, hors liste) ; Cisco ASA/FTD, Veeam VSPC, FortiWeb, Zyxel et vCenter : échéances KEV passées, à traiter si ce n'est pas fait. **Issue ATLAS :** aucune. **Fiche :** synthèse de la semaine 14-20 décembre et test blanc n°3.
@@ -55,3 +48,17 @@ Règles : chaque entrée donne ce qui a été **lu à la source** avec URL et da
 ## 2026-12-28 (lundi)
 **Fenêtre glissante :** 1 section purgée (2026-12-18).
 **Catalogue CISA (KEV) :** version **2026.12.23**, **1867** entrées, **aucune entrée nouvelle** depuis le 12-23 (flux relu le 12-28). Rien de neuf côté éditeurs de ta liste. **Rappels :** Veeam VSPC (build 9.3.0.35057), Cisco ASA/FTD, vCenter, FortiWeb, Zyxel, Mitel MiCollab : échéances KEV passées ; PAN-OS CVE-2026-0342 : correctifs disponibles ; issue #51 sans réponse. **Issue ATLAS :** aucune. **Fiche :** réseau, `tracert`.
+
+## 2026-12-29 (mardi)
+**Fenêtre glissante :** 1 section purgée (2026-12-19).
+**Catalogue CISA (KEV) :** version **2026.12.28**, **1870** entrées (+3 le 12-28).
+
+### 1. SonicWall SMA 1000 — CVE-2026-152654 : EXPLOITÉE, éditeur de ta liste (tête de veille)
+- **Sources lues le 2026-12-29 :** KEV (ajout 2026-12-28, **échéance 2026-12-31**, `forensicTriage: Yes`, CWE-288) ; NVD (publiée 2026-12-17, **CVSS v3.1 9,8**). **Avis SonicWall SNWLID-2026-0024 non lu** : la page PSIRT est servie en JavaScript (contenu vide), donc **correctif officiel et contournement non vérifiés auprès de l'éditeur**.
+- **Faille :** contournement d'authentification par un chemin alternatif dans l'**API REST de la console de gestion** ; un attaquant distant **non authentifié** qui peut **joindre l'interface de gestion** peut lire la configuration et **modifier des paramètres de sécurité** ; si le **SSH est joignable**, il peut prendre le contrôle du système sous-jacent (description CISA et NVD).
+- **Versions (NVD) :** firmware **12.4.x**, de **12.4.0 jusqu'à 12.4.3-03670 non inclus**, pour les SMA **6210, 7210 et 8200v**. Version à viser : **12.4.3-03670 ou plus récente** (d'après la plage NVD ; à confirmer sur l'avis SonicWall).
+- **Ce que tu vérifies chez toi :** si tu as un SonicWall SMA 1000 : version du firmware ; **interface de gestion et SSH non joignables depuis Internet** ; journaux d'administration (modifications de configuration inattendues). Non lue : aucune indication de contournement officiel.
+
+### 2. Informatif
+- **Six Apart Movable Type** CVE-2026-139968 (injection de code) ; **Rocket Software Rocket Terminal Emulator** CVE-2026-155261 (authentification manquante) : KEV du 12-28, échéance 12-31 ; hors liste.
+- **Rappels :** Veeam VSPC (build 9.3.0.35057), Cisco ASA/FTD, vCenter, FortiWeb, Zyxel, Mitel MiCollab : échéances passées ; PAN-OS CVE-2026-0342 : correctifs disponibles ; issue #51 sans réponse. **Issue ATLAS :** aucune. **Fiche :** AD, verrouillage de compte.

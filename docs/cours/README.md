@@ -148,6 +148,7 @@ Statuts : `vu` · `à revoir` · `acquis`. Mis à jour à chaque fiche.
 | Poste de travail : lire les journaux Windows (`Get-WinEvent`, `wevtutil`, filtres, journaux circulaires) | 2/6 | 2026-12-26 | vu (fiche rédigée, en attente de lecture) |
 | Synthèse de la semaine 21-27 décembre + bloc d'anglais (15 termes, texte à trous journal lent) | 1/2/3/4/5/6 | 2026-12-27 | vu (fiche rédigée, en attente de lecture) ; aucune copie reçue |
 | Réseau : `tracert`, TTL croissant, ICMP Time Exceeded, astérisques et chemin | 2 | 2026-12-28 | vu (fiche rédigée, en attente de lecture) |
+| Active Directory : verrouillage de compte (seuil, durée, compteur, PDC emulator) | AD | 2026-12-29 | vu (fiche rédigée, en attente de lecture) ; calibrage AD toujours sans réponse |
 
 ## Calibrage
 

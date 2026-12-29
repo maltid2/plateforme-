@@ -159,4 +159,12 @@ Gi1/0/1             0           0           0           0          0            
 Te1/1/2             0          35           0          35          0            0
 SW-COEUR-2# show logging | include MACFLAP|HOST_FLAP|MAC_MOVE
 
+SW-COEUR-2# show clock detail
+00:47:12.031 UTC Fri Nov 13 2026
+Time source is NTP
+
+SW-COEUR-2# show ntp status
+Clock is synchronized, stratum 4, reference is 10.20.5.250
+nominal freq is 250.0000 Hz, actual freq is 249.9970 Hz, precision is 2**10
+
 SW-COEUR-2# exit

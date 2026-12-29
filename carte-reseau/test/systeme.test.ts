@@ -6,6 +6,7 @@ import { aIgnorer } from "../src/releve.ts";
 import { analyserSecurite } from "../src/securite.ts";
 import { rapportSecurite } from "../src/vueSecurite.ts";
 import { ajouterSysteme, controlerSysteme, ficheSysteme, finDeSuivi, joursEnregistrement, lireInventaire, rapprocherSystemes, systemesParEquipement, type Systeme } from "../src/systeme.ts";
+import { ntpDuReleve } from "../src/horloge.ts";
 
 // Écrits par le vrai script, lancé sur un Windows simulé.
 const fichier = (nom: string) => readFileSync(new URL(`./fixtures/inventaire/Inventaire PC - ${nom}.json`, import.meta.url), "utf8");
@@ -68,7 +69,7 @@ test("Inventaire PC : un nom choisi à la main est gardé, un type faux corrigé
 });
 
 test("Inventaire PC : points à contrôler", () => {
-  assert.deepEqual(titres(srv), ["Disque fatigué : DELL PERC H730", "Service arrêté : Genetec Server", "Disque Windows C: presque plein : 9 Go libres sur 240 Go",
+  assert.deepEqual(titres({ ...srv, journaux: null }), ["Disque fatigué : DELL PERC H730", "Service arrêté : Genetec Server", "Disque Windows C: presque plein : 9 Go libres sur 240 Go",
     "Carte réseau « LAN Video » à 100 Mb/s", "Heure non synchronisée", "Disque SSD usé à 85 % : Samsung PM883", "Windows Server 2016 Standard : fin des correctifs le 12/01/2027"]);
   assert.match(controlerSysteme(srv, LE).find((c) => /Heure/.test(c.titre))!.conseil, /time\.windows\.com, injoignable/);
   assert.deepEqual(titres(sain), []);
@@ -95,7 +96,7 @@ test("Inventaire PC : une VM et son hôte, et le tableau Excel laissé de côté
   assert.ok(!ficheSysteme(srv).some(([k]) => k === "Machine virtuelle"));
   assert.match(rapportSecurite(analyserSecurite(analyser("site S\nserveur VM-10 | ip 10.30.0.10"), null, [vm]), { titre: "S" }), /VM Hyper-V · HOTE-01/);
   // Sinon ce tableau (Machine, IP, MAC) serait pris pour une liste de caméras, et la liste des machines pour un relevé.
-  for (const nom of ["Inventaire materiel - Site.csv", "Composants - Site.csv", "machines.txt"]) assert.match(aIgnorer({ nom }) ?? "", /script/);
+  for (const nom of ["Inventaire materiel - Site.csv", "Composants - Site.csv", "Evenements - Site.csv", "machines.txt"]) assert.match(aIgnorer({ nom }) ?? "", /script/);
 });
 
 test("Inventaire PC : le matériel d'une machine physique", () => {
@@ -127,4 +128,44 @@ test("Inventaire PC : jours d'enregistrement, fiche et rapport", () => {
   assert.match(rapport, /Serveurs et PC[\s\S]*300 Go \/ 16 To/);
   assert.ok(!rapport.includes("${"), "pas de code affiché tel quel");
   assert.ok(!/Serveurs et PC/.test(rapportSecurite(analyserSecurite(inv), { titre: "Site" })));
+});
+
+test("Inventaire PC : la synchro de l'heure, machine par machine", () => {
+  const h = (x: object) => ({ ...sain, genre: "serveur" as const, heure: { mode: "NTP", serveur: "10.0.0.5", source: "10.0.0.5", synchro: "oui", muet: false, ecart: 0, reference: "PC-1", ...x } });
+  assert.deepEqual(titres(h({})), []);
+  assert.deepEqual(titres(h({ ecart: 185 })), ["Heure décalée de 3 min 5 s"]);
+  assert.match(controlerSysteme(h({ ecart: 185 }), LE)[0].conseil, /Comparée à PC-1/);
+  assert.deepEqual(titres(h({ synchro: "non", ecart: 7200 })), ["Heure non synchronisée, décalée de 2 h 0 min"]);
+  assert.deepEqual(titres(h({ muet: true })), ["Heure : le serveur de temps ne répond pas"]);
+  assert.deepEqual(titres(h({ synchro: "arrete" })), ["Service de temps arrêté"]);
+  assert.match(controlerSysteme(h({ synchro: "non", mode: "NT5DS" }), LE)[0].conseil, /contrôleur de domaine/);
+  assert.deepEqual(titres(h({ synchro: "", source: "" })), [], "à distance, l'écart suffit");
+  // Une fiche enregistrée par une version d'avant n'a ni écart ni journaux.
+  const vieux = { ...sain, heure: { serveur: "", source: "", synchro: "" }, journaux: undefined } as unknown as typeof sain;
+  assert.deepEqual(titres(vieux), []); assert.equal(Object.fromEntries(ficheSysteme(vieux))["Synchro de l'heure"], "non vérifiée");
+});
+
+test("Inventaire PC : l'Observateur d'événements", () => {
+  const t = titres(srv);
+  for (const x of ["Base SQL pleine", "Adresse IP en double : 10.20.5.1 (l'autre appareil : AA-BB-CC-01-02-03)", "Service en échec 2 fois : Genetec Server", "2 arrêts brutaux", "2 erreurs de disque : disque 2"]) assert.ok(t.includes(x), x);
+  assert.ok(!t.some((x) => /chrome|perdu/.test(x)), "un incident isolé sans rapport avec la vidéo n'est pas signalé");
+  assert.ok(!/prenom\.nom/.test(fichier("SRV-VIDEO")), "aucun nom d'utilisateur recopié");
+  assert.equal(Object.fromEntries(ficheSysteme(pc))["Observateur d'événements"], "aucune erreur en 30 jours");
+  assert.match(Object.fromEntries(ficheSysteme({ ...srv, journaux: { jours: 30, lus: [], evenements: [] } }))["Observateur d'événements"], /non lu/);
+});
+
+test("Synchro de l'heure : switchs et machines dans le même tableau", () => {
+  assert.equal(ntpDuReleve("SW# show ntp status\nClock is synchronized, stratum 4, reference is 10.0.0.5", "2026"), "oui 10.0.0.5");
+  assert.equal(ntpDuReleve("*04:12:55.120 UTC Mon Mar 1 1993\nNo time source", "2026"), "non, horloge en 1993");
+  assert.equal(ntpDuReleve("Mon Jan  1 04:12:55 1990", "2026"), "non, horloge en 1990");
+  assert.equal(ntpDuReleve("NTP Server                   : 10.0.0.5  at stratum 2", "2026"), "oui 10.0.0.5");
+  assert.equal(ntpDuReleve("  status: synchronized\n  synced-server: 10.0.0.5", "2026"), "oui 10.0.0.5");
+  assert.equal(ntpDuReleve("SW# show version\nCisco IOS", "2026"), "", "un relevé d'avant ne dit rien");
+  const inv = analyser("site S\nswitch SW-1 | 10.0.0.1 | marque=Cisco | ntp=oui 10.0.0.5\nswitch SW-2 | 10.0.0.2 | marque=Cisco | ntp=non, horloge en 1993\nswitch SW-3 | 10.0.0.3");
+  const b = analyserSecurite(inv, null, [srv]), m = b.mesures.find((x) => x.id === "ntp")!;
+  assert.deepEqual(b.heures.map((h) => [h.nom, h.etat]), [["SRV-VIDEO", "probleme"], ["SW-2", "probleme"], ["SW-1", "ok"], ["SW-3", "inconnu"]]);
+  assert.equal(m.etat, "a-faire"); assert.match(m.constat, /2 machines .* sur 3/);
+  assert.ok(m.elements.find((e) => e.cible === "SW-2")!.commandes[0].lignes.includes("ntp server 10.0.0.5"), "le serveur de temps que les autres suivent déjà");
+  assert.match(rapportSecurite(b, { titre: "S" }), /Synchronisation de l'heure[\s\S]*horloge en 1993/);
+  assert.equal(analyserSecurite(analyser("site S\nswitch SW-3 | 10.0.0.3")).mesures.find((x) => x.id === "ntp")!.etat, "a-verifier");
 });

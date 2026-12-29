@@ -16,13 +16,14 @@
  * relèvent du dépannage plutôt que de la sécurité.
  */
 import { chezLeClient, lireMasque, type Equipement, type Genre, type Inventaire } from "./saisie.ts";
+import { etatHeure, ecartHeure, sourceHeure, type EtatHeure } from "./horloge.ts";
 import { controlerSysteme, joursEnregistrement, systemesParEquipement, type Systeme } from "./systeme.ts";
 import { listerCameras } from "./cameras.ts";
 import { regrouperConstats } from "./controles.ts";
 import { comparerGenetec, nomLogiciel, type Comparaison, type Genetec, type Rapprochement } from "./genetec.ts";
 import {
   accesVlan, controlerLien, controlerPort, desactiverPorts, emplacement, igmpSnooping, macDuPort, marqueDe, NOM_MARQUE, relancerPoe,
-  renommer, trunkAutorises, verifierAgregation, verrouillageMac, vlanNatif, type Marque,
+  renommer, serveurTemps, trunkAutorises, verifierAgregation, verrouillageMac, vlanNatif, type Marque,
 } from "./commandes.ts";
 import { analyserFlux, DEBIT_ESTIME_KBPS, DEBIT_FORT_KBPS, mbps, SEUIL_REDONDANCE, vitesse, type BilanFlux } from "./flux.ts";
 
@@ -45,6 +46,7 @@ export type Mesure = {
   constat: string;
   elements: Element[];
 };
+const ORDRE_HEURE = ["probleme", "ok", "inconnu"];
 export type Panne = { cible: string; critique: boolean; titre: string; detail: string; commandes: Commande[] };
 export type Version = { modele: string; version: string; equipements: string[]; remarque: string };
 export type Bilan = {
@@ -58,6 +60,8 @@ export type Bilan = {
   flux: BilanFlux; mesuresFlux: Mesure[];
   genetec: Comparaison; logiciel: string; sourcesGenetec: Genetec["sources"];
   /** Serveurs et PC inventoriés, avec l'équipement de la carte et les jours d'enregistrement tenus. */
+  /** Synchronisation de l'heure, machine par machine (les problèmes d'abord). */
+  heures: { nom: string; eq?: string; type: "Serveur" | "Poste" | "Switch"; etat: EtatHeure["etat"]; texte: string; source: string; ecart: string }[];
   systemes: { systeme: Systeme; eq?: string; switch: string; jours: number | null; points: number }[];
   /** Des relevés de switchs ont-ils été importés ? (sinon beaucoup de points restent « à vérifier ») */
   releve: boolean;
@@ -398,10 +402,34 @@ export function analyserSecurite(inv: Inventaire, genetec?: Genetec | null, syst
     impact: "faible", impactTexte: "Faible : une mise à jour par switch, en fenêtre de maintenance.",
     sansReleve: RELEVE, elements: elVersions });
 
+  // La même heure partout : serveurs et PC inventoriés, switchs relevés.
+  const surCarte = systemesParEquipement(inv, systemes);
+  const heures: Bilan["heures"] = [
+    ...(systemes ?? []).map((s) => {
+      const e = eq.find((x) => surCarte.get(x.nom) === s);
+      return { nom: e?.nom ?? s.nom, eq: e?.nom, type: s.genre === "serveur" ? "Serveur" as const : "Poste" as const, ...etatHeure(s.heure), source: sourceHeure(s.heure), ecart: ecartHeure(s.heure) };
+    }),
+    ...switchs.map((s) => {
+      const n = val(s, "ntp") ?? "";
+      return { nom: s.nom, eq: s.nom, type: "Switch" as const, etat: /^oui/.test(n) ? "ok" as const : n ? "probleme" as const : "inconnu" as const,
+        texte: /^oui/.test(n) ? "synchronisée" : n ? n.replace(/^non/, "non synchronisée") : "non vérifiée", source: n.match(/^oui (\S+)/)?.[1] ?? "", ecart: "" };
+    }),
+  ].sort((a, b) => ORDRE_HEURE.indexOf(a.etat) - ORDRE_HEURE.indexOf(b.etat));
+  const lues = heures.filter((h) => h.etat !== "inconnu").length;
+  // Le serveur de temps du site : celui que suivent déjà le plus de machines.
+  const suivis = heures.filter((h) => h.etat === "ok" && /^\d+\.\d+\.\d+\.\d+$/.test(h.source)).map((h) => h.source);
+  const temps = [...new Set(suivis)].sort((a, b) => suivis.filter((x) => x === b).length - suivis.filter((x) => x === a).length)[0] ?? "<IP du serveur de temps>";
+  const elHeure: Element[] = heures.filter((h) => h.etat === "probleme").map((h) => ({ cible: h.eq ?? "", texte: `${h.eq ? "" : `${h.nom} : `}heure ${h.texte}`,
+    commandes: h.type === "Switch" ? cmd("Prendre l'heure du serveur de temps", serveurTemps(mq(h.nom), temps), mq(h.nom))
+      : cmd("Contrôler l'heure (invite de commandes, en administrateur)", ["w32tm /query /status", "w32tm /query /source", "w32tm /resync"]) }));
   mesure({ id: "ntp", classe: 2, titre: "Tout le monde à la même heure (serveur de temps interne)",
     pourquoi: "Sans Internet, il faut une horloge de référence sur le réseau (souvent le serveur vidéo). Une vidéo avec une heure fausse ne vaut rien comme preuve.",
     impact: "plus-rapide", impactTexte: "Les journaux des switchs et des caméras se recoupent à la seconde.",
-    etat: "a-verifier", constat: "À contrôler sur place (show clock sur les switchs, date et heure des caméras).", elements: [] });
+    etat: elHeure.length ? "a-faire" : "a-verifier",
+    constat: elHeure.length ? `${pl(elHeure.length, "machine")} à remettre à l'heure sur ${lues} contrôlée${lues > 1 ? "s" : ""}.`
+      : lues ? `${pl(lues, "machine")} contrôlée${lues > 1 ? "s" : ""}, toutes à l'heure. Reste la date et l'heure des caméras.`
+      : "Se voit avec « Inventaire du PC.bat » (serveurs et PC) et un relevé des switchs. Pour les caméras : à contrôler dans le logiciel vidéo.",
+    elements: elHeure });
 
   // Un seul lien entre un switch à caméras et le reste : on propose un 2e lien, vers un 2e switch si possible.
   const elRedondance: Element[] = bf.dependances.map((d) => {
@@ -509,7 +537,6 @@ export function analyserSecurite(inv: Inventaire, genetec?: Genetec | null, syst
     titre: `${k.titre} : ${pl(k.cameras.length, "caméra")}`,
     detail: `${k.cameras.slice(0, 10).map((c) => `${c.camera.nom}${c.detail ? ` (${c.detail})` : ""}`).join(", ")}${k.cameras.length > 10 ? "…" : ""}. ${k.conseil}`, commandes: [] }));
   // Serveurs et PC : disques, services vidéo, réseau, heure, Windows.
-  const surCarte = systemesParEquipement(inv, systemes);
   const machines = (systemes ?? []).map((s) => {
     const e = eq.find((x) => surCarte.get(x.nom) === s), b = e && brancheSur(e), constats = controlerSysteme(s);
     constats.forEach((k) => pannes.push({ cible: e?.nom ?? "", critique: k.gravite === "critique", titre: `${e ? "" : `${s.nom} : `}${k.titre}`, detail: k.conseil, commandes: [] }));
@@ -551,5 +578,5 @@ export function analyserSecurite(inv: Inventaire, genetec?: Genetec | null, syst
     v.remarque = !v.version ? "Version inconnue." : max && max.version !== v.version ? `Passer en ${max.version} (déjà sur ${max.equipements[0]}).` : "—";
   });
 
-  return { mesures, pannes, premiers, zones, versions, flux: bf, mesuresFlux, genetec: cg, logiciel: vms, sourcesGenetec: genetec?.sources ?? [], systemes: machines, releve };
+  return { mesures, pannes, premiers, zones, versions, flux: bf, mesuresFlux, genetec: cg, logiciel: vms, heures, sourcesGenetec: genetec?.sources ?? [], systemes: machines, releve };
 }

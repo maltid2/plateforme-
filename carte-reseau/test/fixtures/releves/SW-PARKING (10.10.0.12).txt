@@ -212,4 +212,12 @@ SW-PARKING# show power-over-ethernet brief
   2    | Yes    low      usage  17 W   11.8 W             Delivering  4
   3    | Yes    low      usage  17 W   6.3 W              Delivering  2
   4    | Yes    low      usage  0 W    0 W                Searching   0
+SW-PARKING# show time
+Mon Jan  1 04:12:55 1990
+
+SW-PARKING# show sntp
+ SNTP Configuration
+
+  Time Sync Mode: None
+
 SW-PARKING# exit

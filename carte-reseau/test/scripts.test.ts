@@ -57,13 +57,18 @@ test("Inventaire : ce PC, et l'outil relit exactement ce que le script écrit", 
 
 test("Inventaire : plusieurs machines, comptes refusés, WinRM en secours", { skip }, async (t) => {
   const a = atelier(t);
-  const s = await a.lancer("serveur", "1|2|10.0.0.8-14, srv-eteint|DOM\\admin|faux|o|DOM\\admin|bon|o|local|bon|");
+  const s = await a.lancer("serveur", "1|2|10.0.0.8-14, srv-eteint||DOM\\admin|faux|o|DOM\\admin|bon|o|local|bon|");
   assert.match(s, /Deux refus de suite/);
   assert.equal(s.split("10.0.0.9/DOM\\admin/rpc").length - 1, 2, "un essai par mot de passe, pas plus");
   assert.match(s, /10\.0\.0\.13\/DOM\\admin\/rpc 10\.0\.0\.13\/DOM\\admin\/winrm/);
   assert.ok(!/faux|bon\b/.test(a.fichiers().map(a.lire).join("")), "le mot de passe n'est écrit nulle part");
   const l = a.tableau("Inventaire materiel - Essai.csv"), type = Object.fromEntries(l.map((x) => [x[0], x[3]])), remarque = Object.fromEntries(l.map((x) => [x[0], x.at(-1)]));
   assert.deepEqual(type, { "10.0.0.14": "", "srv-eteint": "", "VM-9": "Physique", "VM-10": "Virtuelle (Hyper-V)", "VM-11": "Virtuelle (VMware)", "VM-12": "Virtuelle (Hyper-V)", "VM-13": "Virtuelle (Hyper-V)" });
+  assert.match(s, /Synchro de l'heure +3 à corriger sur 5 : VM-9, VM-11, VM-12/); assert.match(s, /DÉCALÉE de 3 min 05 s/);
+  assert.match(s, /Ce PC a servi de référence/);
+  const journaux = (n: number) => lireInventaire(a.lire(`Inventaire PC - VM-${n}.json`)).journaux!;
+  assert.deepEqual([journaux(9).lus.length, journaux(10).evenements.length, journaux(13).lus.length], [2, 0, 0], "lus, sans erreur, refusés");
+  assert.ok(!/prenom\.nom/.test(a.fichiers().map(a.lire).join("")), "aucun nom d'utilisateur recopié des journaux");
   assert.match(remarque["10.0.0.14"]!, /Non lue/); assert.match(remarque["srv-eteint"]!, /Pas de réponse/);
   assert.deepEqual([...new Set(a.tableau("Composants - Essai.csv").map((x) => x[0]))], ["VM-9"], "pas de composants pour une VM");
 });

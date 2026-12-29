@@ -95,7 +95,7 @@ export const LIBELLE_CLE: Record<string, string> = {
   firmware: "Firmware", releve: "Relevé", archiveur: "Archiveur", lldp: "Nom LLDP", source: "Source", anomalies: "Anomalies du relevé", marque: "Marque",
   "ports-libres-actifs": "Ports libres restés actifs", "trunk-natif-vlan1": "Trunks en VLAN natif 1", "acces-vlan1": "Ports d'accès en VLAN 1",
   "multi-mac": "Ports à plusieurs MAC", "trunk-tous-vlan": "Trunks ouverts à tous les VLAN", "vers-non-releve": "Ports vers un équipement non relevé", "ports-relevés": "Ports relevés", "releve-date": "Date du relevé",
-  poe: "PoE utilisé", "ports-libres-désactivés": "Ports libres désactivés", "ports-libres-poe": "Ports PoE libres", "ports-libres-nommés": "Ports éteints qui portent un nom",
+  poe: "PoE utilisé", ntp: "Heure synchronisée", "ports-libres-désactivés": "Ports libres désactivés", "ports-libres-poe": "Ports PoE libres", "ports-libres-nommés": "Ports éteints qui portent un nom",
 };
 
 /** Switch du client (ou d'un autre prestataire) : ni IP, ni accès, ni relevé. L'outil ne réclame alors rien. */

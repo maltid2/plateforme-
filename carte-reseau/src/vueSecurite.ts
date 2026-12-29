@@ -65,6 +65,7 @@ export function rapportSecurite(b: Bilan, o: { titre: string; impression?: boole
     ${sectionFlux(b, puce, mesure, ouvert)}
     ${b.pannes.length ? `<section><h3>Pannes et anomalies relevées</h3><p class="s-note">Du dépannage plutôt que de la sécurité : à traiter à la prochaine intervention.</p><ul class="s-pannes">${b.pannes.map(panne).join("")}</ul></section>` : ""}
     ${sectionSystemes(b, puce)}
+    ${sectionHeure(b, puce)}
     ${sectionGenetec(b, puce, ouvert)}
     ${b.zones.length ? `<section><h3>Plan des VLAN</h3>
       <p class="s-note">À tenir à jour : sans ACL, c'est lui qui dit qui peut parler à qui.</p>
@@ -90,6 +91,15 @@ function sectionSystemes(b: Bilan, puce: (n: string) => string): string {
   return `<section><h3>Serveurs et PC</h3><p class="s-note">D'après « Inventaire du PC.bat ». Les points à contrôler sont détaillés dans « Pannes et anomalies ».</p>
     <table class="s-table"><thead><tr><th>Machine</th><th>Windows</th><th>Disques (libre / total)</th><th>Switch</th><th>Enregistrement</th><th>À contrôler</th></tr></thead><tbody>${lignes}</tbody></table>
     ${estime ? `<p class="s-note">Enregistrement : place totale hors disque Windows, divisée par le débit de ses caméras${b.flux.estimees ? ` (${mbps(DEBIT_ESTIME_KBPS)} par caméra quand le débit n'est pas connu)` : ""}, en enregistrement continu. Ordre de grandeur, à comparer à la durée demandée.</p>` : ""}</section>`;
+}
+
+/** L'heure de chaque machine : les vidéos et les journaux doivent se recouper. */
+function sectionHeure(b: Bilan, puce: (n: string) => string): string {
+  if (!b.heures.some((h) => h.etat !== "inconnu")) return "";
+  const n = (e: string) => b.heures.filter((h) => h.etat === e).length;
+  const lignes = b.heures.map((h) => `<tr><td>${h.eq ? puce(h.eq) : echap(h.nom)}</td><td>${h.type}</td><td>${h.etat === "probleme" ? `<b>${echap(h.texte)}</b>` : echap(h.texte)}</td><td class="m">${echap(h.source || "—")}</td><td>${echap(h.ecart || "—")}</td></tr>`).join("");
+  return `<section><h3>Synchronisation de l'heure</h3><p class="s-note">${n("probleme")} à corriger, ${n("ok")} à l'heure, ${n("inconnu")} non vérifiée${n("inconnu") > 1 ? "s" : ""}. L'heure des caméras se contrôle dans le logiciel vidéo.</p>
+    <table class="s-table"><thead><tr><th>Machine</th><th>Type</th><th>Heure</th><th>Prise sur</th><th>Écart</th></tr></thead><tbody>${lignes}</tbody></table></section>`;
 }
 
 /** Logiciel vidéo ↔ réseau : l'état des caméras et les débits. */

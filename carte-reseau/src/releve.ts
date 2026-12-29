@@ -16,6 +16,7 @@ import { estFichierInventaire, estTableauDuScript } from "./systeme.ts";
 import "./releve/carto-core.js";
 import "./releve/carto-v2.js";
 import { cartoVersTexte } from "./carto.ts";
+import { ntpDuReleve } from "./horloge.ts";
 import type { Feuille, ResultatImport } from "./tableur.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -64,7 +65,7 @@ export function aIgnorer(f: { nom: string; chemin?: string }): string | null {
 
 export function relevesVersTexte(fichiers: FichierReleve[]): ResultatReleve {
   const S: any = { version: 2, siteName: "", switches: [], decouverte: null, manualLinks: [], exclusions: [], genetec: null, gconfig: null, positions: {}, opts: {}, cfg: { ...V.DEF_CFG } };
-  const lus: { nom: string; lu: string }[] = [], dates = new Map<string, string>(), noms = new Map<string, Map<string, string>>();
+  const lus: { nom: string; lu: string }[] = [], dates = new Map<string, string>(), ntp = new Map<string, string>(), noms = new Map<string, Map<string, string>>();
   for (const f of fichiers) {
     const raison = aIgnorer(f);
     if (raison) { lus.push({ nom: f.nom, lu: `ignoré : ${raison}` }); continue; }
@@ -85,7 +86,7 @@ export function relevesVersTexte(fichiers: FichierReleve[]): ResultatReleve {
         const site = siteDuReleve(texte);
         if (site && !S.siteName) S.siteName = site;
         const s = V.parseReleveV2(texte, f.nom);
-        dates.set(s.name, dateDuReleve(texte)); noms.set(s.name, nomsDePorts(texte));
+        dates.set(s.name, dateDuReleve(texte)); ntp.set(s.name, ntpDuReleve(texte, dateDuReleve(texte).slice(0, 4))); noms.set(s.name, nomsDePorts(texte));
         const i = S.switches.findIndex((x: any) => x.name.toLowerCase() === s.name.toLowerCase() && (!x.mgmtIp || !s.mgmtIp || x.mgmtIp === s.mgmtIp));
         if (i >= 0) S.switches[i] = s; else S.switches.push(s);
         lus.push({ nom: f.nom, lu: `${s.name} (${V.VENDOR_LABEL[s.vendor] || s.vendor || "marque ?"})${site && S.siteName && site !== S.siteName ? ` — site « ${site} »` : ""}` });
@@ -157,6 +158,7 @@ export function relevesVersTexte(fichiers: FichierReleve[]): ResultatReleve {
     if (tous.length) ajouter(s.name, `trunk-tous-vlan=${liste(tous.map((t) => t.port))}`);
     const date = s.ext?.releve?.date || dates.get(s.name);
     if (date) ajouter(s.name, `releve-date=${String(date).slice(0, 16).replace("T", " ")}`);
+    if (ntp.get(s.name)) ajouter(s.name, `ntp=${ntp.get(s.name)}`);
     const poe = s.ext?.poe;
     if (poe?.budget) ajouter(s.name, `poe=${poe.used} W sur ${poe.budget} W`.replaceAll(".", ","));
   });

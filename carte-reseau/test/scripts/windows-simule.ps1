@@ -9,10 +9,38 @@ param([string]$Script, [string]$Machine = 'serveur', [string]$Reponses = '', [st
 . (Join-Path $PSScriptRoot 'clavier.ps1')
 
 function Objet($proprietes) { [pscustomobject]$proprietes }
-function w32tm.exe { $global:LASTEXITCODE = 0; if ($Machine -eq 'serveur') { 'Local CMOS Clock' } else { '10.20.5.250,0x8' } }
+$env:COMPUTERNAME = 'PC-INVENTAIRE'
+# Serveur : sur son horloge interne. Poste : à l'heure du serveur de temps du site.
+function w32tm.exe {
+    $global:LASTEXITCODE = 0
+    if ($args -match 'windows\.com') { throw 'serveur public interrogé' }
+    if ($args -contains '/stripchart') { "Tracking 10.20.5.250 [10.20.5.250:123]."; '10:00:00, +00.0312000s'; '10:00:01, -00.1500000s'; return }
+    if ($args -match '/computer:') { $global:LASTEXITCODE = 1; 'The RPC server is unavailable. (0x800706BA)'; return }
+    if ($Machine -eq 'serveur') { 'Local CMOS Clock' } else { '10.20.5.250,0x8' }
+}
+
 function Get-ItemProperty($cle) {
     if ($cle -match 'W32Time') { Objet @{ NtpServer = 'time.windows.com,0x9'; Type = 'NTP' } }
     else { Objet @{ EditionID = $(if ($Machine -eq 'serveur') { 'ServerStandard' } else { 'Professional' }) } }
+}
+
+# ---------- l'Observateur d'événements ----------
+function Evt($source, [int]$id, [int]$jour, $niveau, $textes) { @{ source = $source; id = $id; date = [datetime]"2026-11-$jour 08:15:00"; niveau = $niveau; textes = @($textes) } }
+$Erreurs = @{
+    System = @(
+        (Evt 'Microsoft-Windows-Kernel-Power' 41 3 1 @(0)), (Evt 'EventLog' 6008 3 2 @('08:10:00', '03/11/2026')), (Evt 'EventLog' 6008 5 2 @()),
+        (Evt 'disk' 153 6 3 @('1', '0x3a', '\Device\Harddisk2\DR2')), (Evt 'disk' 7 6 2 @('\Device\Harddisk2\DR2')),
+        (Evt 'Tcpip' 4199 7 2 @('\Device\Tcpip', '10.20.5.1', 'AA-BB-CC-01-02-03')),
+        (Evt 'Service Control Manager' 7034 8 2 @('Genetec Server', '1')), (Evt 'Service Control Manager' 7034 9 2 @('Genetec Server', '2')),
+        (Evt 'Microsoft-Windows-Time-Service' 35 1 4 @('10.20.5.250,0x8 (ntp.m|0x8|0.0.0.0:123->10.20.5.250:123)')), (Evt 'Microsoft-Windows-Time-Service' 36 10 3 @('86400')),
+        (Evt 'Microsoft-Windows-DistributedCOM' 10010 9 2 @('{GUID}', 'DOMAINE\prenom.nom')), (Evt 'Autre-Source' 129 9 3 @()))
+    Application = @((Evt 'MSSQL$SQLEXPRESS' 1105 9 2 @('table')), (Evt 'Application Error' 1000 9 2 @('chrome.exe', '1.0')))
+}
+function Get-WinEvent { param([hashtable]$FilterHashtable, $MaxEvents, $ErrorAction)
+    if ($FilterHashtable.LogName -notmatch '^(System|Application)$') { throw 'journal interdit' }
+    $l = @(if ($Machine -eq 'serveur') { $Erreurs[$FilterHashtable.LogName] | Where-Object { $FilterHashtable.Level -contains $_.niveau -and (-not $FilterHashtable.Id -or $FilterHashtable.Id -contains $_.id) } })
+    if (-not $l.Count) { Write-Error 'No events were found' -ErrorId 'NoMatchingEventsFound' -ErrorAction Stop }
+    foreach ($e in $l) { Objet @{ ProviderName = $e.source; Id = $e.id; TimeCreated = $e.date; Properties = @($e.textes | ForEach-Object { Objet @{ Value = $_ } }) } }
 }
 
 # ---------- le matériel : un serveur Genetec sous Hyper-V, et un poste de garde ----------
@@ -77,12 +105,18 @@ function New-CimSession { param($ComputerName, $Credential, $OperationTimeoutSec
 function Remove-CimSession { param($session) }
 function Invoke-CimMethod { param($CimSession, $Namespace, $ClassName, $MethodName, $Arguments, $ErrorAction) @{ sValue = $(switch ($Arguments.sValueName) { 'EditionID' { 'ServerStandard' } 'PhysicalHostName' { 'HOTE-01' } 'Type' { 'NT5DS' } default { '' } }) } }
 function Get-CimAssociatedInstance { param($CimSession, $InputObject, $ResultClassName, $ErrorAction) $InputObject.GetRelated($ResultClassName) }
-function Get-CimInstance { param($CimSession, $ClassName, $Namespace, $ErrorAction)
+function Get-CimInstance { param($CimSession, $ClassName, $Namespace, $Query, $OperationTimeoutSec, $ErrorAction)
     $n = $CimSession.numero; $Machine = 'serveur'
+    if ($Query) {   # l'Observateur d'événements : .13 le refuse, .10 est à l'heure
+        if ($n -eq '13') { throw 'Access is denied.' }
+        if ($Query -notmatch "^SELECT [\w,]+ FROM Win32_NTLogEvent WHERE Logfile='(System|Application)' AND TimeGenerated>='\d{14}\.000000\+000' AND \(EventType=1( OR EventCode=\d+)*\)$") { throw "requête : $Query" }
+        foreach ($e in $Erreurs[$Matches[1]]) { if ($n -ne '10' -or $e.id -eq 35) { Objet @{ SourceName = $e.source; EventCode = [uint16]$e.id; TimeGenerated = $e.date; InsertionStrings = [string[]]$e.textes } } }
+        return
+    }
     foreach ($o in @(Get-WmiObject -Class $ClassName -Namespace $Namespace)) {
         switch ($ClassName) {
             'Win32_ComputerSystem' { $o.Name = "VM-$n"; if ($n -eq '11') { $o.Manufacturer = 'VMware, Inc.'; $o.Model = 'VMware7,1' } elseif ($n -ne '9') { $o.Manufacturer = 'Microsoft Corporation'; $o.Model = 'Virtual Machine' } }
-            'Win32_OperatingSystem' { $o.LastBootUpTime = [datetime]'2026-11-01T08:15:00' }   # une date, pas un texte : comme le vrai
+            'Win32_OperatingSystem' { $o.LastBootUpTime = [datetime]'2026-11-01T08:15:00'; $o | Add-Member LocalDateTime (Get-Date).AddSeconds($(if ($n -eq '11') { 185 } else { 0 })) }   # une date, pas un texte : comme le vrai
             'Win32_NetworkAdapter' { $o.MACAddress = "00:50:56:00:0$($o.Index):$n" }
             'Win32_NetworkAdapterConfiguration' { if ($o.IPAddress) { $o.IPAddress = @("10.30.0.$n") } }
         }

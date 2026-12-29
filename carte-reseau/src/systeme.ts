@@ -7,6 +7,8 @@
  */
 import { macSimple } from "./genetec.ts";
 import type { ChargeArchiveur } from "./flux.ts";
+import { constatHeure, ecartHeure, etatHeure, lireHeure, sourceHeure, type Heure } from "./horloge.ts";
+import { constatsJournaux, lireJournaux, resumeJournaux, type Journaux } from "./journaux.ts";
 import { analyser, type Equipement, type Inventaire } from "./saisie.ts";
 
 export type Volume = { lettre: string; nom: string; total: number; libre: number; systeme: boolean };
@@ -28,7 +30,7 @@ export type Systeme = {
   windows: string; build: string; edition: string; demarre: string; correctif: string;
   processeur: string; processeurs: number; coeurs: number; /** Go */ memoire: number;
   volumes: Volume[]; disques: Disque[]; cartes: Carte[]; materiel: Materiel | null;
-  heure: { serveur: string; source: string; synchro: string };
+  heure: Heure; /** Observateur d'événements ; null s'il n'a pas été demandé. */ journaux: Journaux | null;
   video: { nom: string; marche: boolean; auto: boolean }[];
 };
 export type Gravite = "critique" | "importante" | "a-verifier";
@@ -38,7 +40,7 @@ export type ConstatSysteme = { gravite: Gravite; titre: string; conseil: string;
 /** Le nom donné par le script : sert à le reconnaître dans un dossier de relevés. */
 export const estFichierInventaire = (nom: string) => /^inventaire pc - .+\.json$/i.test(nom);
 /** Les tableaux et la liste que le script range à côté, pour Excel et pour lui-même. */
-export const estTableauDuScript = (nom: string) => /^(inventaire materiel|composants) - .*\.csv$|^machines\.txt$/i.test(nom);
+export const estTableauDuScript = (nom: string) => /^(inventaire materiel|composants|evenements) - .*\.csv$|^machines\.txt$/i.test(nom);
 
 const plier = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 const t = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v).trim() : "");
@@ -63,7 +65,6 @@ export function lireInventaire(texte: string): Systeme {
   let b: Brut;
   try { b = JSON.parse(texte.replace(/^\uFEFF/, "")); } catch { throw new Error("fichier abîmé ou incomplet : relancez « Inventaire du PC.bat » sur cette machine"); }
   if (b?.format !== "topologie-inventaire-pc" || !t(b.nom)) throw new Error("ce n'est pas un fichier de « Inventaire du PC.bat »");
-  const h = (b.heure ?? {}) as Brut;
   const video = l(b.video).map((x) => ({ nom: t(x.nom), marche: x.marche === true, auto: x.auto === true }));
   return {
     nom: t(b.nom), site: t(b.site), date: t(b.date),
@@ -77,7 +78,7 @@ export function lireInventaire(texte: string): Systeme {
     disques: l(b.disques).map((d) => ({ modele: t(d.modele), type: t(d.type), bus: t(d.bus), serie: t(d.serie), taille: n(d.taille), etat: t(d.etat), usure: n(d.usure), heures: n(d.heures) })),
     materiel: lireMateriel(b.materiel as Brut),
     cartes: l(b.cartes).map((c) => ({ nom: t(c.nom), modele: t(c.modele), mac: macSimple(t(c.mac)), ips: Array.isArray(c.ips) ? c.ips.map(t).filter(Boolean) : [], branchee: c.branchee === true, vitesse: n(c.vitesse) })),
-    heure: { serveur: t(h.serveur), source: t(h.source), synchro: t(h.synchro) },
+    heure: lireHeure(b.heure), journaux: lireJournaux(b.journaux),
     video,
   };
 }
@@ -221,10 +222,9 @@ export function controlerSysteme(s: Systeme, maintenant = new Date()): ConstatSy
     }
   }
   if (s.genre === "poste" && s.materiel?.graphiques.some((g) => PILOTE_DE_BASE.test(g))) ajouter("a-verifier", "Pilote de la carte graphique absent", "Windows utilise son pilote de base : l'affichage des caméras sera lent. Installer le pilote du fabricant.");
-  if (s.heure.synchro === "non") {
-    ajouter(s.genre === "serveur" ? "importante" : "a-verifier", "Heure non synchronisée",
-      `${/time\.windows\.com|pool\.ntp\.org/i.test(s.heure.serveur) ? `Réglée sur ${s.heure.serveur.split(/\s/)[0]}, injoignable sans Internet. ` : ""}La régler sur le serveur de temps du site : sans la bonne heure, les images ne sont pas exploitables.`);
-  } else if (s.heure.synchro === "arrete") ajouter("a-verifier", "Service de temps de Windows arrêté", "Vérifier que l'heure est juste, ou qu'un autre logiciel la règle.");
+  const heure = constatHeure(s.heure, s.genre === "serveur");
+  if (heure) c.push(heure);
+  c.push(...constatsJournaux(s.journaux));
   const fin = finDeSuivi(s);
   if (fin) {
     const reste = (new Date(`${fin}T23:59:59Z`).getTime() - maintenant.getTime()) / 86400000;
@@ -278,7 +278,8 @@ export function ficheSysteme(s: Systeme): [string, string][] {
     ...ficheMateriel(s),
     ...s.volumes.map((v): [string, string] => [`Disque ${v.lettre}`, `${taille(v.libre)} libres sur ${taille(v.total)}${v.nom ? ` (${v.nom})` : ""}`]),
     ...s.cartes.filter((c) => c.branchee || c.ips.length).map((c): [string, string] => ["Carte réseau", [c.nom || c.modele, c.ips.join(", "), c.branchee ? c.vitesse && debit(c.vitesse) : "débranchée"].filter(Boolean).join(" · ")]),
-    ["Heure", s.heure.synchro === "oui" ? `synchronisée sur ${s.heure.source}` : s.heure.synchro === "non" ? "non synchronisée" : ""],
+    ["Synchro de l'heure", [etatHeure(s.heure).texte, sourceHeure(s.heure), ecartHeure(s.heure) && `écart ${ecartHeure(s.heure)}`].filter(Boolean).join(" · ")],
+    ["Observateur d'événements", resumeJournaux(s.journaux)],
     ...s.video.map((v): [string, string] => ["Service vidéo", `${v.nom} : ${v.marche ? "en marche" : "arrêté"}`]),
     ["Démarré le", jour(s.demarre)],
     ["Dernier correctif", jour(s.correctif)],

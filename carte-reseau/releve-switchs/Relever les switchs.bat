@@ -24,8 +24,8 @@ try { [Console]::InputEncoding = $SansBom } catch {}
 # Tout est rangé dans le dossier où se trouve « Relever les switchs.bat » (quel que soit son nom ou son emplacement)
 $Racine  = if ($env:CARTO_ICI) { $env:CARTO_ICI.TrimEnd('\') } else { 'C:\Users\Administrateur\Desktop\Carto Réseau' }
 $Sites   = Join-Path $Racine 'Sites'          # un dossier par site
-$VersionCommandes = 7
-$VersionScript = '5.4'   # écrit dans l'en-tête de chaque relevé
+$VersionCommandes = 8
+$VersionScript = '5.5'   # écrit dans l'en-tête de chaque relevé
 $Ici     = $env:CARTO_ICI
 $Delai   = 240          # secondes maximum par switch
 $AttenteBlocage = 125   # secondes d'attente quand un switch bloque après des échecs de login
@@ -57,7 +57,7 @@ $Profils = [ordered]@{
 $ProfilMikrotik = @{ Nom = 'MikroTik' }
 
 $CommandesParDefaut = @'
-# version-commandes: 7
+# version-commandes: 8
 # Commandes envoyées aux switchs, rangées par marque. Le script reconnaît la marque tout seul
 # (show version / display version, bannière de connexion) puis envoie la section qui correspond.
 # - Une commande par ligne. Les lignes qui commencent par # sont ignorées.
@@ -88,6 +88,8 @@ show spanning-tree root
 show power inline
 show interfaces counters errors
 show logging | include MACFLAP|HOST_FLAP|MAC_MOVE
+show clock detail
+show ntp status || show sntp status
 sauvegarde: show running-config
 
 [arubacx]
@@ -107,6 +109,8 @@ show arp
 show spanning-tree
 show power-over-ethernet brief
 show power-over-ethernet
+show clock
+show ntp status
 sauvegarde: show running-config
 
 [hp]
@@ -127,6 +131,9 @@ show mac-address
 show arp
 show spanning-tree
 show power-over-ethernet brief
+show time
+show sntp
+show ntp status
 sauvegarde: show running-config
 
 [planet]
@@ -144,6 +151,8 @@ show lldp neighbors || show lldp neighbor
 show mac address-table
 show ip arp || show arp
 show poe || show poe interface || show power inline
+show clock
+show ntp status || show sntp
 sauvegarde: show running-config
 
 [netgear]
@@ -162,6 +171,8 @@ show mac address-table
 show arp
 show spanning-tree
 show poe
+show clock
+show sntp client
 sauvegarde: show running-config
 
 [comnet]
@@ -190,6 +201,8 @@ sauvegarde: show running-config || show config
 /ip neighbor print detail without-paging
 /interface bridge host print without-paging
 /ip arp print without-paging
+/system clock print
+/system ntp client print
 sauvegarde: /export
 
 [huawei]
@@ -208,6 +221,8 @@ display arp
 display eth-trunk
 display link-aggregation summary
 display stp brief
+display clock
+display ntp-service status || display ntp status
 sauvegarde: display current-configuration
 
 [juniper]
@@ -238,6 +253,8 @@ show mac-address
 show arp
 show lag brief
 show inline power
+show clock
+show ntp status
 sauvegarde: show running-config
 
 [dell]
@@ -253,6 +270,8 @@ show mac address-table
 show arp
 show port-channel brief
 show spanning-tree
+show clock
+show ntp status || show sntp status
 sauvegarde: show running-config
 
 [allied]
@@ -268,6 +287,8 @@ show arp
 show etherchannel
 show spanning-tree
 show power-inline
+show clock
+show ntp status
 sauvegarde: show running-config
 
 [extreme]
@@ -333,6 +354,7 @@ show mac address-table
 show mac-address
 show arp
 show ip arp
+show clock
 sauvegarde: show running-config
 '@
 

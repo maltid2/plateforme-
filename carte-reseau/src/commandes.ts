@@ -53,6 +53,7 @@ type Syntaxe = {
   emplacement?(texte: string): Lignes;
   igmp?(vlan: string): Lignes;
   agregation?(): Lignes;
+  heure?(serveur: string): Lignes;
   verrouillageMac?(ports: string[]): Lignes;
 };
 
@@ -80,6 +81,7 @@ const cisco: Syntaxe = {
   emplacement: (t) => configIos([`snmp-server location ${t}`]),
   igmp: (v) => configIos(["ip igmp snooping", `ip igmp snooping vlan ${v}`]),
   agregation: () => ["show etherchannel summary", "show spanning-tree blockedports"],
+  heure: (s) => [...configIos([`ntp server ${s}`]), "show ntp status"],
   verrouillageMac: (ps) => configIos(rangesCisco(ps).flatMap((r) => [r, " switchport mode access", " switchport port-security", " switchport port-security maximum 1",
     " switchport port-security mac-address sticky", " switchport port-security violation restrict", " exit"])),
 };
@@ -98,6 +100,7 @@ const arubacx: Syntaxe = {
   emplacement: (t) => configIos([`snmp-server system-location ${t}`]),
   igmp: (v) => configIos([`vlan ${v}`, " ip igmp snooping enable", " exit"]),
   agregation: () => ["show lacp aggregates", "show spanning-tree"],
+  heure: (s) => [...configIos([`ntp server ${s} iburst`, "ntp enable"]), "show ntp status"],
 };
 
 const configHp = (l: string[]) => ["configure", ...l, "write memory"];
@@ -114,6 +117,7 @@ const hp: Syntaxe = {
   emplacement: (t) => configHp([`snmp-server location "${t}"`]),
   igmp: (v) => configHp([`vlan ${v} ip igmp`]),
   agregation: () => ["show trunks", "show spanning-tree"],
+  heure: (s) => [...configHp(["timesync ntp", "ntp unicast", `ntp server ${s} iburst`, "ntp enable"]), "show ntp status"],
 };
 
 // MikroTik : un pont (bridge) avec filtrage VLAN ; la configuration s'enregistre d'elle-même.
@@ -130,6 +134,7 @@ const mikrotik: Syntaxe = {
   emplacement: (t) => [`/snmp set location="${t}"`],
   igmp: () => ["/interface bridge set [find] igmp-snooping=yes"],
   agregation: () => ["/interface bonding print detail", "/interface bridge monitor [find] once"],
+  heure: (s) => [`/system ntp client set enabled=yes servers=${s}`, "/system ntp client print"],
 };
 
 // Planet (CLI « ICLI ») : ports nommés « GigabitEthernet 1/5 ».
@@ -188,5 +193,7 @@ export const emplacement = (m: Marque, texte: string) => SYNTAXES[m].emplacement
 export const igmpSnooping = (m: Marque, vlan: string) => SYNTAXES[m].igmp?.(vlan) ?? null;
 /** Vérifier une agrégation de liens et l'anti-boucle (lecture seule). */
 export const verifierAgregation = (m: Marque) => SYNTAXES[m].agregation?.() ?? null;
+/** Prendre l'heure du serveur de temps du site, puis contrôler. */
+export const serveurTemps = (m: Marque, serveur: string) => SYNTAXES[m].heure?.(serveur) ?? null;
 /** Verrouillage d'un port sur l'adresse MAC de l'équipement branché (exemple Cisco). */
 export const verrouillageMac = (m: Marque, ports: string[]) => avecPorts(ports, SYNTAXES[m].verrouillageMac);

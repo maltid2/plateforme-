@@ -1,7 +1,7 @@
 {
  "_comment": "Fichier GÉNÉRÉ automatiquement — ne pas éditer à la main. Source : enthec/webappanalyzer (GPL-3.0). Fusionné au runtime avec data/fingerprints.json (base curée prioritaire). Régénéré par scripts/update-fingerprints.js.",
  "_source": "enthec/webappanalyzer",
- "_generatedAt": "2026-12-28",
+ "_generatedAt": "2026-12-29",
  "technologies": [
   {
    "name": "Adminer",
@@ -2013,6 +2013,246 @@
    ]
   },
   {
+   "name": "Pagekit",
+   "cpe": "cpe:2.3:a:pagekit:pagekit",
+   "category": "CMS",
+   "meta": {
+    "generator": "Pagekit"
+   }
+  },
+  {
+   "name": "Perl",
+   "cpe": "cpe:2.3:a:perl:perl",
+   "category": "Langage",
+   "headers": {
+    "Server": "\\bPerl\\b(?: ?/?v?([\\d.]+))?"
+   }
+  },
+  {
+   "name": "PHP-Nuke",
+   "cpe": "cpe:2.3:a:phpnuke:php-nuke",
+   "category": "CMS",
+   "meta": {
+    "generator": "PHP-Nuke"
+   },
+   "html": [
+    "<[^>]+Powered by PHP-Nuke"
+   ]
+  },
+  {
+   "name": "phpAlbum",
+   "cpe": "cpe:2.3:a:phpalbum:phpalbum",
+   "category": "Photo galleries",
+   "html": [
+    "<!--phpalbum ([.\\d\\s]+)-->"
+   ]
+  },
+  {
+   "name": "phpBB",
+   "cpe": "cpe:2.3:a:phpbb:phpbb",
+   "category": "Forum",
+   "meta": {
+    "copyright": "phpBB Group"
+   },
+   "html": [
+    "Powered by <a[^>]+phpBB",
+    "<div class=phpbb_copyright>",
+    "<[^>]+styles/(?:sub|pro)silver/theme",
+    "<img[^>]+i_icon_mini",
+    "<table class=\"[^\"]*forumline"
+   ],
+   "cookies": [
+    "phpbb"
+   ]
+  },
+  {
+   "name": "PHPFusion",
+   "cpe": "cpe:2.3:a:phpfusion:phpfusion",
+   "category": "CMS",
+   "headers": {
+    "X-PHPFusion": "(.+)$",
+    "X-Powered-By": "PHP(?:-)?Fusion (.+)$"
+   },
+   "html": [
+    "Powered by <a href=\"[^>]+phpfusion",
+    "Powered by <a href=\"[^>]+php-fusion"
+   ]
+  },
+  {
+   "name": "phpMyAdmin",
+   "cpe": "cpe:2.3:a:phpmyadmin:phpmyadmin",
+   "category": "Database managers",
+   "headers": {
+    "Set-Cookie": "phpMyAdmin_https"
+   },
+   "html": [
+    "!\\[CDATA\\[[^<]*PMA_VERSION:\\\"([\\d.]+)",
+    "(?: \\| phpMyAdmin ([\\d.]+)<\\/title>|PMA_sendHeaderLocation\\(|<link [^>]*href=\"[^\"]*phpmyadmin\\.css\\.php)"
+   ]
+  },
+  {
+   "name": "phpPgAdmin",
+   "cpe": "cpe:2.3:a:phppgadmin_project:phppgadmin",
+   "category": "Database managers",
+   "html": [
+    "(?:<title>phpPgAdmin</title>|<span class=\"appname\">phpPgAdmin)"
+   ]
+  },
+  {
+   "name": "phpSQLiteCMS",
+   "cpe": "cpe:2.3:a:phpsqlitecms:phpsqlitecms",
+   "category": "CMS",
+   "meta": {
+    "generator": "^phpSQLiteCMS(?: (.+))?$"
+   }
+  },
+  {
+   "name": "phpwind",
+   "cpe": "cpe:2.3:a:phpwind:phpwind",
+   "category": "CMS",
+   "meta": {
+    "generator": "^phpwind(?: v([0-9-]+))?"
+   },
+   "html": [
+    "(?:Powered|Code) by <a href=\"[^\"]+phpwind\\.net"
+   ]
+  },
+  {
+   "name": "Phusion Passenger",
+   "cpe": "cpe:2.3:a:phusionpassenger:phusion_passenger",
+   "category": "Serveur web",
+   "headers": {
+    "Server": "Phusion Passenger ([\\d.]+)",
+    "X-Powered-By": "Phusion Passenger(?:\\(R\\))? ?([\\d.]+)?"
+   }
+  },
+  {
+   "name": "Pimcore",
+   "cpe": "cpe:2.3:a:pimcore:pimcore",
+   "category": "CMS",
+   "headers": {
+    "X-Powered-By": "^pimcore$"
+   }
+  },
+  {
+   "name": "Piwigo",
+   "cpe": "cpe:2.3:a:piwigo:piwigo",
+   "category": "Photo galleries",
+   "meta": {
+    "generator": "^Piwigo\\s"
+   }
+  },
+  {
+   "name": "Play",
+   "cpe": "cpe:2.3:a:playframework:play_framework",
+   "category": "Framework web",
+   "cookies": [
+    "PLAY_SESSION"
+   ]
+  },
+  {
+   "name": "Plesk",
+   "cpe": "cpe:2.3:a:plesk:plesk",
+   "category": "Hosting panels",
+   "headers": {
+    "X-Powered-By": "^Plesk(?:L|W)in",
+    "X-Powered-By-Plesk": "^Plesk"
+   },
+   "meta": {
+    "plesk-build": ""
+   }
+  },
+  {
+   "name": "Pligg",
+   "cpe": "cpe:2.3:a:pligg:pligg_cms",
+   "category": "CMS",
+   "meta": {
+    "generator": "Pligg"
+   },
+   "html": [
+    "<span[^>]+id=\"xvotes-0"
+   ]
+  },
+  {
+   "name": "Plone",
+   "cpe": "cpe:2.3:a:plone:plone",
+   "category": "CMS",
+   "meta": {
+    "generator": "Plone"
+   }
+  },
+  {
+   "name": "ProcessWire",
+   "cpe": "cpe:2.3:a:processwire:processwire",
+   "category": "CMS",
+   "headers": {
+    "X-Powered-By": "ProcessWire CMS"
+   }
+  },
+  {
+   "name": "ProfilePress",
+   "cpe": "cpe:2.3:a:properfraction:profilepress",
+   "category": "WordPress plugins",
+   "cookies": [
+    "ppwp_wp_session"
+   ]
+  },
+  {
+   "name": "Progress MOVEit",
+   "cpe": "cpe:2.3:a:progress:moveit_transfer",
+   "category": "Miscellaneous",
+   "headers": {
+    "X-Moveitisapi-Version": "^(.+)$"
+   },
+   "meta": {
+    "apple-itunes-app": "app-id=1500056420",
+    "google-play-app": "app-id=com\\.progress\\.moveit\\.transfer\\.dev\\.appid"
+   }
+  },
+  {
+   "name": "Progress Sitefinity",
+   "cpe": "cpe:2.3:a:progress:sitefinity",
+   "category": "CMS",
+   "meta": {
+    "generator": "^Sitefinity\\s([\\S]{3,9})"
+   }
+  },
+  {
+   "name": "Pulse Secure",
+   "cpe": "cpe:2.3:a:pulsesecure:pulse_connect_secure",
+   "category": "Remote access",
+   "cookies": [
+    "DSSIGNIN"
+   ]
+  },
+  {
+   "name": "Pygments",
+   "cpe": "cpe:2.3:a:pygments:pygments",
+   "category": "Miscellaneous",
+   "html": [
+    "<link[^>]+pygments\\.css[\"']"
+   ]
+  },
+  {
+   "name": "PyroCMS",
+   "cpe": "cpe:2.3:a:pyrocms:pyrocms",
+   "category": "CMS",
+   "headers": {
+    "X-Streams-Distribution": "PyroCMS"
+   },
+   "cookies": [
+    "pyrocms"
+   ]
+  },
+  {
+   "name": "PyScript",
+   "cpe": "cpe:2.3:a:pyscript:pyscript",
+   "category": "Miscellaneous",
+   "cookies": [
+    "_mkto_trk"
+   ]
+  },
+  {
    "name": "Question2Answer",
    "cpe": "cpe:2.3:a:question2answer:question2answer",
    "category": "Comment systems",
@@ -2327,6 +2567,68 @@
    "html": [
     "<a href=\"https?://www\\.sympa\\.org\">\\s*Powered by Sympa\\s*</a>"
    ]
+  },
+  {
+   "name": "Textpattern CMS",
+   "cpe": "cpe:2.3:a:textpattern:textpattern",
+   "category": "CMS",
+   "meta": {
+    "generator": "Textpattern"
+   }
+  },
+  {
+   "name": "ThinkPHP",
+   "cpe": "cpe:2.3:a:thinkphp:thinkphp",
+   "category": "Framework web",
+   "headers": {
+    "X-Powered-By": "ThinkPHP"
+   },
+   "cookies": [
+    "thinkphp_show_page_trace"
+   ]
+  },
+  {
+   "name": "thttpd",
+   "cpe": "cpe:2.3:a:acme:thttpd",
+   "category": "Serveur web",
+   "headers": {
+    "Server": "\\bthttpd(?:/([\\d.]+))?"
+   }
+  },
+  {
+   "name": "TomatoCart",
+   "cpe": "cpe:2.3:a:tomatocart:tomatocart",
+   "category": "E-commerce",
+   "meta": {
+    "generator": "TomatoCart"
+   }
+  },
+  {
+   "name": "TWiki",
+   "cpe": "cpe:2.3:a:twiki:twiki",
+   "category": "Wikis",
+   "html": [
+    "<img [^>]*(?:title|alt)=\"This site is powered by the TWiki collaboration platform"
+   ],
+   "cookies": [
+    "TWIKISID"
+   ]
+  },
+  {
+   "name": "Typecho",
+   "cpe": "cpe:2.3:a:typecho:typecho",
+   "category": "Blog",
+   "meta": {
+    "generator": "Typecho( [\\d.]+)?"
+   }
+  },
+  {
+   "name": "TYPO3 CMS",
+   "cpe": "cpe:2.3:a:typo3:typo3",
+   "category": "CMS",
+   "meta": {
+    "generator": "TYPO3\\s+(?:CMS\\s+)?(?:[\\d.]+)?(?:\\s+CMS)?"
+   }
   },
   {
    "name": "Ubuntu",

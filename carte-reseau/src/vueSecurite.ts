@@ -5,6 +5,8 @@
  * son POURQUOI et son effet sur le dépannage. Le détail (équipements,
  * commandes) est replié ; il est déplié à l'impression.
  */
+import { ECART_CRITIQUE, ECART_MAX } from "./horloge.ts";
+import { lignesJournal, NOM_GRAVITE, tableSeuils, type LigneJournal } from "./journaux.ts";
 import { DEBIT_ESTIME_KBPS, mbps, vitesse } from "./flux.ts";
 import { taille } from "./systeme.ts";
 import { CLASSES, type Bilan, type Commande, type Element, type Etat, type Impact, type Mesure, type Panne } from "./securite.ts";
@@ -42,7 +44,7 @@ export function rapportSecurite(b: Bilan, o: { titre: string; impression?: boole
     return `<section class="s-classe c-${c}"><h3><span class="s-num">${c}</span>${echap(CLASSES[c].nom)}${aFaire ? `<span class="s-nb">${aFaire} à faire</span>` : ""}</h3>
       <p class="s-note">${echap(CLASSES[c].texte)}</p><div class="s-mesures">${ms.map(mesure).join("")}</div></section>`;
   };
-  const panne = (p: Panne) => `<li class="${p.critique ? "p-critique" : ""}"><div>${p.cible ? `${puce(p.cible)} ` : ""}<b>${echap(p.titre)}</b></div>${p.detail ? `<p>${echap(p.detail)}</p>` : ""}${p.commandes.length ? `<details class="s-detail"${ouvert}><summary>${icone("chevron")}Commandes</summary>${p.commandes.map(commande).join("")}</details>` : ""}</li>`;
+  const panne = (p: Panne) => `<li class="${p.critique ? "p-critique" : ""}"><div>${p.cible ? `${puce(p.cible)} ` : ""}${p.critique ? `<span class="k-critique">Critique</span> ` : ""}<b>${echap(p.titre)}</b></div>${p.detail ? `<p>${echap(p.detail)}</p>` : ""}${p.commandes.length ? `<details class="s-detail"${ouvert}><summary>${icone("chevron")}Commandes</summary>${p.commandes.map(commande).join("")}</details>` : ""}</li>`;
   const n = (e: Etat) => b.mesures.filter((m) => m.etat === e).length;
   return `
   <div class="secu${o.impression ? " secu-imprime" : ""}">
@@ -66,6 +68,7 @@ export function rapportSecurite(b: Bilan, o: { titre: string; impression?: boole
     ${b.pannes.length ? `<section><h3>Pannes et anomalies relevées</h3><p class="s-note">Du dépannage plutôt que de la sécurité : à traiter à la prochaine intervention.</p><ul class="s-pannes">${b.pannes.map(panne).join("")}</ul></section>` : ""}
     ${sectionSystemes(b, puce)}
     ${sectionHeure(b, puce)}
+    ${sectionJournaux(b, puce, ouvert)}
     ${sectionGenetec(b, puce, ouvert)}
     ${b.zones.length ? `<section><h3>Plan des VLAN</h3>
       <p class="s-note">À tenir à jour : sans ACL, c'est lui qui dit qui peut parler à qui.</p>
@@ -100,6 +103,28 @@ function sectionHeure(b: Bilan, puce: (n: string) => string): string {
   const lignes = b.heures.map((h) => `<tr><td>${h.eq ? puce(h.eq) : echap(h.nom)}</td><td>${h.type}</td><td>${h.etat === "probleme" ? `<b>${echap(h.texte)}</b>` : echap(h.texte)}</td><td class="m">${echap(h.source || "—")}</td><td>${echap(h.ecart || "—")}</td></tr>`).join("");
   return `<section><h3>Synchronisation de l'heure</h3><p class="s-note">${n("probleme")} à corriger, ${n("ok")} à l'heure, ${n("inconnu")} non vérifiée${n("inconnu") > 1 ? "s" : ""}. L'heure des caméras se contrôle dans le logiciel vidéo.</p>
     <table class="s-table"><thead><tr><th>Machine</th><th>Type</th><th>Heure</th><th>Prise sur</th><th>Écart</th></tr></thead><tbody>${lignes}</tbody></table></section>`;
+}
+
+/** L'Observateur d'événements de chaque machine, avec la gravité et les seuils qui la décident. */
+function sectionJournaux(b: Bilan, puce: (n: string) => string, ouvert: string): string {
+  const lues = b.systemes.filter((x) => x.systeme.journaux);
+  if (!lues.length) return "";
+  const rang = (g: LigneJournal["gravite"]) => (g ? ["critique", "importante", "a-verifier"].indexOf(g) : 3);
+  const lignes = lues.flatMap(({ systeme: s, eq }) => lignesJournal(s.journaux).map((l) => ({ ...l, qui: eq ? puce(eq) : echap(s.nom) }))).sort((x, y) => rang(x.gravite) - rang(y.gravite));
+  const n = (g: LigneJournal["gravite"]) => lignes.filter((l) => l.gravite === g).length;
+  const muettes = lues.filter((x) => !x.systeme.journaux!.lus.length).map((x) => x.eq ?? x.systeme.nom);
+  const marge = (x: number | string) => `<td>${x ? (typeof x === "number" ? `${x} fois` : echap(x)) : "—"}</td>`;
+  return `<section><h3>Observateur d'événements</h3><p class="s-note">Erreurs des 30 jours avant l'inventaire, sur ${pl(lues.length, "machine")} : ${n("critique")} critique${n("critique") > 1 ? "s" : ""}, ${n("importante")} importante${n("importante") > 1 ? "s" : ""}, ${n("a-verifier")} à vérifier.${muettes.length ? ` Journaux non lus : ${echap(muettes.join(", "))}.` : ""}</p>
+    ${lignes.length ? `<table class="s-table"><thead><tr><th>Gravité</th><th>Machine</th><th>Constat</th><th>Nombre</th><th>Dernière fois</th><th>Seuils (en 30 jours)</th><th>Que faire</th></tr></thead><tbody>
+    ${lignes.map((l) => `<tr><td class="${l.gravite ? `k-${l.gravite}` : ""}">${l.gravite ? NOM_GRAVITE[l.gravite] : "Information"}</td><td>${l.qui}</td><td>${echap(l.titre)}</td><td>${l.nombre}</td><td>${echap(l.dernier)}</td><td>${echap(l.seuils || "—")}</td><td>${echap(l.conseil)}</td></tr>`).join("")}
+    </tbody></table>` : `<p class="s-vide">Aucune erreur notée.</p>`}
+    <details class="s-detail"${ouvert}><summary>${icone("chevron")}À partir de quand c'est grave</summary>
+      <table class="s-table"><thead><tr><th>En 30 jours</th><th>À vérifier dès</th><th>Important dès</th><th>Critique dès</th></tr></thead><tbody>
+      ${tableSeuils().map((x) => `<tr><td>${echap(x.nom)}</td>${x.seuils.map(marge).join("")}</tr>`).join("")}
+      <tr><td>Décalage de l'heure</td>${[`${ECART_MAX} s (poste)`, `${ECART_MAX} s (serveur), 1 min (poste)`, `${ECART_CRITIQUE / 60} min`].map(marge).join("")}</tr>
+      <tr><td>Place libre sur le disque Windows</td>${["", "moins de 10 % ou 10 Go", "moins de 3 % ou 2 Go"].map(marge).join("")}</tr>
+      <tr><td>Usure d'un disque SSD</td>${["80 %", "90 %", ""].map(marge).join("")}</tr>
+      </tbody></table><p class="s-note">Ces seuils sont les nôtres, pas ceux de Microsoft : ils servent à trier ce qu'il faut regarder en premier.</p></details></section>`;
 }
 
 /** Logiciel vidéo ↔ réseau : l'état des caméras et les débits. */

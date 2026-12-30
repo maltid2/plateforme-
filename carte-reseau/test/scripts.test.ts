@@ -65,7 +65,10 @@ test("Inventaire : plusieurs machines, comptes refusés, WinRM en secours", { sk
   const l = a.tableau("Inventaire materiel - Essai.csv"), type = Object.fromEntries(l.map((x) => [x[0], x[3]])), remarque = Object.fromEntries(l.map((x) => [x[0], x.at(-1)]));
   assert.deepEqual(type, { "10.0.0.14": "", "srv-eteint": "", "VM-9": "Physique", "VM-10": "Virtuelle (Hyper-V)", "VM-11": "Virtuelle (VMware)", "VM-12": "Virtuelle (Hyper-V)", "VM-13": "Virtuelle (Hyper-V)" });
   assert.match(s, /Synchro de l'heure +3 à corriger sur 5 : VM-9, VM-11, VM-12/); assert.match(s, /DÉCALÉE de 3 min 05 s/);
-  assert.match(s, /Ce PC a servi de référence/);
+  assert.match(s, /Ce PC a servi de référence/); assert.match(s, /Événements CRITIQUES +3 machine\(s\) : VM-9, VM-11, VM-12/);
+  const ev = a.tableau("Evenements - Essai.csv").filter((x) => x[0] === "VM-9");
+  assert.deepEqual(ev[0]!.slice(1, 5), ["CRITIQUE", "Base SQL pleine", "", "1"]); assert.equal(ev.at(-1)![1], "Information");
+  assert.ok(ev.some((x) => x[2] === "Arrêt brutal" && x[1] === "À vérifier" && x[6] === "à vérifier dès 1, important dès 3, critique dès 6"));
   const journaux = (n: number) => lireInventaire(a.lire(`Inventaire PC - VM-${n}.json`)).journaux!;
   assert.deepEqual([journaux(9).lus.length, journaux(10).evenements.length, journaux(13).lus.length], [2, 0, 0], "lus, sans erreur, refusés");
   assert.ok(!/prenom\.nom/.test(a.fichiers().map(a.lire).join("")), "aucun nom d'utilisateur recopié des journaux");

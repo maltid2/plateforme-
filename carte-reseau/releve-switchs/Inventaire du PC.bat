@@ -42,7 +42,7 @@ try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 
 $Racine = if ($env:CARTO_ICI) { $env:CARTO_ICI.TrimEnd('\', '/') } else { (Get-Location).Path }
 $Sites  = Join-Path $Racine 'Sites'
-$Version = '1.5'
+$Version = '1.6'
 $Inv = [Globalization.CultureInfo]::InvariantCulture
 
 # ---------------- affichage commun : début (le même bloc dans les 4 scripts, un essai le vérifie) ----------------
@@ -247,9 +247,10 @@ function Lire-Heure($services, $journaux) {
     }
     return $h
 }
-$EcartMax = 5   # secondes : au-delà, une vidéo ne se recoupe plus avec les autres
+$EcartMax = 5         # secondes : au-delà, une vidéo ne se recoupe plus avec les autres
+$EcartCritique = 300  # 5 minutes : au-delà, un domaine Windows refuse les connexions (réglage d'origine)
 function Etat-Heure($h) {
-    if ($null -ne $h.ecart -and $h.ecart -ge $EcartMax) { return "DÉCALÉE de $(Duree $h.ecart)" }
+    if ($null -ne $h.ecart -and $h.ecart -ge $EcartMax) { return "DÉCALÉE de $(Duree $h.ecart)$(if ($h.ecart -ge $EcartCritique) { ' (CRITIQUE)' })" }
     if ($h.synchro -eq 'non') { return 'NON synchronisée' }
     if ($h.synchro -eq 'arrete') { return 'Service de temps arrêté' }
     if ($h.muet) { return 'Serveur de temps muet' }
@@ -341,11 +342,60 @@ function Nom-Evenement([string]$type) {
     foreach ($x in $Reperes) { if ($x.type -eq $type) { return $x.nom } }
     return 'Autre erreur'
 }
-# « Arrêt brutal x3, Erreur de disque x12 »
+# À partir de combien de fois en 30 jours c'est « à vérifier », « important », « critique » (0 : jamais).
+# Ce sont nos seuils, pas ceux de Microsoft. L'outil a les mêmes (src/journaux.ts), un essai le contrôle.
+$Seuils = @{
+    'disque-panne'   = 0, 0, 1;  'base-disque'    = 0, 0, 1;  'base-pleine'    = 0, 0, 1
+    'ecran-bleu'     = 0, 1, 3;  'arret'          = 1, 3, 6;  'materiel'       = 0, 1, 10
+    'disque'         = 1, 10, 50; 'fichiers'      = 0, 1, 10; 'memoire'        = 0, 1, 10
+    'ip-double'      = 0, 1, 20; 'heure'          = 5, 20, 0; 'journal-efface' = 1, 0, 0
+    'service'        = 5, 20, 0; 'service-video'  = 0, 1, 5;  'appli'          = 5, 20, 0
+    'appli-video'    = 0, 1, 5;  'video'          = 5, 50, 0
+}
+$Conseils = @{
+    'disque-panne' = 'Sauvegarder tout de suite et remplacer le disque'; 'base-disque' = 'Sauvegarder la base et contrôler le disque'
+    'base-pleine' = 'Purger les anciens événements ou agrandir la base'; 'ecran-bleu' = 'Noter le code, mettre les pilotes à jour, tester la mémoire'
+    'arret' = 'Contrôler l''onduleur et l''alimentation'; 'materiel' = 'Lancer le test du fabricant, regarder les températures'
+    'disque' = 'Contrôler le disque, son câble et la carte RAID'; 'fichiers' = 'Sauvegarder, puis vérifier le disque (chkdsk) hors exploitation'
+    'memoire' = 'Voir quel logiciel prend la mémoire'; 'ip-double' = 'Chercher l''autre appareil par sa MAC et changer son adresse'
+    'heure' = 'Contrôler le serveur de temps (UDP 123)'; 'journal-efface' = 'Vérifier que c''était voulu'
+    'service' = 'Lire l''Observateur juste avant la dernière fois'; 'appli' = 'Mettre le logiciel à jour'; 'video' = 'Lire le détail dans l''Observateur'
+}
+$Gravites = 'CRITIQUE', 'Important', 'À vérifier', 'Information'
+$Couleurs = @{ 'CRITIQUE' = 'Red'; 'Important' = 'Yellow'; 'À vérifier' = 'White'; 'Information' = 'DarkGray' }
+# Un service ou un logiciel en échec est plus grave si c'est celui de la vidéo.
+function Cle-Evenement($e) { if ('service', 'appli' -contains $e.type -and $e.detail -match $Logiciels) { "$($e.type)-video" } else { $e.type } }
+function Gravite([string]$cle, [int]$n) {
+    $s = $Seuils[$cle]; if (-not $s) { return 'Information' }
+    for ($k = 2; $k -ge 0; $k--) { if ($s[$k] -and $n -ge $s[$k]) { return $Gravites[2 - $k] } }
+    return 'Information'
+}
+# « à vérifier dès 1, important dès 3, critique dès 6 »
+function Texte-Seuils([string]$cle) {
+    $s = $Seuils[$cle]; if (-not $s) { return '' }
+    $noms = 'à vérifier', 'important', 'critique'
+    return (@(0, 1, 2 | Where-Object { $s[$_] } | ForEach-Object { "$($noms[$_]) dès $($s[$_])" }) -join ', ')
+}
+# Un constat par sorte d'erreur, du plus grave au moins grave.
+function Constats-Journaux($j) {
+    $c = @{}
+    foreach ($e in $j.evenements) {
+        $cle = Cle-Evenement $e
+        if (-not $c[$cle]) { $c[$cle] = @{ cle = $cle; nom = (Nom-Evenement $e.type); nombre = 0; dernier = ''; details = @() } }
+        $c[$cle].nombre += $e.nombre; if ($e.dernier -gt $c[$cle].dernier) { $c[$cle].dernier = $e.dernier }
+        if ($e.detail -and $c[$cle].details -notcontains $e.detail) { $c[$cle].details += $e.detail }
+    }
+    foreach ($x in $c.Values) { $x.gravite = Gravite $x.cle $x.nombre }
+    return @($c.Values | Sort-Object { [array]::IndexOf($Gravites, $_.gravite) }, { -$_.nombre }, { $_.cle })
+}
+# La gravité la plus haute de la machine.
+function Pire-Gravite($j) { if (-not $j.lus.Count) { return '' }; $c = @(Constats-Journaux $j); if ($c.Count) { $c[0].gravite } else { 'Rien' } }
+# « CRITIQUE : Base SQL pleine x1 | Important : Arrêt brutal x3 »
 function Resume-Journaux($j) {
     if (-not $j.lus.Count) { return 'Non lus' }
-    $n = @{}; foreach ($e in $j.evenements) { if ($e.type -ne 'autre') { $k = Nom-Evenement $e.type; $n[$k] = [int]$n[$k] + $e.nombre } }
-    if ($n.Count) { @($n.Keys | Sort-Object { -$n[$_] } | ForEach-Object { "$_ x$($n[$_])" }) -join ', ' } else { 'Rien à signaler' }
+    $c = @(Constats-Journaux $j | Where-Object { $_.gravite -ne 'Information' })
+    if (-not $c.Count) { return 'Rien à signaler' }
+    return (@($Gravites | ForEach-Object { $g = $_; $l = @($c | Where-Object { $_.gravite -eq $g }); if ($l.Count) { "$g : " + (@($l | ForEach-Object { "$($_.nom) x$($_.nombre)" }) -join ', ') } }) -join ' | ')
 }
 
 # Machine virtuelle ? Reconnue au « fabricant » que l'hyperviseur donne à la VM.
@@ -397,11 +447,11 @@ function Lire-Machine([string]$site) {
 # Une ligne par machine.
 $Colonnes = 'Machine', 'Adresse', 'Type', 'Physique ou virtuelle', 'Hôte', 'Fabricant', 'Modèle', 'N° de série', 'Windows', 'Build', 'Processeur', 'Processeurs', 'Coeurs', 'Mémoire (Go)',
     'Format', 'BIOS', 'Barrettes', 'Carte graphique', 'Écrans', 'Carte RAID', 'VM hébergées',
-    'Disques', 'Disques total (Go)', 'Disques libre (Go)', 'IP', 'MAC', 'Vitesse (Mb/s)', 'Services vidéo', 'Heure', 'Serveur de temps', 'Écart (s)', 'Observateur d''événements (30 j)', 'Démarré le', 'Dernier correctif', 'Inventaire du', 'Remarque'
+    'Disques', 'Disques total (Go)', 'Disques libre (Go)', 'IP', 'MAC', 'Vitesse (Mb/s)', 'Services vidéo', 'Heure', 'Serveur de temps', 'Écart (s)', 'Événements : gravité', 'Observateur d''événements (30 j)', 'Démarré le', 'Dernier correctif', 'Inventaire du', 'Remarque'
 # Une ligne par composant d'une machine physique.
 $ColonnesComposants = 'Machine', 'N° de série machine', 'Composant', 'Emplacement', 'Fabricant', 'Modèle', 'N° de série', 'Capacité (Go)', 'Détail', 'État', 'Inventaire du'
 # Une ligne par sorte d'erreur trouvée dans l'Observateur d'événements.
-$ColonnesEvenements = 'Machine', 'Constat', 'Précision', 'Nombre (30 j)', 'Dernière fois', 'Journal, source', 'N° événement', 'Inventaire du'
+$ColonnesEvenements = 'Machine', 'Gravité', 'Constat', 'Précision', 'Nombre (30 j)', 'Dernière fois', 'Seuils (en 30 j)', 'Que faire', 'Journal, source', 'N° événement', 'Inventaire du'
 # Excel abîme un numéro fait de chiffres (« 0012 » → 12, « 12E45 » → 1,2E+46) : on lui dit que c'est du texte.
 function Numero([string]$n) { if ($n -match '^[\d\s.,+-]+(E\d+)?$') { '="' + $n + '"' } else { $n } }
 function Jour($iso) { if ($iso -match '^(\d{4})-(\d\d)-(\d\d)') { "$($Matches[3])/$($Matches[2])/$($Matches[1])" } else { '' } }
@@ -433,7 +483,7 @@ function Ligne-Tableau($f, [string]$adresse, [string]$remarque) {
     $l.'Services vidéo' = (@($f.video | ForEach-Object { "$($_.nom) ($(if ($_.marche) { 'en marche' } else { 'arrêté' }))" }) -join ' | ')
     $l.Heure = Etat-Heure $f.heure; $l.'Écart (s)' = $f.heure.ecart
     $l.'Serveur de temps' = if ($f.heure.source) { $f.heure.source } elseif ($f.heure.mode -eq 'NT5DS') { '(le domaine)' } else { $f.heure.serveur }
-    if ($f.journaux) { $l.'Observateur d''événements (30 j)' = Resume-Journaux $f.journaux }
+    if ($f.journaux) { $l.'Événements : gravité' = Pire-Gravite $f.journaux; $l.'Observateur d''événements (30 j)' = Resume-Journaux $f.journaux }
     $l.'Démarré le' = Jour $f.demarre; $l.'Dernier correctif' = Jour $f.correctif
     return $l
 }
@@ -468,10 +518,14 @@ function Lignes-Composants($f) {
 }
 function Lignes-Evenements($f) {
     if (-not $f.journaux) { return }
-    foreach ($e in $f.journaux.evenements) {
-        $l = '' | Select-Object $ColonnesEvenements
-        $l.Machine = $f.nom; $l.Constat = Nom-Evenement $e.type; $l.'Précision' = $e.detail; $l.'Nombre (30 j)' = $e.nombre
-        $l.'Dernière fois' = "$(Jour $e.dernier) $($e.dernier.Substring(11, 5))"; $l.'Journal, source' = $e.source; $l.'N° événement' = $e.id; $l.'Inventaire du' = (Get-Date).ToString('dd/MM/yyyy'); $l
+    # La gravité se juge sur le total de la sorte d'erreur, pas ligne par ligne.
+    foreach ($c in (Constats-Journaux $f.journaux)) {
+        foreach ($e in @($f.journaux.evenements | Where-Object { (Cle-Evenement $_) -eq $c.cle })) {
+            $l = '' | Select-Object $ColonnesEvenements
+            $l.Machine = $f.nom; $l.'Gravité' = $c.gravite; $l.Constat = $c.nom; $l.'Précision' = $e.detail; $l.'Nombre (30 j)' = $e.nombre
+            $l.'Dernière fois' = "$(Jour $e.dernier) $($e.dernier.Substring(11, 5))"; $l.'Seuils (en 30 j)' = Texte-Seuils $c.cle; $l.'Que faire' = $Conseils[$e.type]
+            $l.'Journal, source' = $e.source; $l.'N° événement' = $e.id; $l.'Inventaire du' = (Get-Date).ToString('dd/MM/yyyy'); $l
+        }
     }
 }
 # $fusion : ce que devient le tableau d'avant. Le fichier est réservé le temps de le relire et de
@@ -598,7 +652,8 @@ function Inventorier-Reseau([string]$site, [string]$dossier) {
                 $reussies++; $lues++
                 Ligne ($i + 1) $file.Count $a 'OK' ("{0} · {1} · {2} Go" -f $f.nom, $(if ($f.virtuel) { "VM $($f.virtuel)" } else { 'physique' }), $f.memoire) 'Green'
                 $heure = Etat-Heure $f.heure; $juste = $heure -match '^(Synchronisée|À l)'
-                Note "Heure : $heure$(if ($f.journaux) { " · Journaux : $(Resume-Journaux $f.journaux)" })" $(if ($juste) { 'DarkGray' } else { 'Yellow' }) 28
+                Note "Heure : $heure" $(if ($juste) { 'DarkGray' } else { 'Yellow' }) 28
+                if ($f.journaux) { $pire = Pire-Gravite $f.journaux; Note "Événements : $(Resume-Journaux $f.journaux)" $(if ($Couleurs[$pire]) { $Couleurs[$pire] } else { 'DarkGray' }) 28 }
                 Note "$($f.windows)$(if (-not $f.virtuel) { " · $("$($f.fabricant) $($f.modele)".Trim())" })" 'DarkGray' 28
             } catch {
                 if (Est-Refus $_) { $refusees += $a; Ligne ($i + 1) $file.Count $a 'REFUS' 'compte refusé' 'Yellow' }
@@ -622,6 +677,8 @@ function Inventorier-Reseau([string]$site, [string]$dossier) {
     Info 'Machines lues' $lues 'Green'
     $heures = @($script:Fiches | Where-Object { (Etat-Heure $_.heure) -notmatch '^(Synchronisée|À l)' })
     if ($lues) { Info 'Synchro de l''heure' $(if ($heures.Count) { "$($heures.Count) à corriger sur $lues : $(@($heures | ForEach-Object { $_.nom }) -join ', ')" } else { "les $lues machines sont à l'heure" }) $(if ($heures.Count) { 'Yellow' } else { 'Green' }) }
+    $graves = @($script:Fiches | Where-Object { $_.journaux -and (Pire-Gravite $_.journaux) -eq 'CRITIQUE' })
+    if ($graves.Count) { Info 'Événements CRITIQUES' "$($graves.Count) machine(s) : $(@($graves | ForEach-Object { $_.nom }) -join ', ')" 'Red' }
     if ($lues -and $script:HeureIci.synchro -ne 'oui') { Note "Ce PC a servi de référence, mais sa synchro n'est pas confirmée : contrôlez d'abord son heure." 'Yellow' }
     if ($revoir) { Info 'À revoir' "$revoir (colonne « Remarque » du tableau)" 'Yellow' }
     return $lignes
@@ -668,8 +725,13 @@ if (([string](Read-Host '  Choix')).Trim() -eq '2') {
     foreach ($v in $f.video) { Info 'Service vidéo' "$($v.nom) : $(if ($v.marche) { 'en marche' } else { 'arrêté' })" $(if ($v.marche) { 'White' } else { 'Yellow' }) }
     $heure = Etat-Heure $f.heure; $sur = if ($f.heure.source) { $f.heure.source } else { $f.heure.serveur }
     Info 'Synchro de l''heure' "$heure$(if ($sur) { " · $sur" })$(if ($null -ne $f.heure.ecart) { " · écart $($f.heure.ecart) s" })" $(if ($heure -eq 'Synchronisée') { 'Green' } else { 'Yellow' })
-    Info 'Observateur d''événements' (Resume-Journaux $f.journaux) $(if (@($f.journaux.evenements | Where-Object { $_.type -ne 'autre' }).Count) { 'Yellow' } else { 'White' })
-    foreach ($e in @($f.journaux.evenements | Where-Object { $_.type -ne 'autre' } | Select-Object -First 6)) { Note "$(Nom-Evenement $e.type)$(if ($e.detail) { " · $($e.detail)" }) : $($e.nombre) fois, dernière le $(Jour $e.dernier)" 'DarkGray' 28 }
+    $constats = @(Constats-Journaux $f.journaux | Where-Object { $_.gravite -ne 'Information' })
+    Info 'Observateur d''événements' $(if (-not $f.journaux.lus.Count) { 'non lu' } elseif ($constats.Count) { "$($constats.Count) constat(s) sur $JoursJournal jours, du plus grave au moins grave :" } else { "rien à signaler sur $JoursJournal jours" })
+    foreach ($c in $constats) {
+        Write-Host ("    {0,-11}" -f $c.gravite) -ForegroundColor $Couleurs[$c.gravite] -NoNewline
+        Write-Host "$($c.nom)$(if ($c.details.Count) { " ($($c.details -join ', '))" }) : $($c.nombre) fois, dernière le $(Jour $c.dernier)"
+        Note "Seuils : $(Texte-Seuils $c.cle). $($Conseils[$c.cle -replace '-video$', ''])." 'DarkGray' 15
+    }
     if (@($f.disques | Where-Object { $_.etat }).Count -eq 0) { Note 'Santé des disques non lue : relancez par clic droit › Exécuter en tant qu''administrateur pour l''avoir.' 'Yellow' }
     Enregistrer $f $dossier
     $lignes = @(Ligne-Tableau $f '' '')

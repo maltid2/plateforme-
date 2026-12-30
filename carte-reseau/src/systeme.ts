@@ -8,7 +8,7 @@
 import { macSimple } from "./genetec.ts";
 import type { ChargeArchiveur } from "./flux.ts";
 import { constatHeure, ecartHeure, etatHeure, lireHeure, sourceHeure, type Heure } from "./horloge.ts";
-import { constatsJournaux, lireJournaux, resumeJournaux, type Journaux } from "./journaux.ts";
+import { constatsJournaux, lireJournaux, NOM_GRAVITE, resumeJournaux, type Journaux } from "./journaux.ts";
 import { analyser, type Equipement, type Inventaire } from "./saisie.ts";
 
 export type Volume = { lettre: string; nom: string; total: number; libre: number; systeme: boolean };
@@ -267,7 +267,7 @@ function ficheMateriel(s: Systeme): [string, string | false][] {
 export function ficheSysteme(s: Systeme): [string, string][] {
   const f: [string, string | false][] = [
     ["Inventaire", jour(s.date) && `du ${jour(s.date)}`],
-    ...controlerSysteme(s).map((c): [string, string] => ["À contrôler", c.titre.replace(/ (?=[:»]|[GMT]o\b|[GM]b\/s)/g, "\u00a0")]),
+    ...controlerSysteme(s).map((c): [string, string] => [NOM_GRAVITE[c.gravite], c.titre.replace(/ (?=[:»]|[GMT]o\b|[GM]b\/s)/g, "\u00a0")]),
     ["Nom Windows", s.nom],
     ["Windows", [s.windows, s.build && `build ${s.build}`].filter(Boolean).join(" · ")],
     ["Machine virtuelle", s.virtuel && `${s.virtuel}${s.hote ? `, sur ${s.hote}` : ""}`],

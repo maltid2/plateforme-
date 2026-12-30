@@ -91,10 +91,10 @@ export function dessinerFiche(fiche: HTMLElement, ctx: ContexteFiche) {
   fiche.append(h("h3", "", "Détails"));
 
   const dl = document.createElement("dl");
-  const ligne = (k: string, v: string | Node) => { const dd = h("dd"); dd.append(v); dl.append(h("dt", "", k), dd); };
+  const ligne = (k: string, v: string | Node, classe = "") => { const dd = h("dd"); dd.append(v); dl.append(h("dt", classe, k), dd); };
   ligne("Adresse IP", e.ip ?? (chezLeClient(e) ? "pas communiquée (switch géré par le client)" : "—"));
   ligne("Emplacement", [e.site, e.point, e.baie && `baie ${e.baie}`].filter(Boolean).join(" · "));
-  ctx.suivi.forEach(([k, v]) => ligne(k, v));
+  ctx.suivi.forEach(([k, v]) => ligne(k, v, k === "Critique" ? "k-critique" : k === "Important" ? "k-importante" : ""));
   // Passerelle : une seule ligne (IP de passerelle, et l'équipement qui la porte s'il est sur la carte).
   if (e.passerelleIp || ch) {
     const p = document.createElement("span");

@@ -7,6 +7,7 @@ import { analyserSecurite } from "../src/securite.ts";
 import { rapportSecurite } from "../src/vueSecurite.ts";
 import { ajouterSysteme, controlerSysteme, ficheSysteme, finDeSuivi, joursEnregistrement, lireInventaire, rapprocherSystemes, systemesParEquipement, type Systeme } from "../src/systeme.ts";
 import { ntpDuReleve } from "../src/horloge.ts";
+import { graviteDe, lignesJournal, SEUILS, texteSeuils } from "../src/journaux.ts";
 
 // Écrits par le vrai script, lancé sur un Windows simulé.
 const fichier = (nom: string) => readFileSync(new URL(`./fixtures/inventaire/Inventaire PC - ${nom}.json`, import.meta.url), "utf8");
@@ -152,6 +153,20 @@ test("Inventaire PC : l'Observateur d'événements", () => {
   assert.ok(!/prenom\.nom/.test(fichier("SRV-VIDEO")), "aucun nom d'utilisateur recopié");
   assert.equal(Object.fromEntries(ficheSysteme(pc))["Observateur d'événements"], "aucune erreur en 30 jours");
   assert.match(Object.fromEntries(ficheSysteme({ ...srv, journaux: { jours: 30, lus: [], evenements: [] } }))["Observateur d'événements"], /non lu/);
+});
+
+test("Observateur d'événements : la gravité vient de seuils affichés, les mêmes que dans le script", () => {
+  assert.deepEqual([0, 1, 2, 3, 5, 6, 50].map((n) => graviteDe("arret", n)), [null, "a-verifier", "a-verifier", "importante", "importante", "critique", "critique"]);
+  assert.equal(texteSeuils("arret"), "à vérifier dès 1, important dès 3, critique dès 6");
+  assert.equal(graviteDe("autre", 999), null, "une erreur inconnue n'est jamais classée grave");
+  const l = lignesJournal(srv.journaux);
+  assert.deepEqual([l[0].titre, l[0].gravite, l[0].seuils], ["Base SQL pleine", "critique", "critique dès 1"]);
+  assert.deepEqual([l.at(-1)!.gravite, l.find((x) => /arrêts brutaux/.test(x.titre))!.gravite, l.find((x) => /Genetec Server/.test(x.titre))!.gravite], [null, "a-verifier", "importante"]);
+  const bat = readFileSync(new URL("../releve-switchs/Inventaire du PC.bat", import.meta.url), "utf8"), bloc = bat.slice(bat.indexOf("$Seuils = @{"), bat.indexOf("$Conseils = @{"));
+  assert.deepEqual(Object.fromEntries([...bloc.matchAll(/'([a-z-]+)' *= (\d+), (\d+), (\d+)/g)].map((m) => [m[1], m.slice(2).map(Number)])), SEUILS);
+  const r = rapportSecurite(analyserSecurite(analyser(CARTE), null, [srv]), { titre: "S" });
+  assert.match(r, /Observateur d'événements[\s\S]*Critique<\/td>[\s\S]*Base SQL pleine[\s\S]*À partir de quand c'est grave[\s\S]*Décalage de l'heure/);
+  assert.ok(!/undefined|NaN/.test(r));
 });
 
 test("Synchro de l'heure : switchs et machines dans le même tableau", () => {

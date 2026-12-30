@@ -14,6 +14,8 @@ export type Heure = {
 };
 /** Au-delà, deux vidéos ne se recoupent plus (secondes). */
 export const ECART_MAX = 5;
+/** 5 minutes : au-delà, un domaine Windows refuse les connexions (réglage d'origine). */
+export const ECART_CRITIQUE = 300;
 
 export function lireHeure(v: unknown): Heure {
   const h = (v && typeof v === "object" ? v : {}) as Record<string, unknown>, t = (x: unknown) => (typeof x === "string" ? x.trim() : "");
@@ -51,7 +53,7 @@ export function constatHeure(h: Heure, serveur: boolean): ConstatSysteme | null 
     : h.muet && !decale && h.synchro !== "non" ? `Contrôler ${sourceHeure(h) || "le serveur de temps"} et que rien ne bloque UDP 123.`
     : h.mode === "NT5DS" ? "Elle devrait venir du domaine : contrôler que le contrôleur de domaine répond et qu'il est lui-même à l'heure."
     : `${/windows\.com|ntp\.org/i.test(h.serveur) ? `Réglée sur ${h.serveur.split(/\s/)[0]}, injoignable sans Internet. ` : ""}La régler sur le serveur de temps du site : sans la bonne heure, les images ne sont pas exploitables.`;
-  return { gravite: h.synchro === "arrete" && !decale ? "a-verifier" : serveur || (h.ecart ?? 0) >= 60 ? "importante" : "a-verifier", titre,
+  return { gravite: (h.ecart ?? 0) >= ECART_CRITIQUE ? "critique" : h.synchro === "arrete" && !decale ? "a-verifier" : serveur || (h.ecart ?? 0) >= 60 ? "importante" : "a-verifier", titre,
     conseil: `${decale && h.reference ? `Comparée à ${h.reference}. ` : ""}${conseil}` };
 }
 

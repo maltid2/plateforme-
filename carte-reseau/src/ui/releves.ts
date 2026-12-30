@@ -126,7 +126,7 @@ const enregistrerBat = (nom: string, script: string) => telecharger(nom, script.
 export async function telechargerScript() {
   const { default: script } = await import("../../releve-switchs/Relever les switchs.bat?raw");
   enregistrerBat("Relever les switchs.bat", script);
-  void informer("Script de relevé des switchs", "1. Créez un dossier (ex. « Carto Réseau ») et mettez-y « Relever les switchs.bat » et plink.exe (outil de PuTTY).\n"
+  void informer("Script de relevé des switchs", "1. Créez un dossier (ex. « Cartovigie ») et mettez-y « Relever les switchs.bat » et plink.exe (outil de PuTTY).\n"
     + "2. Double-cliquez le script sur un PC du réseau des switchs : il demande le site, les IP des switchs et les identifiants, puis relève chaque switch.\n"
     + "3. Ici : Importer › Relevés des switchs, et choisissez le dossier « Sites › votre site » (ou « Log Switch »).\n"
     + "4. Positions des caméras (facultatif) : mettez dans ce même dossier un Excel ou CSV avec Nom ou IP et une colonne « Latitude, Longitude » (48.8566, 2.3522) (Importer › Modèle des positions GPS). Il est lu avec les relevés et alimente l'onglet « Carte GPS ».\n\n"
@@ -137,7 +137,7 @@ export async function telechargerScript() {
 export async function telechargerInventaire() {
   const { default: script } = await import("../../releve-switchs/Inventaire du PC.bat?raw");
   enregistrerBat("Inventaire du PC.bat", script);
-  void informer("Inventaire des serveurs et PC", "1. Mettez « Inventaire du PC.bat » dans le dossier « Carto Réseau », à côté du dossier « Sites ». Ce dossier peut être sur le PC, sur un partage réseau ou sur une clé USB.\n"
+  void informer("Inventaire des serveurs et PC", "1. Mettez « Inventaire du PC.bat » dans le dossier « Cartovigie », à côté du dossier « Sites ». Ce dossier peut être sur le PC, sur un partage réseau ou sur une clé USB.\n"
     + "2. Double-cliquez dessus et choisissez le site, puis « Plusieurs machines » : tous les postes, serveurs et VM Windows d'un coup, depuis un seul PC, avec un compte administrateur du domaine. Sans domaine : « Ce PC », à lancer sur chaque machine.\n"
     + "Le tableau « Inventaire materiel - SITE.csv » s'ouvre dans Excel : pour un simple inventaire, vous pouvez vous arrêter là.\n"
     + "3. Ici : Importer › Inventaire des PC et serveurs, et choisissez les fichiers de « Sites › votre site › Inventaire PC ». Ou réimportez le dossier du site : tout est lu ensemble.\n\n"
@@ -169,7 +169,7 @@ export async function telechargerCarte() {
   const { default: script } = await import("../../releve-switchs/Preparer la carte du site.bat?raw");
   enregistrerBat("Preparer la carte du site.bat", script);
   void informer("Préparer la carte (Île-de-France)", "Une seule fois, sur un PC qui a Internet :\n\n"
-    + "1. Mettez « Preparer la carte du site.bat » dans le dossier « Carto Réseau » (à côté du dossier « Sites »), puis double-cliquez.\n"
+    + "1. Mettez « Preparer la carte du site.bat » dans le dossier « Cartovigie » (à côté du dossier « Sites »), puis double-cliquez.\n"
     + "2. Choix 1 « Toute l'Île-de-France » : le Plan IGN de toute la région (rues, ruelles, routes, cours d'eau, bâtiments, noms), environ 0,5 Go, téléchargé 8 tuiles à la fois. Il reprend où il s'était arrêté si on le relance.\n"
     + "3. Ici : Importer › Fond de carte, et choisissez le dossier « Carte Ile-de-France ». La carte s'affiche ensuite sans aucune connexion, pour tous les sites.\n\n"
     + "Plus de détail et la photo aérienne autour d'un site : choix 3 « Un site » (quelques minutes), importé avec les relevés du site.\n\n"
@@ -180,7 +180,7 @@ export async function telechargerRelais() {
   const { default: script } = await import("../../releve-switchs/Relais temps reel.bat?raw");
   enregistrerBat("Relais temps reel.bat", script);
   void informer("Relais temps réel", "Pour voir le trafic des switchs en direct sur la carte, sur un PC du réseau du site :\n\n"
-    + "1. Mettez « Relais temps reel.bat » dans le dossier « Carto Réseau », à côté de « Relever les switchs.bat », de ce fichier HTML et du dossier « Sites ».\n"
+    + "1. Mettez « Relais temps reel.bat » dans le dossier « Cartovigie », à côté de « Relever les switchs.bat », de ce fichier HTML et du dossier « Sites ».\n"
     + "2. Sur les switchs, activez SNMP en lecture seule, de préférence en v3 (utilisateur + mots de passe), limité à l'IP de ce PC.\n"
     + "3. Double-cliquez le relais : il demande le site, la version SNMP et les identifiants, teste chaque switch, puis ouvre la carte dans le navigateur.\n\n"
     + "Sécurité : le relais ne fait que lire les compteurs, n'écoute que ce PC (127.0.0.1) et n'enregistre aucun mot de passe. Fermer sa fenêtre arrête tout. Ce fichier HTML, ouvert en double-clic, reste sans aucune connexion.");

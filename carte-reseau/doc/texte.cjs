@@ -1,7 +1,7 @@
 // Le texte de la documentation technique, chapitre par chapitre (mise en page : documentation.cjs).
-module.exports = ({ version, P, H1, H2, L, N, T, IMG, commandes }) => { const outil = `topologie-reseau-v${version.replace(/\.0$/, "")}.html`; return [
+module.exports = ({ version, P, H1, H2, L, N, T, IMG, commandes }) => { const outil = `cartovigie-v${version.replace(/\.0$/, "")}.html`; return [
   H1("1. Présentation"),
-  P("Quand une caméra tombe sur un site, il faut d'abord savoir sur quel switch et sur quel port elle est branchée. L'information existe, mais elle est éparpillée : une partie dans les switchs, une partie dans Genetec ou Milestone, le reste dans des fichiers Excel plus ou moins à jour. Carto Réseau sert à réunir tout cela au même endroit et à en faire un plan du site."),
+  P("Quand une caméra tombe sur un site, il faut d'abord savoir sur quel switch et sur quel port elle est branchée. L'information existe, mais elle est éparpillée : une partie dans les switchs, une partie dans Genetec ou Milestone, le reste dans des fichiers Excel plus ou moins à jour. Cartovigie sert à réunir tout cela au même endroit et à en faire un plan du site."),
   P("Concrètement, on lance un script sur place, il interroge les switchs, puis on ouvre le résultat dans l'outil. On obtient le plan du réseau avec les câbles sur leurs vrais ports. En cherchant une caméra par son nom ou son IP, on voit tout de suite le chemin qu'elle emprunte jusqu'au cœur de réseau."),
   P("À partir des mêmes données, l'outil sait aussi signaler ce qui est à corriger sur le site, comparer deux relevés pour voir ce qui a bougé, et proposer un port libre quand on doit ajouter une caméra. L'inventaire des PC et des serveurs permet en plus de préparer les remplacements de matériel."),
   P(`Il se compose d'un fichier, \`${outil}\`, et de quatre scripts Windows. Il n'y a rien à installer et aucun serveur à maintenir. L'outil fonctionne sans connexion : les données d'un site restent sur le poste de celui qui les a relevées, tant que personne ne les copie ailleurs.`),
@@ -15,7 +15,7 @@ module.exports = ({ version, P, H1, H2, L, N, T, IMG, commandes }) => { const ou
 
   H1("3. Installation"),
   P("Il faut un PC sous Windows 10 ou 11, avec Edge, Chrome ou Firefox. Le relevé des switchs a aussi besoin de `plink.exe`, la version en ligne de commande de PuTTY. Il n'est pas fourni dans le dossier : le télécharger sur le site officiel de PuTTY (chiark.greenend.org.uk/~sgtatham/putty), et pas ailleurs."),
-  ...N("Extraire `Carto Reseau.zip` dans un dossier local. Éviter OneDrive et tout autre dossier synchronisé, à cause des données qu'il va contenir.",
+  ...N("Extraire `Cartovigie.zip` dans un dossier local. Éviter OneDrive et tout autre dossier synchronisé, à cause des données qu'il va contenir.",
     "Copier `plink.exe` dans ce dossier, à côté des scripts.",
     "Préparer le fond de carte d'Île-de-France, comme expliqué au chapitre 6. C'est à faire une seule fois, et on peut s'en passer si on n'utilise pas la carte GPS."),
   P("Au premier lancement d'un script, Windows peut afficher « Windows a protégé votre ordinateur », parce que nos scripts ne sont pas signés. Cliquer sur Informations complémentaires, puis sur Exécuter quand même."),

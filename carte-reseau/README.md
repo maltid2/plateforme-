@@ -1,4 +1,4 @@
-# Topologie réseau — outil interne, 100 % hors ligne
+# Cartovigie — outil interne, 100 % hors ligne
 
 On renseigne ses sites, ses lieux (écoles, bâtiments…), ses baies, ses
 switchs et ce qui est branché dessus, port par port. L'outil produit **deux
@@ -26,7 +26,7 @@ switch, sans pare-feu ni onduleur.
 
 ## Installer : un seul fichier, rien d'autre
 
-**`topologie-reseau-v4.7.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
+**`cartovigie-v4.8.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
 l'ouvre en double-cliquant (Edge, Chrome ou Firefox). Pas d'installation, pas
 de compte, pas de serveur.
 
@@ -36,10 +36,10 @@ de compte, pas de serveur.
   sécurité (`connect-src 'none'`, aucune ressource externe) ; le navigateur
   bloque toute tentative d'envoi. Vérifié : zéro requête réseau en usage.
 - **Les données restent sur le poste**, dans le navigateur qui ouvre le fichier.
-- **Intégrité** : `topologie-reseau-v4.7.html.sha256` donne l'empreinte du fichier
+- **Intégrité** : `cartovigie-v4.8.html.sha256` donne l'empreinte du fichier
   livré. Avant de le déployer, vérifiez-la :
   ```powershell
-  Get-FileHash .\topologie-reseau-v4.7.html -Algorithm SHA256
+  Get-FileHash .\cartovigie-v4.8.html -Algorithm SHA256
   ```
 - **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
   une courte fenêtre rappelle que le fichier est réservé à la cellule
@@ -630,8 +630,8 @@ Une fois le site en service, on peut voir le trafic des switchs **en direct**
 sur la carte : *Scripts › Relais temps réel (.bat)*.
 
 1. Sur un PC du réseau du site, mettez « Relais temps reel.bat » dans le
-   dossier « Carto Réseau », à côté de « Relever les switchs.bat », du fichier
-   `topologie-reseau-v….html` et du dossier `Sites` (il reprend la liste des
+   dossier « Cartovigie », à côté de « Relever les switchs.bat », du fichier
+   `cartovigie-v….html` et du dossier `Sites` (il reprend la liste des
    switchs du site, `switchs.txt`).
 2. Sur les switchs : SNMP **en lecture seule**, de préférence **v3**
    (utilisateur, authentification SHA/SHA-256, chiffrement AES-128), limité à
@@ -719,12 +719,14 @@ son hôte. Les machines Linux et les hôtes ESXi ne sont pas lus.
 ## Versions
 
 Une seule source : `version` dans `package.json`. Elle s'affiche dans l'outil
-(« Topologie réseau v4.7 ») et donne son nom au fichier livré :
-`npm run fichier` produit `topologie-reseau-v<majeur.mineur>.html` et son
+(« Cartovigie v4.8 ») et donne son nom au fichier livré :
+`npm run fichier` produit `cartovigie-v<majeur.mineur>.html` et son
 empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
+- **v4.8** — nouveau nom : **Cartovigie** (carte + vigie), à la place de « Topologie réseau » et « Carto Réseau ». Les sites
+  enregistrés (`carte-reseau:…` dans le navigateur), les sauvegardes et les relevés faits avant restent lisibles.
 - **v4.7** — « Si je débranche ? » : sur la fiche d'un équipement ou à côté d'un câble, l'outil montre sur le plan ce qui
   tombe (caméras qui n'enregistrent plus, équipements sans réseau, sortie du site) et en fait une liste pour Excel.
   D'après les câbles de la carte (`src/coupure.ts`) ; ne part ni dans le PDF, ni dans les images.
@@ -863,7 +865,7 @@ modification coûte environ 0,07 s en 2D et 0,4 s avec la 3D ouverte.
 npm install
 npm run dev        # http://localhost:5173
 npm test           # calculs, imports, et les scripts Windows sur un Windows simulé (demande PowerShell 7)
-npm run fichier    # reconstruit topologie-reseau-v<version>.html et son empreinte SHA-256
+npm run fichier    # reconstruit cartovigie-v<version>.html et son empreinte SHA-256
 ```
 
 | Fichier | Rôle |

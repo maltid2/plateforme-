@@ -1,7 +1,7 @@
 @echo off
-rem Inventaire de ce PC pour Topologie reseau : double-cliquez sur ce fichier.
+rem Inventaire de ce PC pour Cartovigie : double-cliquez sur ce fichier.
 rem Tout le programme est dans ce fichier (partie PowerShell plus bas).
-title Inventaire du PC - Topologie reseau
+title Inventaire du PC - Cartovigie
 chcp 65001 >nul
 set "CARTO_ICI=%~dp0"
 set "CARTO_BAT=%~f0"
@@ -11,7 +11,7 @@ if errorlevel 9009 (echo PowerShell introuvable sur ce PC. & pause)
 exit /b
 
 #DEBUT_POWERSHELL
-# Inventaire matériel pour Topologie réseau (lancé par « Inventaire du PC.bat »).
+# Inventaire matériel pour Cartovigie (lancé par « Inventaire du PC.bat »).
 #
 # Deux façons de faire :
 #   1. ce PC : à lancer sur chaque serveur, archiveur ou poste, depuis un dossier partagé
@@ -42,7 +42,7 @@ try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 
 $Racine = if ($env:CARTO_ICI) { $env:CARTO_ICI.TrimEnd('\', '/') } else { (Get-Location).Path }
 $Sites  = Join-Path $Racine 'Sites'
-$Version = '1.6'
+$Version = '1.7'
 $Inv = [Globalization.CultureInfo]::InvariantCulture
 
 # ---------------- affichage commun : début (le même bloc dans les 4 scripts, un essai le vérifie) ----------------
@@ -53,9 +53,9 @@ function Etape($n, $total, $t) {
 }
 function Fenetre($t) { try { $Host.UI.RawUI.WindowTitle = $t } catch {} }
 function Banniere($nom, $version, $role) {
-    Fenetre "$nom - Carto Réseau"
+    Fenetre "$nom - Cartovigie"
     Write-Host ''; Write-Host ('  ' + '═' * 74) -ForegroundColor DarkCyan
-    Write-Host '   INEO' -ForegroundColor Green -NoNewline; Write-Host '  Carto Réseau' -ForegroundColor Gray
+    Write-Host '   INEO' -ForegroundColor Green -NoNewline; Write-Host '  Cartovigie' -ForegroundColor Gray
     Write-Host "   $nom" -ForegroundColor White -NoNewline; Write-Host "  version $version" -ForegroundColor DarkGray
     Note $role 'Gray' 3
     Write-Host ('  ' + '═' * 74) -ForegroundColor DarkCyan
@@ -671,7 +671,7 @@ function Inventorier-Reseau([string]$site, [string]$dossier) {
             else { foreach ($a in $refusees) { $lignes += Ligne-Tableau $null $a 'Accès refusé : compte non administrateur, ou poste sans domaine (lancer le script sur ce poste, choix 1)' } }
         }
     }
-    Fenetre 'Inventaire matériel - Carto Réseau'
+    Fenetre 'Inventaire matériel - Cartovigie'
     $revoir = @($lignes | Where-Object { $_.Remarque }).Count
     Titre 'Bilan'
     Info 'Machines lues' $lues 'Green'

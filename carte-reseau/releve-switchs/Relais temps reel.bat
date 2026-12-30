@@ -1,7 +1,7 @@
 @echo off
-rem Relais temps reel pour Topologie reseau : double-cliquez sur ce fichier.
+rem Relais temps reel pour Cartovigie : double-cliquez sur ce fichier.
 rem Tout le programme est dans ce fichier (partie PowerShell plus bas).
-title Relais temps reel - Topologie reseau
+title Relais temps reel - Cartovigie
 chcp 65001 >nul
 set "CARTO_ICI=%~dp0"
 set "CARTO_BAT=%~f0"
@@ -11,12 +11,12 @@ if errorlevel 9009 (echo PowerShell introuvable sur ce PC. & pause)
 exit /b
 
 #DEBUT_POWERSHELL
-# Relais temps réel pour Topologie réseau (lancé par « Relais temps reel.bat »).
+# Relais temps réel pour Cartovigie (lancé par « Relais temps reel.bat »).
 #
 # Ce qu'il fait, et seulement cela :
 #   1. il LIT les compteurs de trafic des switchs du site, en SNMP (v3 conseillé),
 #      toutes les 10 secondes : débit entrant / sortant, vitesse et état de chaque port ;
-#   2. il sert l'outil Topologie réseau et ces mesures sur CE PC uniquement
+#   2. il sert l'outil Cartovigie et ces mesures sur CE PC uniquement
 #      (http://localhost:8787, adresse de bouclage 127.0.0.1 : rien n'est joignable depuis le réseau).
 #
 # Il n'écrit rien sur les switchs (lecture seule), n'enregistre aucun identifiant
@@ -49,9 +49,9 @@ function Etape($n, $total, $t) {
 }
 function Fenetre($t) { try { $Host.UI.RawUI.WindowTitle = $t } catch {} }
 function Banniere($nom, $version, $role) {
-    Fenetre "$nom - Carto Réseau"
+    Fenetre "$nom - Cartovigie"
     Write-Host ''; Write-Host ('  ' + '═' * 74) -ForegroundColor DarkCyan
-    Write-Host '   INEO' -ForegroundColor Green -NoNewline; Write-Host '  Carto Réseau' -ForegroundColor Gray
+    Write-Host '   INEO' -ForegroundColor Green -NoNewline; Write-Host '  Cartovigie' -ForegroundColor Gray
     Write-Host "   $nom" -ForegroundColor White -NoNewline; Write-Host "  version $version" -ForegroundColor DarkGray
     Note $role 'Gray' 3
     Write-Host ('  ' + '═' * 74) -ForegroundColor DarkCyan
@@ -452,8 +452,8 @@ $tache = $ps.BeginInvoke()
 # ---------------------------------------------------------------------------
 # 5. La page, sur ce PC uniquement (127.0.0.1)
 # ---------------------------------------------------------------------------
-$outil = Get-ChildItem $Racine -Filter 'topologie-reseau-v*.html' -File | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if (-not $outil) { $Etat.Fin = $true; throw "mettez le fichier de l'outil (topologie-reseau-v….html) dans le même dossier que ce relais." }
+$outil = Get-ChildItem $Racine -Filter 'cartovigie-v*.html' -File | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if (-not $outil) { $Etat.Fin = $true; throw "mettez le fichier de l'outil (cartovigie-v….html) dans le même dossier que ce relais." }
 $page = [IO.File]::ReadAllText($outil.FullName, [Text.Encoding]::UTF8)
 # Le fichier livré interdit toute connexion ; servi par le relais, il peut lire les mesures de CE relais, et rien d'autre.
 $page = $page.Replace("connect-src 'none'", "connect-src 'self'")

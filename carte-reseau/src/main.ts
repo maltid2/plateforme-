@@ -704,7 +704,7 @@ $("accueil").addEventListener("click", (e) => {
 
 $("b-sauvegarde").addEventListener("click", () => {
   fermerMenu();
-  telecharger(`topologie-reseau-sauvegarde-${dateDuJour()}.json`, projets.exporter(classeur, auteur()), "application/json");
+  telecharger(`cartovigie-sauvegarde-${dateDuJour()}.json`, projets.exporter(classeur, auteur()), "application/json");
   notifier(classeur.topologies.some((t) => t.positions?.points.length)
     ? "Sauvegarde sensible : elle contient les positions GPS des caméras. À garder en local."
     : "Sauvegarde sensible (réseau, IP) : à garder en local.");

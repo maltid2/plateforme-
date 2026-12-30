@@ -1,7 +1,7 @@
 @echo off
-rem Fond de carte IGN d'un site pour Topologie reseau : double-cliquez sur ce fichier.
+rem Fond de carte IGN d'un site pour Cartovigie : double-cliquez sur ce fichier.
 rem A lancer UNE fois par site, sur un PC qui a Internet. Programme PowerShell plus bas.
-title Preparer la carte du site - Topologie reseau
+title Preparer la carte du site - Cartovigie
 chcp 65001 >nul
 set "CARTO_ICI=%~dp0"
 set "CARTO_BAT=%~f0"
@@ -11,7 +11,7 @@ if errorlevel 9009 (echo PowerShell introuvable sur ce PC. & pause)
 exit /b
 
 #DEBUT_POWERSHELL
-# Fond de carte d'un site pour Topologie réseau (lancé par « Preparer la carte du site.bat »).
+# Fond de carte d'un site pour Cartovigie (lancé par « Preparer la carte du site.bat »).
 #
 # Ce qu'il fait, et seulement cela, au choix :
 #   - toute l'Île-de-France, UNE fois pour tous les sites : le Plan IGN (rues,
@@ -65,9 +65,9 @@ function Etape($n, $total, $t) {
 }
 function Fenetre($t) { try { $Host.UI.RawUI.WindowTitle = $t } catch {} }
 function Banniere($nom, $version, $role) {
-    Fenetre "$nom - Carto Réseau"
+    Fenetre "$nom - Cartovigie"
     Write-Host ''; Write-Host ('  ' + '═' * 74) -ForegroundColor DarkCyan
-    Write-Host '   INEO' -ForegroundColor Green -NoNewline; Write-Host '  Carto Réseau' -ForegroundColor Gray
+    Write-Host '   INEO' -ForegroundColor Green -NoNewline; Write-Host '  Cartovigie' -ForegroundColor Gray
     Write-Host "   $nom" -ForegroundColor White -NoNewline; Write-Host "  version $version" -ForegroundColor DarkGray
     Note $role 'Gray' 3
     Write-Host ('  ' + '═' * 74) -ForegroundColor DarkCyan
@@ -150,7 +150,7 @@ function Telecharger($liste, $couches, $dossierCarte) {
     try { Add-Type -AssemblyName System.Net.Http } catch {}
     $http = New-Object System.Net.Http.HttpClient
     $http.Timeout = [TimeSpan]::FromSeconds(30)
-    [void]$http.DefaultRequestHeaders.UserAgent.TryParseAdd('Topologie-reseau-carte/1.2')
+    [void]$http.DefaultRequestHeaders.UserAgent.TryParseAdd('Cartovigie-carte/1.2')
     $faites = 0; $deja = 0; $vides = 0; $erreurs = 0; $echecs = 0; $n = $liste.Count * $couches.Count
     $debut = Get-Date; $dernier = 0
     $resume = [ordered]@{}
@@ -202,7 +202,7 @@ function Telecharger($liste, $couches, $dossierCarte) {
         $resume[$k] = [ordered]@{ nom = $c.nom; ext = $c.ext; zooms = $zooms }
     }
     $http.Dispose()
-    Fenetre 'Fond de carte - Carto Réseau'
+    Fenetre 'Fond de carte - Cartovigie'
     Write-Host ("`r" + (' ' * 76))
     Titre 'Bilan'
     Info 'Durée' (Duree ((Get-Date) - $debut).TotalSeconds)

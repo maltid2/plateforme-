@@ -29,9 +29,9 @@ export type ResultatReleve = ResultatImport & { site: string; anomalies: Anomali
 
 const ETAT_RELEVE: Record<string, string> = { ok: "Relevé OK", partiel: "Relevé partiel", echec: "Non relevé", inconnu: "Marque inconnue" };
 
-/** « # Relevé Carto Réseau - 10.0.0.1 - 25/11/2026 12:02 - site : Melun - script : v5.2 - marque : HP » → « Melun ». */
+/** « # Relevé Cartovigie - 10.0.0.1 - 25/11/2026 12:02 - site : Melun - script : v5.2 - marque : HP » → « Melun ». */
 export function siteDuReleve(t: string): string {
-  const m = String(t).slice(0, 400).match(/^\uFEFF?#\s*Relev\S*\s+Carto R\S+seau\b.*?\bsite\s*:\s*(.+?)\s+-\s+(?:script|marque)\b/m);
+  const m = String(t).slice(0, 400).match(/^\uFEFF?#\s*Relev\S*\s+(?:Cartovigie|Carto R\S+seau)\b.*?\bsite\s*:\s*(.+?)\s+-\s+(?:script|marque)\b/m);
   return m ? m[1].trim() : "";
 }
 

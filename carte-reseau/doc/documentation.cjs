@@ -6,7 +6,7 @@ const { version } = require("../package.json");
 const [sortie, fPages] = process.argv.slice(2), pages = fPages && fs.existsSync(fPages) ? JSON.parse(fs.readFileSync(fPages, "utf8")) : {};
 const BLEU = "1F3864", LARGEUR = 9638, police = "Calibri", titres = [];
 /** Date et suivi du document : à compléter à chaque nouvelle version. */
-const DATE = "30/12/2026", SUIVI = [["1.0", "27/12/2026", "", "Création du document"], ["1.1", "28/12/2026", "", "Nouvelle interface de l'outil (v4.0)"], ["1.2", DATE, "", "Heure, événements, simulation de coupure (v4.7)"], ["", "", "", ""]];
+const DATE = "30/12/2026", SUIVI = [["1.0", "27/12/2026", "", "Création du document"], ["1.1", "28/12/2026", "", "Nouvelle interface de l'outil (v4.0)"], ["1.2", "30/12/2026", "", "Heure, événements, simulation de coupure (v4.7)"], ["1.3", DATE, "", "L'outil s'appelle désormais Cartovigie (avant : Carto Réseau)"], ["", "", "", ""]];
 
 /** Typographie française : apostrophe courbe, espaces insécables ; les menus s'écrivent avec « > ». */
 const typo = (t) => t.replace(/ › /g, " > ").replace(/« /g, "«\u00A0").replace(/ ([»:;?!])/g, "\u00A0$1").replace(/'/g, "\u2019");
@@ -64,7 +64,7 @@ const centre = (t, size, o = {}, p = {}) => new X.Paragraph({ alignment: X.Align
 const filet = { style: X.BorderStyle.SINGLE, size: 12, color: BLEU, space: 14 };
 const couverture = [
   new X.Paragraph({ children: [image(200)], spacing: { after: 3000 } }),
-  centre("CARTO RÉSEAU", 56, { bold: true, color: BLEU }, { border: { top: filet }, spacing: { after: 60 } }),
+  centre("CARTOVIGIE", 56, { bold: true, color: BLEU }, { border: { top: filet }, spacing: { after: 60 } }),
   centre("Documentation technique", 36, { color: BLEU }, { spacing: { after: 60 } }),
   centre(`Version ${version.replace(/\.0$/, "")} de l\u2019outil`, 24, {}, { border: { bottom: filet }, spacing: { after: 3800 } }),
   new X.Paragraph({ children: [new X.TextRun({ text: "Suivi du document", bold: true })], spacing: { after: 80 } }),
@@ -77,13 +77,13 @@ const sommaire = [new X.Paragraph({ pageBreakBefore: true, spacing: { after: 200
 const cartouche = () => { const l = [2300, 5038, 2300], milieu = X.VerticalAlign.CENTER, petit = (children) => new X.Paragraph({ style: "Cartouche", children });
   return new X.Table({ width: { size: LARGEUR, type: X.WidthType.DXA }, columnWidths: l, rows: [new X.TableRow({ children: [
     cellule(l[0], [petit([image(88)])], { verticalAlign: milieu }),
-    cellule(l[1], [centre("CARTO RÉSEAU", 22, { bold: true }), centre("Documentation technique", 20)], { verticalAlign: milieu }),
+    cellule(l[1], [centre("CARTOVIGIE", 22, { bold: true }), centre("Documentation technique", 20)], { verticalAlign: milieu }),
     cellule(l[2], [petit([new X.TextRun({ text: `Version ${SUIVI.filter((v) => v[0]).at(-1)[0]} du ${DATE}` })]), petit([new X.TextRun({ children: ["Page ", X.PageNumber.CURRENT, " sur ", X.PageNumber.TOTAL_PAGES] })])], { verticalAlign: milieu })] })] }); };
 const style = (size, before, after) => ({ run: { font: police, size, bold: true, color: BLEU }, paragraph: { spacing: { before, after }, keepNext: true } });
 const niveauListe = (format, text) => [{ level: 0, format, text, alignment: X.AlignmentType.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 } } } }];
 const vide = () => [new X.Paragraph({ children: [] })];
 const doc = new X.Document({
-  title: "Carto Réseau : documentation technique", creator: "INEO, cellule technique", description: "Documentation technique de l'outil Topologie réseau et de ses scripts",
+  title: "Cartovigie : documentation technique", creator: "INEO, cellule technique", description: "Documentation technique de l'outil Cartovigie et de ses scripts",
   styles: { default: { document: { run: { font: police, size: 22 } }, heading1: style(32, 360, 160), heading2: style(26, 240, 100) },
     paragraphStyles: [{ id: "Cartouche", name: "Cartouche", basedOn: "Normal", run: { size: 18 }, paragraph: { alignment: X.AlignmentType.CENTER } }, { id: "Legende", name: "caption", basedOn: "Normal", run: { italics: true, size: 18, color: "44546A" }, paragraph: { alignment: X.AlignmentType.CENTER, spacing: { after: 200 } } },
       ...[1, 2].map((n) => ({ id: "TOC" + n, name: "toc " + n, basedOn: "Normal", paragraph: { indent: { left: n === 1 ? 0 : 220 }, spacing: { after: 70 }, tabStops: [{ type: X.TabStopType.RIGHT, position: LARGEUR, leader: X.LeaderType.DOT }] } }))] },

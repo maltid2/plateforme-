@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { siteDuReleve } from "../src/releve.ts";
 import { readFileSync } from "node:fs";
 import { lireTableur } from "../src/tableur.ts";
 import { analyser } from "../src/saisie.ts";
@@ -73,4 +74,8 @@ test("Relevés des switchs : du .txt brut à la carte, avec le moteur de Cartogr
   const r2 = relevesVersTexte([...fichiers, { nom: "copie.txt", texte: "# Configuration (show running-config) - SW-1 (10.0.0.1) - site : X\r\nenable secret 5 abc" }]);
   assert.ok(r2.fichiers.some((f) => f.nom === "copie.txt" && /configuration/.test(f.lu)));
   assert.ok(!r2.texte.includes("enable secret"));
+});
+
+test("le site d'un relevé se lit avec le nouveau nom de l'outil comme avec l'ancien", () => {
+  for (const nom of ["Cartovigie", "Carto Réseau"]) assert.equal(siteDuReleve(`\uFEFF# Relevé ${nom} - 10.0.0.1 - 25/11/2026 12:02 - site : Melun - script : v5.6 - marque : HP\n`), "Melun");
 });

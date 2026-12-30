@@ -15,7 +15,7 @@ const scripts = readdirSync(DOSSIER).filter((f) => f.endsWith(".bat")).map((f) =
 const pwsh = process.env.PWSH ?? "pwsh";
 const skip = spawnSync(pwsh, ["-NoProfile", "-Command", "exit 0"]).status === 0 ? false : "PowerShell 7 (pwsh) absent";
 
-/** Un dossier « Carto Réseau » neuf, avec un site ; effacé à la fin de l'essai. */
+/** Un dossier « Cartovigie » neuf, avec un site ; effacé à la fin de l'essai. */
 function atelier(t: { after: (f: () => void) => void }) {
   const racine = mkdtempSync(join(tmpdir(), "carto-")), site = join(racine, "Sites", "Essai", "Inventaire PC");
   mkdirSync(join(racine, "Sites", "Essai"), { recursive: true });

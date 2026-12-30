@@ -1,7 +1,7 @@
 @echo off
-rem Releve des switchs pour Carto Reseau : double-cliquez sur ce fichier.
+rem Releve des switchs pour Cartovigie : double-cliquez sur ce fichier.
 rem Tout le programme est dans ce fichier (partie PowerShell plus bas).
-title Releve des switchs - Carto Reseau
+title Releve des switchs - Cartovigie
 chcp 65001 >nul
 set "CARTO_ICI=%~dp0"
 set "CARTO_BAT=%~f0"
@@ -11,7 +11,7 @@ if errorlevel 9009 (echo PowerShell introuvable sur ce PC. & pause)
 exit /b
 
 #DEBUT_POWERSHELL
-# Relevé automatique des switchs pour Carto Réseau (lancé par « Relever les switchs.bat »)
+# Relevé automatique des switchs pour Cartovigie (lancé par « Relever les switchs.bat »)
 # Multisite, plusieurs identifiants essayés à la suite, marque reconnue automatiquement.
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
@@ -22,10 +22,10 @@ try { [Console]::InputEncoding = $SansBom } catch {}
 
 # ---------------- réglages ----------------
 # Tout est rangé dans le dossier où se trouve « Relever les switchs.bat » (quel que soit son nom ou son emplacement)
-$Racine  = if ($env:CARTO_ICI) { $env:CARTO_ICI.TrimEnd('\') } else { 'C:\Users\Administrateur\Desktop\Carto Réseau' }
+$Racine  = if ($env:CARTO_ICI) { $env:CARTO_ICI.TrimEnd('\') } else { 'C:\Users\Administrateur\Desktop\Cartovigie' }
 $Sites   = Join-Path $Racine 'Sites'          # un dossier par site
 $VersionCommandes = 8
-$VersionScript = '5.5'   # écrit dans l'en-tête de chaque relevé
+$VersionScript = '5.6'   # écrit dans l'en-tête de chaque relevé
 $Ici     = $env:CARTO_ICI
 $Delai   = 240          # secondes maximum par switch
 $AttenteBlocage = 125   # secondes d'attente quand un switch bloque après des échecs de login
@@ -366,9 +366,9 @@ function Etape($n, $total, $t) {
 }
 function Fenetre($t) { try { $Host.UI.RawUI.WindowTitle = $t } catch {} }
 function Banniere($nom, $version, $role) {
-    Fenetre "$nom - Carto Réseau"
+    Fenetre "$nom - Cartovigie"
     Write-Host ''; Write-Host ('  ' + '═' * 74) -ForegroundColor DarkCyan
-    Write-Host '   INEO' -ForegroundColor Green -NoNewline; Write-Host '  Carto Réseau' -ForegroundColor Gray
+    Write-Host '   INEO' -ForegroundColor Green -NoNewline; Write-Host '  Cartovigie' -ForegroundColor Gray
     Write-Host "   $nom" -ForegroundColor White -NoNewline; Write-Host "  version $version" -ForegroundColor DarkGray
     Note $role 'Gray' 3
     Write-Host ('  ' + '═' * 74) -ForegroundColor DarkCyan
@@ -408,7 +408,7 @@ function Journal($t) { try { Add-Content -Path $Journal -Value ((Get-Date -Forma
 $plink = @(
     $(if ($Ici) { Join-Path $Ici 'plink.exe' }),
     (Join-Path $Racine 'plink.exe'),
-    'C:\Users\Administrateur\Desktop\Carto Réseau\plink.exe',
+    'C:\Users\Administrateur\Desktop\Cartovigie\plink.exe',
     "$env:ProgramFiles\PuTTY\plink.exe",
     "${env:ProgramFiles(x86)}\PuTTY\plink.exe"
 ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
@@ -1029,7 +1029,7 @@ function Relever($ip, $mt, $activer = $false) {
         if (Test-Path $fichier) {
             Move-Item -Path $fichier -Destination (Join-Path $Logs ($base2 + ' - ancien ' + (Get-Date -Format 'yyyy-MM-dd HHmmss') + '.txt')) -Force
         }
-        $entete = "# Relevé Carto Réseau - $ip - " + (Get-Date -Format 'dd/MM/yyyy HH:mm') + " - site : $NomSite - script : v$VersionScript - marque : $nomMarque`r`n"
+        $entete = "# Relevé Cartovigie - $ip - " + (Get-Date -Format 'dd/MM/yyyy HH:mm') + " - site : $NomSite - script : v$VersionScript - marque : $nomMarque`r`n"
         [IO.File]::WriteAllText($fichier, $entete + $texte, (New-Object Text.UTF8Encoding($true)))
 
         $config = 'non demandée'
@@ -1178,7 +1178,7 @@ function Relever-Lot($cibles) {
         Write-Host ''
         for ($k = 0; $k -lt $refaire.Count; $k++) { [void](Relever-Un $refaire[$k] ($k + 1) $refaire.Count $true) }
     }
-    Fenetre 'Relevé des switchs - Carto Réseau'
+    Fenetre 'Relevé des switchs - Cartovigie'
     $ok = @($script:bilan | Where-Object { $_.Etat -like 'OK*' }).Count
     Titre 'Bilan'
     Info 'Relevés' "$ok sur $($script:bilan.Count)" $(if ($ok -eq $script:bilan.Count) { 'Green' } else { 'Yellow' })

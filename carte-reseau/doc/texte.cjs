@@ -110,9 +110,6 @@ module.exports = ({ version, P, H1, H2, L, N, T, IMG, commandes }) => { const ou
     ["Preparer la carte du site", "data.geopf.fr", "TCP 443"],
     ["Relais temps reel", "Switchs", "UDP 161"]),
 
-  H2("L'intelligence artificielle : dangers et rappels"),
-  P("Carto Réseau a été développé avec l'aide d'une IA (Claude Code), mais l'outil lui-même n'en contient pas et n'envoie rien. Tout ce qu'on écrit à une IA part chez un fournisseur extérieur : ne jamais lui donner de mot de passe, d'adresse IP, de plan ni de liste de caméras. Une IA peut se tromper avec assurance, il faut donc vérifier ses réponses. Un script se lit avant d'être lancé, et s'essaie d'abord sur son propre poste, jamais chez un client. La responsabilité reste celle du technicien et de l'entreprise, pas celle de l'IA."),
-
   H1("9. Ce qui a été testé, ce qui ne l'est pas encore"),
   P("L'outil a été vérifié sous Chromium, le moteur d'Edge et de Chrome, et dans Firefox, avec un site d'exemple de onze switchs. Les scripts ont surtout tourné sur du matériel simulé. Le relevé a été essayé sur de faux switchs Cisco, Aruba CX et HP, et sur une vraie connexion SSH avec plink. L'inventaire a tourné sur des machines Windows simulées. Seul le téléchargement de la carte d'Île-de-France a été mené au bout sur un vrai PC."),
   P("Il manque donc l'essentiel, le terrain. Avant de généraliser, il faut essayer le relevé sur de vrais switchs, marque par marque, et l'inventaire sur deux ou trois machines d'un vrai domaine. Il faudra aussi importer un vrai export Genetec et un vrai export Milestone, parce que les noms de colonnes peuvent varier."),

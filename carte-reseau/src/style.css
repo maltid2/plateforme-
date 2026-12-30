@@ -6,7 +6,7 @@
   --marine: #051c2a; --marine2: #0d3247;
   --acc: #70bc95; --acc-rgb: 112, 188, 149; --acc-clair: #c5e6d4; --acc-texte: #00243a;
   --erreur: #ff7b7b; --attention: #ffb766; --ok: #7fd0a4;
-  --ambre: #e58a1f; --ambre-p: #3d2b14;       /* hors ligne à l'export : signe plein, fond pâle */
+  --ambre: #e58a1f; --ambre-p: #3d2b14; --coupe: #c6a6f5; --coupe-p: #2c2140;       /* hors ligne à l'export : signe plein, fond pâle */
   --image: linear-gradient(#1d3a49, #132b38); /* derrière l'image d'un équipement */
   --cuivre: #2f7fd6; --fibre: #e0731a;
   --mono: ui-monospace, "Cascadia Mono", "Consolas", "SFMono-Regular", Menlo, monospace;
@@ -706,6 +706,29 @@ dialog.cable .f-ligne { margin-top: 10px; }
 /* Filtre du plan : ce qui n'est pas demandé s'estompe */
 .hote > svg[data-filtre="switch"] .noeud:not([data-genre="switch"]), .hote > svg[data-filtre="camera"] .noeud:not([data-genre="camera"]),
 .hote > svg[data-filtre="hors"] .noeud:not(.hors) { opacity: 0.2; }
+/* « Si je débranche ça ? » : violet, pour ne pas confondre une simulation avec un état réel */
+.coupure-active .noeud:not(.cx-coupe):not(.cx-perdu):not(.cx-doute) { opacity: 0.28; }
+.coupure-active .lien:not(.cx-coupe):not(.cx-perdu), .coupure-active .port-etiq { opacity: 0.15 !important; }
+.coupure-active .gaine { opacity: 0; }
+.noeud.cx-coupe .facade, .noeud.cx-coupe image { opacity: 0.45; }
+.noeud.cx-coupe .corps { stroke: var(--coupe); stroke-width: 0.16; stroke-dasharray: 0.3 0.18; }
+.noeud.cx-perdu .corps { stroke: var(--coupe); stroke-width: 0.12; }
+.noeud.cx-perdu:not([data-genre="switch"]) .corps { fill: var(--coupe-p); }
+.noeud.cx-doute .corps { stroke: var(--coupe); stroke-width: 0.08; stroke-dasharray: 0.12 0.12; }
+.lien.cx-coupe { stroke: var(--coupe); stroke-dasharray: 0.35 0.25; opacity: 1 !important; }
+.lien.cx-perdu { stroke: var(--coupe); opacity: 0.75 !important; }
+.leg-coupure i { background: none !important; border: 2px solid var(--coupe); }
+.leg-coupure i.cx-perdu { background: var(--coupe-p) !important; } .leg-coupure i.cx-coupe { border-style: dashed; } .leg-coupure i.cx-doute { border: 1px dotted var(--coupe); }
+.fiche .coupure { margin: 12px 18px 0; padding: 12px; border: 1px solid var(--coupe); border-radius: var(--r); background: var(--coupe-p); }
+.fiche .coupure h3 { margin: 0 0 6px; padding: 0; }
+.fiche .cx-bilan { margin: 0 0 8px; font-weight: 700; color: var(--coupe); }
+.fiche .cx-bilan.rien { color: var(--ok); }
+.fiche .coupure summary { padding: 4px 0; border: 0; background: none; font-size: 12.5px; font-weight: 600; }
+.fiche .cx-liste { display: flex; flex-wrap: wrap; gap: 5px; padding: 2px 0 8px; }
+.fiche .cx-liste button { padding: 3px 8px; font-size: 12px; }
+.fiche .cx-note { margin: 6px 0 0; font-size: 12.5px; color: var(--encre); }
+.fiche .cx-boutons { display: flex; gap: 8px; margin-top: 10px; }
+.fiche .cx-boutons button { display: inline-flex; align-items: center; gap: 6px; }
 /* L'état d'une caméra, sur sa carte : hors ligne à l'export (ambre), port allumé ou coupé en direct */
 .noeud.hors .corps { fill: var(--ambre-p); stroke: var(--ambre); }
 .repere circle { fill: var(--ambre); } .repere text { fill: #1f1000; }
@@ -734,7 +757,7 @@ body.theme-clair {
   --acc-lien: color-mix(in srgb, var(--acc) 42%, #04283c);   /* accent assombri : lisible sur blanc */
   --bg: #eef2f4; --bg2: #ffffff; --carte: #ffffff; --carte2: #f1f5f7;
   --encre: #0b2536; --sourd: #56697a; --trait: #d5dee3; --marine: #06314a; --marine2: #0a3f5e;
-  --erreur: #b3261e; --attention: #965000; --ok: #1b7a50; --ambre-p: #fdf0dd;
+  --erreur: #b3261e; --attention: #965000; --ok: #1b7a50; --ambre-p: #fdf0dd; --coupe: #6a3fa8; --coupe-p: #f3edfb;
   --image: linear-gradient(#e9eff2, #d9e2e7);
   --ombre: 0 1px 2px rgba(11, 37, 54, 0.08), 0 6px 20px rgba(11, 37, 54, 0.1);
   color-scheme: light;

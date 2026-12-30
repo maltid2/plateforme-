@@ -78,6 +78,15 @@ export function capaciteLien(l: Liaison): number | undefined {
   return undefined;
 }
 
+const archiveursDeclares = (cg: Comparaison) => new Map(cg.rapproches.flatMap((r) => (r.eq && r.unite.archiveur ? [[r.eq.nom, r.unite.archiveur] as const] : [])));
+/** Le serveur de la carte que l'export vidéo appelle `nom` (nom proche, ou IP). */
+const trouverServeur = (serveurs: Equipement[], nom: string) => serveurs.find((s) => { const a = plier(s.nom), b = plier(nom); return a === b || (b.length >= 4 && (a.includes(b) || b.includes(a))) || s.ip?.split("/")[0] === nom; });
+/** Caméra → le serveur de la carte où elle enregistre, d'après l'export vidéo. */
+export function archiveursDeLaCarte(inv: Inventaire, cg: Comparaison): Map<string, string> {
+  const serveurs = inv.equipements.filter((e) => SERVEURS.includes(e.genre));
+  return new Map([...archiveursDeclares(cg)].flatMap(([cam, nom]) => { const s = trouverServeur(serveurs, nom); return s ? [[cam, s.nom] as const] : []; }));
+}
+
 export function analyserFlux(inv: Inventaire, cg: Comparaison): BilanFlux {
   const parNom = new Map(inv.equipements.map((e) => [e.nom, e]));
   const genre = (n: string) => parNom.get(n)?.genre ?? "autre";
@@ -120,9 +129,8 @@ export function analyserFlux(inv: Inventaire, cg: Comparaison): BilanFlux {
   };
 
   // L'archiveur de chaque caméra : celui de Genetec s'il est sur la carte, sinon le serveur le plus proche.
-  const archiveurGenetec = new Map<string, string>();
-  cg.rapproches.forEach((r) => { if (r.eq && r.unite.archiveur) archiveurGenetec.set(r.eq.nom, r.unite.archiveur); });
-  const serveurNomme = (nom: string) => serveurs.find((s) => { const a = plier(s.nom), b = plier(nom); return a === b || (b.length >= 4 && (a.includes(b) || b.includes(a))) || s.ip?.split("/")[0] === nom; });
+  const archiveurGenetec = archiveursDeclares(cg);
+  const serveurNomme = (nom: string) => trouverServeur(serveurs, nom);
   const versServeur = (c: Equipement) => {
     const g = archiveurGenetec.get(c.nom), s = g ? serveurNomme(g) : undefined;
     if (s && arbres.get(s.nom)!.has(c.nom)) return s.nom;

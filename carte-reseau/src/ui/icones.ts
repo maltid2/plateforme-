@@ -7,6 +7,7 @@
 const TRACES: Record<string, string> = {
   plus: "M12 5v14M5 12h14",
   moins: "M5 12h14",
+  debrancher: "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-3.2 5.3M6 8v3a6 6 0 0 0 4 5.7M12 17v4M3 3l18 18",
   cable: "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7",
   importer: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3",
   exporter: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12",

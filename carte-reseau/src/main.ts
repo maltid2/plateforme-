@@ -25,7 +25,9 @@ import { creerSuivi } from "./ui/suivi.ts";
 import { brancherFond } from "./ui/fondImport.ts";
 import { creerCarteGps, tableauxDe } from "./ui/gps.ts";
 import { libelleConstat } from "./controles.ts";
-import { nomLogiciel } from "./genetec.ts";
+import { comparerGenetec, nomLogiciel } from "./genetec.ts";
+import { simulerCoupure, type Cible, type Coupure } from "./coupure.ts";
+import { archiveursDeLaCarte } from "./flux.ts";
 import { ficheSysteme, systemesParEquipement } from "./systeme.ts";
 import { estTableauPositions } from "./positions.ts";
 import { completer, fichesDesPositions } from "./rapprochement.ts";
@@ -502,6 +504,7 @@ function planAJour() {
   planPerime = false;
   plan.afficher(inv, disp, site);
   plan.selectionner(choisi);
+  if (coupure) { coupure = null; plan.coupure(null); legendeCoupure(); }   // la carte a changé : simulation à refaire
   if (planACadrer) { planACadrer = false; plan.cadrer(); }
 }
 function cadrerPlan() { if (planPerime) planACadrer = true; else plan.cadrer(); }
@@ -510,6 +513,7 @@ function cadrerPlan() { if (planPerime) planACadrer = true; else plan.cadrer(); 
 
 function choisir(nom: string | null, centrer = false) {
   choisi = nom;
+  if (coupure) { coupure = null; plan.coupure(null); legendeCoupure(); }
   const e = nom ? inv.equipements.find((x) => x.nom === nom) : null;
   if (e && site && e.site !== site) { site = null; filtre.value = ""; dessiner(); }
   remplirFiche();   // d'abord : la fiche prend sa place, la vue se centre dans le reste
@@ -519,6 +523,25 @@ function choisir(nom: string | null, centrer = false) {
   marquerBaies();
 }
 
+/* « Si je débranche ça ? » : simulée sur le plan 2D, effacée dès qu'on choisit autre chose. */
+let coupure: Coupure | null = null;
+function couper(cible: Cible | null) {
+  coupure = cible && simulerCoupure(inv, cible, archiveursDeLaCarte(inv, comparerGenetec(inv, active().genetec)));
+  void (cible && vue !== "2d" ? montrer("2d") : Promise.resolve()).then(() => {
+    if (cible) { filtrePlan = ""; filtrerPlan(); }
+    plan.coupure(coupure); legendeCoupure(); remplirFiche();
+    fiche.scrollTop = 0;
+  });
+}
+function legendeCoupure() {
+  legende.querySelectorAll(".leg-coupure").forEach((n) => n.remove());
+  if (!coupure) return;
+  for (const [classe, texte, oui] of [["cx-coupe", "Débranché", true], ["cx-perdu", "Tombe avec", coupure.cameras.length + coupure.autres.length > 0], ["cx-doute", "À vérifier", coupure.douteuses.length > 0]] as const) {
+    if (!oui) continue;
+    const s = document.createElement("span"); s.className = "leg-coupure"; s.innerHTML = `<i class="${classe}"></i>`; s.append(texte); legende.append(s);
+  }
+}
+
 function remplirFiche() {
   dessinerFiche(fiche, {
     eq: choisi ? inv.equipements.find((x) => x.nom === choisi) ?? null : null, inv, disp, lectureSeule: !!EMBARQUE, choisir,
@@ -526,7 +549,7 @@ function remplirFiche() {
     supprimer: (nom) => formulaire.supprimer(nom),
     editerLien: (l) => formulaire.editerLien(l),
     supprimerLien: (l) => formulaire.supprimerLien(l),
-    suivi: choisi ? suiviDe(choisi) : [], etat: choisi ? etatDe(choisi) : null, voirPort,
+    suivi: choisi ? suiviDe(choisi) : [], etat: choisi ? etatDe(choisi) : null, voirPort, coupure, couper,
     situer: (nom) => { void (vue === "2d" || vue === "3d" || vue === "gps" ? Promise.resolve() : montrer("2d")).then(() => choisir(nom, true)); },
     versLigne: (n) => { saisir("texte"); editeur.allerLigne(n); },
   });

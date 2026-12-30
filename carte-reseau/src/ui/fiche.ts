@@ -5,11 +5,13 @@
  * sur le port où il est branché. En visionneuse, sans les modifications.
  */
 import { APPARENCE, COULEUR_TRUNK } from "../apparence.ts";
+import { coupureCsv, type Cible, type Coupure } from "../coupure.ts";
 import type { Disposition } from "../disposition.ts";
 import { A_FACADE, cheminPasserelle, lirePort } from "../facade.ts";
 import { chezLeClient, GENRES, LIBELLE_CLE, MEDIAS, type Equipement, type Inventaire, type Liaison } from "../saisie.ts";
 import { imageGrande, materielDe } from "../materiel.ts";
 import { icone } from "./icones.ts";
+import { dateDuJour, nomFichier, pl, telecharger } from "./outils.ts";
 
 export type ContexteFiche = {
   eq: Equipement | null; inv: Inventaire; disp: Disposition; lectureSeule: boolean;
@@ -26,6 +28,9 @@ export type ContexteFiche = {
   /** Ouvre la baie sur ce port ; `vers` : ce qui y est branché. */
   voirPort: (sw: string, port: string, vers: string) => void;
   situer: (nom: string) => void;
+  /** « Si je débranche ça ? » : la simulation en cours, et de quoi la lancer. */
+  coupure: Coupure | null;
+  couper: (c: Cible | null) => void;
 };
 
 /** Le port à montrer dans la baie : celui du switch où l'équipement est branché, ou la remontée d'un switch. */
@@ -37,6 +42,40 @@ export function portDe(e: Equipement, inv: Inventaire, disp: Disposition): { sw:
   if (disp.facades.has(e.nom)) { const b = bouts.find((x) => x.monPort); return b ? { sw: e.nom, port: b.monPort!, vers: b.autre } : null; }
   const b = bouts.find((x) => x.sonPort && disp.facades.has(x.autre));
   return b ? { sw: b.autre, port: b.sonPort!, vers: e.nom } : null;
+}
+
+/** Le résultat de « Si je débranche ça ? » : ce qui tombe, puis la liste, chaque nom cliquable. */
+function blocCoupure(c: Coupure, ctx: ContexteFiche): HTMLElement {
+  const h = (tag: string, cls = "", txt = "") => { const n = document.createElement(tag); if (cls) n.className = cls; n.textContent = txt; return n; };
+  const bloc = h("section", "coupure"), n = c.cameras.length + c.autres.length;
+  bloc.append(h("h3", "", `Si je débranche ${c.nom}`));
+  bloc.append(h("p", n || c.sortie ? "cx-bilan" : "cx-bilan rien", [
+    c.cameras.length && `${pl(c.cameras.length, "caméra")} n'enregistre${c.cameras.length > 1 ? "nt" : ""} plus`,
+    c.autres.length && `${pl(c.autres.length, "autre équipement", "autres équipements")} sans réseau`,
+    c.sortie && `le reste du site perd sa sortie (${c.sortie})`,
+  ].filter(Boolean).join(", ") || (c.secours ? "Rien ne tombe : un autre chemin prend le relais" : c.douteuses.length ? "Rien de certain" : "Rien d'autre ne tombe")));
+  for (const [titre, l] of [["Caméras", c.cameras], [`À vérifier : gardent un serveur, en perdent un autre`, c.douteuses], ["Autres équipements", c.autres]] as const) {
+    if (!l.length) continue;
+    const d = document.createElement("details"), liste = h("div", "cx-liste");
+    d.open = l.length <= 12;
+    d.append(h("summary", "", `${titre} · ${l.length}`), liste);
+    l.forEach((e) => {
+      const b = h("button", "", e.nom) as HTMLButtonElement;
+      b.type = "button"; b.title = [GENRES[e.genre].libelle, e.ip, e.point].filter(Boolean).join(" · "); b.onclick = () => ctx.choisir(e.nom, true);
+      liste.append(b);
+    });
+    bloc.append(d);
+  }
+  [...c.remarques, "D'après les câbles de la carte : un câble non déclaré n'est pas compté."].forEach((r) => bloc.append(h("p", "cx-note", r)));
+  const boutons = h("div", "cx-boutons");
+  if (n + c.douteuses.length) {
+    const b = h("button") as HTMLButtonElement; b.type = "button"; b.innerHTML = icone("tableau"); b.append("Liste pour Excel");
+    b.onclick = () => telecharger(`${nomFichier(`Coupure ${c.nom}`)}-${dateDuJour()}.csv`, coupureCsv(c, (g) => GENRES[g].libelle), "text/csv;charset=utf-8");
+    boutons.append(b);
+  }
+  const fin = h("button", "", "Terminer") as HTMLButtonElement; fin.type = "button"; fin.onclick = () => ctx.couper(null);
+  boutons.append(fin); bloc.append(boutons);
+  return bloc;
 }
 
 export function dessinerFiche(fiche: HTMLElement, ctx: ContexteFiche) {
@@ -70,7 +109,8 @@ export function dessinerFiche(fiche: HTMLElement, ctx: ContexteFiche) {
     b.append(t);
     fiche.append(b);
   }
-  const ch = cheminPasserelle(e.nom, inv);
+  if (ctx.coupure) fiche.append(blocCoupure(ctx.coupure, ctx));
+  const ch = ctx.coupure ? null : cheminPasserelle(e.nom, inv);
   if (ch) {
     // Dépannage : chaque équipement traversé jusqu'à la sortie, avec ses ports (allumé aussi sur le plan).
     const etapes = [e.nom, ...ch.sauts], ol = h("ol", "chemin");
@@ -162,7 +202,7 @@ export function dessinerFiche(fiche: HTMLElement, ctx: ContexteFiche) {
     const tab = document.createElement("table");
     // Hors switch, routeur et pare-feu : pas de port à eux, la colonne serait toujours vide.
     const avecPort = A_FACADE.has(e.genre) || liens.some((x) => x.monPort);
-    tab.innerHTML = `<thead><tr>${avecPort ? "<th>Port</th>" : ""}<th>Branché sur</th><th>Câble · VLAN</th>${ctx.lectureSeule ? "" : "<th></th>"}</tr></thead>`;
+    tab.innerHTML = `<thead><tr>${avecPort ? "<th>Port</th>" : ""}<th>Branché sur</th><th>Câble · VLAN</th><th></th></tr></thead>`;
     const tb = document.createElement("tbody");
     liens.sort((x, y) => (x.monPort ?? "").localeCompare(y.monPort ?? "", "fr", { numeric: true })).forEach((x) => {
       const tr = document.createElement("tr");
@@ -172,13 +212,16 @@ export function dessinerFiche(fiche: HTMLElement, ctx: ContexteFiche) {
       // « trunk · VLAN 10,30 », « VLAN 30 », le type de câble s'il est précisé, la remarque.
       td([x.l.media ? MEDIAS[x.l.media] : "", x.l.mode === "trunk" ? "trunk" : "", x.l.vlans ? `VLAN ${x.l.vlans}` : "", x.l.libelle ?? ""].filter(Boolean).join(" · ") || "—",
         x.l.mode === "trunk" ? "trunk" : "");
+      const act = h("td", "act"), b0 = h("button", "") as HTMLButtonElement;
+      b0.innerHTML = icone("debrancher"); b0.type = "button"; b0.title = "Et si je débranche ce câble ?"; b0.setAttribute("aria-label", `Et si je débranche le câble vers ${x.autre} ?`); b0.onclick = () => ctx.couper({ lien: x.l });
+      act.append(b0);
       if (!ctx.lectureSeule) {
         // Chaque câble se modifie ou se supprime d'ici.
-        const act = h("td", "act");
         const b1 = h("button", "") as HTMLButtonElement; b1.innerHTML = icone("crayon"); b1.type = "button"; b1.title = "Modifier ce câble"; b1.setAttribute("aria-label", "Modifier ce câble"); b1.onclick = () => ctx.editerLien(x.l);
         const b2 = h("button", "danger") as HTMLButtonElement; b2.innerHTML = icone("corbeille"); b2.type = "button"; b2.title = "Supprimer ce câble"; b2.setAttribute("aria-label", "Supprimer ce câble"); b2.onclick = () => ctx.supprimerLien(x.l);
-        act.append(b1, b2); tr.append(act);
+        act.append(b1, b2);
       }
+      tr.append(act);
       tb.append(tr);
     });
     tab.append(tb);
@@ -193,7 +236,7 @@ export function dessinerFiche(fiche: HTMLElement, ctx: ContexteFiche) {
     bouton("crayon", "Modifier", "Modifier cet équipement dans le formulaire", () => ctx.modifier(e.nom));
     bouton("cable", "Câble", "Ajouter un câble depuis cet équipement", () => ctx.editerLien({ a: e.nom, b: "", mode: undefined, ligne: 0, vlans: undefined, libelle: undefined, media: undefined } as unknown as Liaison));
     bouton("corbeille", "Supprimer", "Supprimer cet équipement", () => ctx.supprimer(e.nom), "danger");
-    fiche.querySelector("h3")!.before(actions);
+    fiche.querySelector(":scope > .coupure, :scope > h3")!.before(actions);
   }
   const aller = h("button", "modifier", `Voir la ligne ${e.ligne} dans le texte`) as HTMLButtonElement;
   aller.type = "button";
@@ -205,6 +248,7 @@ export function dessinerFiche(fiche: HTMLElement, ctx: ContexteFiche) {
     pied.append(b);
   };
   if (port) action("port", "Voir le port", `Ouvrir la baie sur ${port.sw}, port ${port.port}`, () => ctx.voirPort(port.sw, port.port, port.vers), "marine");
+  if (liens.length && !ctx.coupure) action("debrancher", "Si je débranche ?", "Voir tout ce qui tombe si cet équipement est coupé", () => ctx.couper({ eq: e.nom }));
   action("viser", "Situer", "Centrer la vue sur cet équipement", () => ctx.situer(e.nom));
   fiche.append(aller, pied);
   fiche.hidden = false;

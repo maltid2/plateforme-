@@ -13,6 +13,7 @@
 import { APPARENCE, COULEUR_MEDIA } from "./apparence.ts";
 import { NOM_OUTIL } from "./version.ts";
 import { CARTE_H, CARTE_W, type Disposition, type Point } from "./disposition.ts";
+import type { Coupure } from "./coupure.ts";
 import { cheminPasserelle, FH, PH, PW, type Facade, type Port } from "./facade.ts";
 import { imagePetite, materielDe } from "./materiel.ts";
 import { chezLeClient, type Equipement, type Inventaire, type Liaison } from "./saisie.ts";
@@ -37,6 +38,8 @@ export type Plan2D = {
   trafic: (t: Map<string, TraficLien> | null) => void;
   /** Repère posé sur des équipements (état des caméras) : figé à l'export Genetec, ou en direct. */
   reperes: (r: Map<string, Repere>) => void;
+  /** « Si je débranche ça ? » : ce qui est coupé et ce qui tombe avec ; null pour revenir au plan normal. */
+  coupure: (c: Coupure | null) => void;
   /** Estompe ce qui n'est pas demandé : un type d'équipement, ou les caméras hors ligne. */
   filtrer: (f: FiltrePlan) => void;
 };
@@ -204,6 +207,7 @@ export function creerPlan2D(hote: HTMLElement, cb: Rappels): Plan2D {
   const traitsDe = new Map<string, SVGElement[]>();
   const milieuDe = new Map<string, Point>();
   let reperes = new Map<string, Repere>();
+  let coupe: Coupure | null = null;
   let traficCourant: Map<string, TraficLien> | null = null;
   let gTrafic: SVGGElement | null = null;
   let choisi: string | null = null;
@@ -570,6 +574,21 @@ export function creerPlan2D(hote: HTMLElement, cb: Rappels): Plan2D {
     survoler(null);
   }
 
+  /** La coupure simulée : l'élément retiré, ce qui tombe, ce qui est à vérifier ; le reste s'estompe. */
+  function marquerCoupure() {
+    const CLASSES = ["cx-coupe", "cx-perdu", "cx-doute"];
+    svg.querySelectorAll(CLASSES.map((c) => `.${c}`).join()).forEach((n) => n.classList.remove(...CLASSES));
+    svg.classList.toggle("coupure-active", !!coupe);
+    if (!coupe) return;
+    const { cible } = coupe, perdus = new Set([...coupe.cameras, ...coupe.autres].map((e) => e.nom));
+    perdus.forEach((n) => noeuds.get(n)?.classList.add("cx-perdu"));
+    coupe.douteuses.forEach((e) => noeuds.get(e.nom)?.classList.add("cx-doute"));
+    if ("eq" in cible) { noeuds.get(cible.eq)?.classList.add("cx-coupe"); liensDe.get(cible.eq)?.forEach((e) => e.classList.add("cx-coupe")); }
+    else traitsDe.get(cleLien(cible.lien))?.forEach((e) => e.classList.add("cx-coupe"));
+    // Les câbles entre deux équipements tombés tombent avec eux.
+    perdus.forEach((n) => liensDe.get(n)?.forEach((e) => { if (!e.classList.contains("cx-coupe")) e.classList.add("cx-perdu"); }));
+  }
+
   /* ---------------- navigation ---------------- */
   const versMonde = (cx: number, cy: number) => {
     const r = svg.getBoundingClientRect();
@@ -658,6 +677,7 @@ export function creerPlan2D(hote: HTMLElement, cb: Rappels): Plan2D {
     zoomer(f) { allerA({ x: vb.x + vb.w / 2 - vb.w / f / 2, y: vb.y + vb.h / 2 - vb.h / f / 2, w: vb.w / f, h: vb.h / f }); },
     trafic(t) { traficCourant = t; appliquerTrafic(); },
     reperes(r) { reperes = r; poserReperes(); },
+    coupure(c) { coupe = c; marquerCoupure(); },
     filtrer(f) { if (f) svg.dataset.filtre = f; else delete svg.dataset.filtre; },
     exporter(clair = false, signature = "", logo = "") {
       const c = svg.cloneNode(true) as SVGSVGElement;
@@ -675,14 +695,14 @@ export function creerPlan2D(hote: HTMLElement, cb: Rappels): Plan2D {
       }
       // L'export garde tout le détail : pas de cartes résumé ni d'estompage,
       // ni sélection, ni chemin de dépannage allumé, ni zones de clic.
-      c.classList.remove("resume", "saisi", "chemin-actif");
+      c.classList.remove("resume", "saisi", "chemin-actif", "coupure-active");
       delete c.dataset.filtre;
       c.querySelector(".g-resume")?.remove();
       // Trafic et état des caméras valent à un moment donné : ils ne partent pas dans les documents.
       c.querySelectorAll(".temps-reel, .repere").forEach((n) => n.remove());
       c.querySelectorAll(".flux").forEach((n) => n.classList.remove(...CLASSES_TRAFIC));
       c.querySelectorAll(".zone-lien").forEach((n) => n.remove());
-      c.querySelectorAll(".sur-chemin, .choisi, .actif, .hors").forEach((n) => n.classList.remove("sur-chemin", "choisi", "actif", "hors"));
+      c.querySelectorAll(".sur-chemin, .choisi, .actif, .hors, .cx-coupe, .cx-perdu, .cx-doute").forEach((n) => n.classList.remove("sur-chemin", "choisi", "actif", "hors", "cx-coupe", "cx-perdu", "cx-doute"));
       // Les classes reliées au thème de l'écran (fond, cadres) ne doivent pas
       // suivre le SVG dans le PDF : on fige leurs couleurs.
       const fond = c.querySelector<SVGElement>(".fond-plan");

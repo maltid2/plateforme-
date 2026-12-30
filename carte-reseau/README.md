@@ -26,7 +26,7 @@ switch, sans pare-feu ni onduleur.
 
 ## Installer : un seul fichier, rien d'autre
 
-**`topologie-reseau-v4.6.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
+**`topologie-reseau-v4.7.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
 l'ouvre en double-cliquant (Edge, Chrome ou Firefox). Pas d'installation, pas
 de compte, pas de serveur.
 
@@ -36,10 +36,10 @@ de compte, pas de serveur.
   sécurité (`connect-src 'none'`, aucune ressource externe) ; le navigateur
   bloque toute tentative d'envoi. Vérifié : zéro requête réseau en usage.
 - **Les données restent sur le poste**, dans le navigateur qui ouvre le fichier.
-- **Intégrité** : `topologie-reseau-v4.6.html.sha256` donne l'empreinte du fichier
+- **Intégrité** : `topologie-reseau-v4.7.html.sha256` donne l'empreinte du fichier
   livré. Avant de le déployer, vérifiez-la :
   ```powershell
-  Get-FileHash .\topologie-reseau-v4.6.html -Algorithm SHA256
+  Get-FileHash .\topologie-reseau-v4.7.html -Algorithm SHA256
   ```
 - **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
   une courte fenêtre rappelle que le fichier est réservé à la cellule
@@ -719,12 +719,15 @@ son hôte. Les machines Linux et les hôtes ESXi ne sont pas lus.
 ## Versions
 
 Une seule source : `version` dans `package.json`. Elle s'affiche dans l'outil
-(« Topologie réseau v4.6 ») et donne son nom au fichier livré :
+(« Topologie réseau v4.7 ») et donne son nom au fichier livré :
 `npm run fichier` produit `topologie-reseau-v<majeur.mineur>.html` et son
 empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
+- **v4.7** — « Si je débranche ? » : sur la fiche d'un équipement ou à côté d'un câble, l'outil montre sur le plan ce qui
+  tombe (caméras qui n'enregistrent plus, équipements sans réseau, sortie du site) et en fait une liste pour Excel.
+  D'après les câbles de la carte (`src/coupure.ts`) ; ne part ni dans le PDF, ni dans les images.
 - **v4.6** — gravité et seuils de l'Observateur d'événements : critique, important, à vérifier ou information, avec le
   nombre de fois à partir duquel on change de niveau. Seuils dans `SEUILS` (`src/journaux.ts`) et `$Seuils`
   (« Inventaire du PC.bat » 1.6) : à changer aux deux endroits, un essai vérifie qu'ils sont identiques.
@@ -883,6 +886,7 @@ npm run fichier    # reconstruit topologie-reseau-v<version>.html et son emprein
 | `src/releve/` | moteur d'analyse de Cartographie Réseau v3.2, repris tel quel |
 | `src/securite.ts`, `src/vueSecurite.ts` | préconisations par classe (pourquoi, effet sur le dépannage, état), pannes, VLAN, versions ; rapport |
 | `src/commandes.ts` | commandes par marque de switch (une « syntaxe » par famille : Cisco, Aruba CX, HP, MikroTik, Planet, Zyxel) |
+| `src/coupure.ts` | « Si je débranche ? » : ce qui tombe si on coupe un équipement ou un câble |
 | `src/flux.ts` | flux vidéo : chemin caméra → archiveur, charge des liens et des archiveurs, points uniques de panne |
 | `src/entreprise.ts`, `src/ui/entreprise.ts`, `src/logoIneo.ts` | logo et nom de l'entreprise (logo INEO par défaut, `src/assets/logo-ineo.png`) sur l'outil et les documents |
 | `src/version.ts`, `scripts/fichier.mjs` | la version (package.json) dans l'interface et dans le nom du fichier livré |

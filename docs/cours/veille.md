@@ -8,10 +8,6 @@ Règles : chaque entrée donne ce qui a été **lu à la source** avec URL et da
 
 ---
 
-## 2026-12-20 (dimanche)
-**Fenêtre glissante :** 1 section purgée (2026-12-10).
-**Catalogue CISA (KEV) :** version **2026.12.18**, **1861** entrées, **aucune entrée nouvelle** depuis le 12-18 (flux relu le 12-20). Rien de neuf à consigner côté éditeurs. **Rappels :** Mitel MiCollab (échéance 12-21, hors liste) ; Cisco ASA/FTD, Veeam VSPC, FortiWeb, Zyxel et vCenter : échéances KEV passées, à traiter si ce n'est pas fait. **Issue ATLAS :** aucune. **Fiche :** synthèse de la semaine 14-20 décembre et test blanc n°3.
-
 ## 2026-12-21 (lundi)
 **Fenêtre glissante :** 1 section purgée (2026-12-11).
 **Catalogue CISA (KEV) :** version **2026.12.18**, **1861** entrées, **aucune entrée nouvelle** depuis le 12-18 (flux relu le 12-21). Rien de neuf à consigner côté éditeurs de ta liste. **Rappels :** Mitel MiCollab (échéance **aujourd'hui**, hors liste) ; Cisco ASA/FTD, vCenter, Veeam VSPC, FortiWeb, Zyxel : échéances KEV passées, à traiter si ce n'est pas fait ; Palo Alto PAN-OS CVE-2026-0342 (correctifs disponibles). **Issue ATLAS :** aucune. **Fiche :** réseau, MTU, fragmentation et bit DF.
@@ -62,3 +58,8 @@ Règles : chaque entrée donne ce qui a été **lu à la source** avec URL et da
 ### 2. Informatif
 - **Six Apart Movable Type** CVE-2026-139968 (injection de code) ; **Rocket Software Rocket Terminal Emulator** CVE-2026-155261 (authentification manquante) : KEV du 12-28, échéance 12-31 ; hors liste.
 - **Rappels :** Veeam VSPC (build 9.3.0.35057), Cisco ASA/FTD, vCenter, FortiWeb, Zyxel, Mitel MiCollab : échéances passées ; PAN-OS CVE-2026-0342 : correctifs disponibles ; issue #51 sans réponse. **Issue ATLAS :** aucune. **Fiche :** AD, verrouillage de compte.
+
+## 2026-12-30 (mercredi)
+**Fenêtre glissante :** 1 section purgée (2026-12-20).
+**Catalogue CISA (KEV) :** version **2026.12.29**, **1874** entrées (+4 le 12-29). **Aucun ajout d'un éditeur de ta liste.** Ajouts du 12-29 (informatif, avis non lus, échéance 2027-01-01) : **GLPI** (Teclib) CVE-2020-15175 (fichiers ou dossiers accessibles à des tiers) et le plugin **GenericObject** CVE-2026-52728 (génération de code) : **si tu as un GLPI**, outil de gestion de parc et de tickets, à vérifier (hors ta liste) ; **Validator Nu.Validator** CVE-2026-161211 ; **CAREL boss Supervisors** CVE-2026-149358 (identifiants faibles).
+**Rappels prioritaires :** **SonicWall SMA 1000 CVE-2026-152654** (échéance **12-31**, firmware 12.4.x avant 12.4.3-03670 selon le NVD, avis SonicWall illisible) ; Veeam VSPC (build 9.3.0.35057), Cisco ASA/FTD, vCenter, FortiWeb, Zyxel, Mitel MiCollab : échéances passées ; PAN-OS CVE-2026-0342 : correctifs disponibles ; issue #51 sans réponse. **Issue ATLAS :** aucune. **Fiche :** SQL, `ANALYZE TABLE`.

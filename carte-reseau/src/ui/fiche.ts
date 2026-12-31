@@ -5,6 +5,8 @@
  * sur le port où il est branché. En visionneuse, sans les modifications.
  */
 import { APPARENCE, COULEUR_TRUNK } from "../apparence.ts";
+import type { LigneJournal } from "../journaux.ts";
+import { ligneJournal } from "../vueJournaux.ts";
 import { coupureCsv, type Cible, type Coupure } from "../coupure.ts";
 import type { Disposition } from "../disposition.ts";
 import { A_FACADE, cheminPasserelle, lirePort } from "../facade.ts";
@@ -23,6 +25,8 @@ export type ContexteFiche = {
   versLigne: (n: number) => void;
   /** Lignes de plus sous l'emplacement (état Genetec, port en direct). */
   suivi: [string, string][];
+  /** L'Observateur d'événements de la machine, à déplier. */
+  evenements: LigneJournal[];
   /** Ce qu'il faut regarder : hors ligne à l'export, enregistrement en défaut… */
   etat: { titre: string; texte: string } | null;
   /** Ouvre la baie sur ce port ; `vers` : ce qui y est branché. */
@@ -149,6 +153,11 @@ export function dessinerFiche(fiche: HTMLElement, ctx: ContexteFiche) {
     .sort(([a], [b]) => rang(a) - rang(b))
     .forEach(([k, v]) => ligne(LIBELLE_CLE[k] ?? k, v));
   fiche.append(dl);
+  if (ctx.evenements.length) {
+    const bloc = h("section", "j-fiche");
+    bloc.innerHTML = `<h3>Observateur d'événements</h3>${ctx.evenements.map((l) => ligneJournal(l, "", "", false)).join("")}`;
+    fiche.append(bloc);
+  }
 
   const liens = inv.liaisons.filter((l) => l.a === e.nom || l.b === e.nom).map((l) => {
     const moi = l.a === e.nom;

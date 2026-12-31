@@ -42,7 +42,7 @@ try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 
 $Racine = if ($env:CARTO_ICI) { $env:CARTO_ICI.TrimEnd('\', '/') } else { (Get-Location).Path }
 $Sites  = Join-Path $Racine 'Sites'
-$Version = '1.7'
+$Version = '1.8'
 $Inv = [Globalization.CultureInfo]::InvariantCulture
 
 # ---------------- affichage commun : début (le même bloc dans les 4 scripts, un essai le vérifie) ----------------
@@ -280,24 +280,105 @@ $Reperes = @(
     @{ type = 'appli';          journal = 'Application'; source = '^Application (Error|Hang)$';               ids = 1000, 1002;                       nom = 'Logiciel planté' }
 )
 # Avertissements et informations utiles aussi (les erreurs sont toutes lues). 35 : heure synchronisée.
-$Avertissements = @{ System = @(19, 35, 36, 47, 50, 51, 104, 129, 134, 153, 2004); Application = @() }
+# 1074, 6006, 6005 : arrêt demandé, arrêt propre, démarrage. Ils disent si un redémarrage était voulu.
+$Avertissements = @{ System = @(19, 35, 36, 47, 50, 51, 104, 129, 134, 153, 1074, 2004, 6005, 6006); Application = @() }
 $Logiciels = 'Genetec|Milestone|XProtect|VideoOS'
 
 function Lire-Evenements([string]$journal, [datetime]$depuis) {
     $ids = @($Avertissements[$journal])
     if ($script:Session) {
-        $q = "SELECT EventCode,SourceName,TimeGenerated,InsertionStrings FROM Win32_NTLogEvent WHERE Logfile='$journal' AND TimeGenerated>='$($depuis.ToUniversalTime().ToString('yyyyMMddHHmmss')).000000+000' AND (EventType=1$(@($ids + 41 | ForEach-Object { " OR EventCode=$_" }) -join ''))"
-        return @(Get-CimInstance -CimSession $script:Session -Query $q -OperationTimeoutSec 120 -ErrorAction Stop | ForEach-Object { @{ source = [string]$_.SourceName; id = [int]$_.EventCode; date = $_.TimeGenerated; textes = @($_.InsertionStrings) } })
+        # Le texte des messages est long à préparer à distance : si la machine n'y arrive pas, on lit sans lui.
+        foreach ($message in ',Message', '') { try {
+        $q = "SELECT EventCode,SourceName,TimeGenerated,InsertionStrings$message FROM Win32_NTLogEvent WHERE Logfile='$journal' AND TimeGenerated>='$($depuis.ToUniversalTime().ToString('yyyyMMddHHmmss')).000000+000' AND (EventType=1$(@($ids + 41 | ForEach-Object { " OR EventCode=$_" }) -join ''))"
+        return @(Get-CimInstance -CimSession $script:Session -Query $q -OperationTimeoutSec 120 -ErrorAction Stop | ForEach-Object { @{ source = [string]$_.SourceName; id = [int]$_.EventCode; date = $_.TimeGenerated; textes = @($_.InsertionStrings); message = [string]$_.Message } })
+        } catch { if (-not $message -or "$_" -match 'denied|refus|0x80070005') { throw } } }
     }
     $tous = @(); $filtres = @(@{ LogName = $journal; StartTime = $depuis; Level = 1, 2 })
     if ($ids.Count) { $filtres += @{ LogName = $journal; StartTime = $depuis; Level = 0, 3, 4; Id = $ids } }
     foreach ($f in $filtres) {
-        try { $tous += @(Get-WinEvent -FilterHashtable $f -MaxEvents 3000 -ErrorAction Stop | ForEach-Object { @{ source = [string]$_.ProviderName; id = [int]$_.Id; date = $_.TimeCreated; textes = @($_.Properties | ForEach-Object { $_.Value }) } }) }
+        try { $tous += @(Get-WinEvent -FilterHashtable $f -MaxEvents 3000 -ErrorAction Stop | ForEach-Object { @{ source = [string]$_.ProviderName; id = [int]$_.Id; date = $_.TimeCreated; textes = @($_.Properties | ForEach-Object { $_.Value }); message = [string]$_.Message } }) }
         catch { if ("$($_.FullyQualifiedErrorId)" -notmatch 'NoMatchingEventsFound') { throw } }
     }
     return $tous
 }
-# Le seul morceau du message que l'on garde : quel disque, quelle adresse, quel service ou quel logiciel.
+# Le message de Windows, mot pour mot sur une ligne, sans les comptes, les adresses e-mail ni les mots de passe.
+function Message-Propre([string]$t, $textes) {
+    if (-not $t.Trim()) { $t = @($textes | ForEach-Object { [string]$_ } | Where-Object { $_ }) -join ' · ' }
+    $t = ($t -replace '[\u200E\u200F]', '' -replace '\s+', ' ').Trim()
+    $t = $t -replace '(?i)\b(password|passwd|pwd|mot de passe|secret|token)(\s*[=:]\s*)("[^"]*"|\S+)', '$1$2(masqué)'
+    $t = $t -replace '(?i)([A-Z]:\\(?:Users|Utilisateurs)\\)[^\\"]{1,40}(?=\\)', '$1(masqué)' -replace '(?i)([A-Z]:\\(?:Users|Utilisateurs)\\)(?!\(masqué\))[^\\"\s]+', '$1(masqué)'
+    $t = $t -replace 'S-1-5-21(-\d+)+', '(compte masqué)' -replace '[\w.+-]+@[\w-]+(\.[\w-]+)+', '(e-mail masqué)' -replace "(?i)\b(user|utilisateur|login|account|compte)( ?: ?| )(['""«]) ?[^'""»]+ ?(['""»])", '$1$2$3masqué$4'
+    $t = $t -replace '(?i)(?<![\\\w:.%{-])(?!(?:NT|AUTHORITY|BUILTIN|Microsoft|Windows)\\)[\w-]+(?:\.[\w-]+)*\\[\w.$-]+(?![\\\w.$-])', '(compte masqué)'
+    if ($t.Length -gt 500) { $t = $t.Substring(0, 499) + '…' }
+    return ($t -replace '^(?=[=+@-])', "'")   # sinon Excel y verrait une formule
+}
+# Le code d'erreur donné avec l'événement ; l'outil l'explique.
+function Code-Evenement($e, [string]$type) {
+    $t = @($e.textes | ForEach-Object { [string]$_ })
+    if ($type -eq 'service' -and ($t -join ' ') -match '%%(\d+)') { return $Matches[1] }
+    if ($type -eq 'appli' -and $e.id -eq 1000 -and $t.Count -gt 6 -and $t[6] -match '^(0x)?([0-9a-f]{8})$') { return '0x' + $Matches[2].ToLower() }
+    if ($type -eq 'ecran-bleu' -and $t.Count -and $t[0] -match '^0x([0-9a-f]{1,8})\b') { return '0x{0:x}' -f [Convert]::ToInt64($Matches[1], 16) }
+    return ''
+}
+# L'heure de la coupure, notée au redémarrage par l'événement 6008 (Windows l'écrit chaque minute sur le disque).
+function Date-Coupure($textes, [datetime]$retour) {
+    $heure, $jour = @($textes)[0, 1] | ForEach-Object { ([string]$_ -replace '[\u200E\u200F]', '' -replace '[\u202F\u00A0]', ' ').Trim() }
+    if (-not $heure -or -not $jour) { return $null }
+    $choix = @(foreach ($c in (Get-Culture).Name, 'fr-FR', 'en-US', 'en-GB') {
+        $d = [datetime]::MinValue
+        if ([datetime]::TryParse("$jour $heure", [Globalization.CultureInfo]$c, 'None', [ref]$d) -and $d -le $retour.AddMinutes(1)) { $d }
+    })
+    return ($choix | Sort-Object -Descending | Select-Object -First 1)   # 03/11 ou 11/03 : la plus proche du retour
+}
+# Les redémarrages voulus : demandés par quelqu'un, par Windows Update ou par une tâche. Ce ne sont pas des coupures.
+#   attente : les demandes dont l'arrêt propre n'a pas été noté
+function Lire-Redemarrages($liste) {
+    $voulus = @(); $attente = @(); $demande = $null; $propre = $null
+    $utiles = @($liste | Where-Object { ($_.id -eq 1074 -and $_.source -match 'User32$') -or (6005, 6006 -contains $_.id -and $_.source -match 'EventLog$') })
+    foreach ($e in @($utiles | Sort-Object { $_.date }, { $_.id -ne 1074 }, { -$_.id })) {
+        if ($e.id -eq 1074) {
+            if ($demande -and -not $propre -and ($e.date - $demande.date).TotalMinutes -gt 10) { $attente += $demande; $demande = $null }
+            if (-not $demande) { $demande = $e }
+        } elseif ($e.id -eq 6006) { $propre = $e }
+        else {
+            if ($propre) { $voulus += Redemarrage $demande $propre.date $e.date } elseif ($demande) { $attente += $demande }
+            $demande = $null; $propre = $null
+        }
+    }
+    if ($propre) { $voulus += Redemarrage $demande $propre.date $null } elseif ($demande) { $attente += $demande }
+    return @{ voulus = $voulus; attente = $attente }
+}
+function Redemarrage($demande, $debut, $retour, [bool]$bloque = $false) {
+    $r = @{ debut = $debut; retour = $retour; qui = ''; programme = ''; message = ''; bloque = $bloque }
+    if ($demande) {
+        $t = @($demande.textes | ForEach-Object { [string]$_ }); $r.message = Message-Propre $demande.message $demande.textes
+        if ($t.Count -and $t[0] -match '([^\\/]+\.exe)') { $r.programme = $Matches[1] }
+        # Le compte sert seulement à savoir si c'est quelqu'un ou Windows : il n'est pas gardé.
+        $r.qui = if ("$($r.programme) $($r.message)" -match 'TrustedInstaller|wuauclt|MoUso|UsoClient|Windows ?Update') { 'windows-update' } elseif ($t.Count -gt 6 -and $t[6] -notmatch 'AUTHORITY|AUTORITE|^SYST') { 'personne' } else { 'automatique' }
+    }
+    return $r
+}
+function Iso($d) { if ($d) { $d.ToString('yyyy-MM-ddTHH:mm:ss') } else { '' } }
+# Une coupure laisse deux traces au redémarrage (41 et 6008) : on en fait une seule, avec son début, son retour et sa cause.
+#   $connus : les autres erreurs, pour dire ce qui s'est passé dans l'heure d'avant
+function Lire-Coupures($traces, $connus) {
+    $liste = @(); $a = $null
+    foreach ($e in @($traces | Sort-Object { $_.date })) {
+        if (-not $a -or $a.ids -contains $e.id -or ($e.date - $a.retour).TotalMinutes -gt 10) { $a = @{ ids = @(); retour = $e.date; debut = $null; code = ''; cause = 'inconnue'; message = '' }; $liste += $a }
+        $a.ids += $e.id
+        if ($e.id -eq 6008) { $a.debut = Date-Coupure $e.textes $a.retour; $a.message = Message-Propre $e.message $e.textes; continue }
+        if (-not $a.message) { $a.message = Message-Propre $e.message $e.textes }
+        $t = @($e.textes | ForEach-Object { [string]$_ })
+        if ($t.Count -and $t[0] -match '^[1-9]\d{0,9}$') { $a.code = '0x{0:x}' -f [long]$t[0]; $a.cause = 'ecran-bleu' }
+        elseif ($t.Count -gt 6 -and $t[6] -match '^[1-9]\d*$') { $a.cause = 'bouton' }
+    }
+    return @($liste | Sort-Object { $_.retour } -Descending | ForEach-Object {
+        $debut = $_.debut
+        $avant = @(if ($debut) { $connus | Where-Object { $_.date -le $debut.AddMinutes(1) -and $_.date -ge $debut.AddHours(-1) } | Sort-Object { $_.date } -Descending | ForEach-Object { "$($_.date.ToString('HH:mm')) $($_.quoi)" } | Select-Object -Unique -First 4 })
+        @{ debut = Iso $debut; retour = Iso $_.retour; cause = $_.cause; code = $_.code; message = $_.message; avant = $avant }
+    })
+}
+# Quel disque, quelle adresse, quel service ou quel logiciel.
 function Detail-Evenement([string]$type, $textes) {
     $tout = (@($textes) | ForEach-Object { [string]$_ }) -join ' '
     switch ($type) {
@@ -307,38 +388,61 @@ function Detail-Evenement([string]$type, $textes) {
     }
     return ''
 }
-# Les erreurs regroupées : une ligne par sorte, avec leur nombre et la date de la dernière.
+# Les erreurs regroupées par sorte : leur nombre, la date et l'heure de chacune (les 30 dernières), et la dernière log mot pour mot.
 #   synchro, source : ce que le service de temps a dit en dernier
 function Lire-Journaux {
-    $j = @{ jours = $JoursJournal; lus = @(); evenements = @(); synchro = ''; source = '' }
-    $groupes = @{}; $derniere = $null
+    $j = @{ jours = $JoursJournal; lus = @(); evenements = @(); coupures = @(); redemarrages = @(); synchro = ''; source = '' }
+    $groupes = @{}; $derniere = $null; $traces = @(); $connus = @(); $voulus = @(); $attente = @()
     foreach ($journal in 'System', 'Application') {
         try { $liste = @(Lire-Evenements $journal (Get-Date).AddDays(-$JoursJournal)) } catch { break }   # refusé, ou trop long : on n'insiste pas
         $j.lus += $journal
+        if ($journal -eq 'System') { $r = Lire-Redemarrages $liste; $voulus = @($r.voulus); $attente = @($r.attente) }
         foreach ($e in $liste) {
             if ($e.source -match 'Time-Service$|^W32Time$' -and (35, 36 -contains $e.id) -and (-not $derniere -or $e.date -gt $derniere.date)) { $derniere = $e }
-            if ($e.id -eq 35) { continue }
+            if (35, 1074, 6005, 6006 -contains $e.id -and $e.source -match 'Time-Service$|^W32Time$|User32$|EventLog$') { continue }
             $type = ''
             foreach ($x in $Reperes) { if ($x.journal -eq $journal -and $x.ids -contains $e.id -and $e.source -match $x.source) { $type = $x.type; break } }
             if (-not $type) {
                 if ($Avertissements[$journal] -contains $e.id -and $e.source -notmatch $Logiciels) { continue }   # même numéro, autre sujet
                 $type = if ($e.source -match $Logiciels) { 'video' } else { 'autre' }
             }
-            $source = $e.source -replace '^Microsoft-Windows-', ''; $detail = Detail-Evenement $type $e.textes; $cle = "$type|$source|$($e.id)|$detail"
-            if (-not $groupes[$cle]) { $groupes[$cle] = @{ type = $type; source = $source; id = $e.id; detail = $detail; nombre = 0; date = $e.date } }
-            $groupes[$cle].nombre++; if ($e.date -gt $groupes[$cle].date) { $groupes[$cle].date = $e.date }
+            if ($type -eq 'arret') { $traces += $e; continue }
+            $source = $e.source -replace '^Microsoft-Windows-', ''; $detail = Detail-Evenement $type $e.textes; $code = Code-Evenement $e $type
+            # Un service coupé ou lent parce que l'on redémarre la machine n'est pas une panne.
+            if ('service', 'appli', 'video', 'heure' -contains $type -and @($voulus | Where-Object { $e.date -ge $_.debut.AddMinutes(-2) -and $_.retour -and $e.date -le $_.retour.AddMinutes(5) }).Count) { $detail = "$(Nom-Evenement $type)$(if ($detail) { " : $detail" })"; $type = 'redemarrage' }
+            # Le logiciel vidéo et les erreurs inconnues : seul leur texte les distingue (sans ses chiffres, qui changent à chaque fois).
+            $message = ''; if ('video', 'autre' -contains $type) { $message = Message-Propre $e.message $e.textes }
+            $cle = "$type|$source|$($e.id)|$detail|$code|$($message -replace '[0-9a-f]*\d[0-9a-f]*', '#')"
+            if (-not $groupes[$cle]) { $groupes[$cle] = @{ type = $type; source = $source; id = $e.id; detail = $detail; code = $code; dates = @(); derniere = $e } }
+            $groupes[$cle].dates += $e.date; if ($e.date -gt $groupes[$cle].derniere.date) { $groupes[$cle].derniere = $e }
+            if ('autre', 'heure', 'ecran-bleu', 'appli', 'redemarrage' -notcontains $type) { $connus += @{ date = $e.date; quoi = "$(Nom-Evenement $type)$(if ($detail) { " ($detail)" })" } }
         }
     }
     if ($derniere) { if ($derniere.id -eq 35) { $j.synchro = 'oui'; $j.source = (Texte @($derniere.textes)[0]) -replace '[ ,].*$', '' } else { $j.synchro = 'non' } }
-    # Un même arrêt brutal laisse souvent deux traces (41 et 6008) : une seule est comptée.
-    $tries = @($groupes.Values | Sort-Object { -$_.nombre }, { $_.type }, { $_.id })
-    $arrets = @($tries | Where-Object { $_.type -eq 'arret' } | Select-Object -First 1)
-    $j.evenements = @(@($arrets) + @($tries | Where-Object { 'arret', 'autre' -notcontains $_.type } | Select-Object -First 40) + @($tries | Where-Object { $_.type -eq 'autre' } | Select-Object -First 5) |
-        ForEach-Object { @{ type = $_.type; source = $_.source; id = $_.id; detail = $_.detail; nombre = $_.nombre; dernier = $_.date.ToString('yyyy-MM-ddTHH:mm:ss') } })
+    $tries = @($groupes.Values | Sort-Object { -$_.dates.Count }, { $_.type }, { $_.id })
+    $j.evenements = @(@($tries | Where-Object { $_.type -ne 'autre' } | Select-Object -First 40) + @($tries | Where-Object { $_.type -eq 'autre' } | Select-Object -First 10) | ForEach-Object {
+        $dates = @($_.dates | Sort-Object -Descending | ForEach-Object { $_.ToString('yyyy-MM-ddTHH:mm:ss') })
+        @{ type = $_.type; source = $_.source; id = $_.id; detail = $_.detail; code = $_.code; message = (Message-Propre $_.derniere.message $_.derniere.textes); nombre = $dates.Count; dernier = $dates[0]; fois = @($dates | Select-Object -First 30) } })
+    $coupures = @()
+    foreach ($c in @(Lire-Coupures $traces $connus)) {
+        # Redémarrage demandé, mais Windows n'a pas fini de s'arrêter et a été coupé : voulu aussi, à part.
+        $fin = [datetime]$c.retour; $debut = if ($c.debut) { [datetime]$c.debut } else { $fin }
+        $d = @($attente | Where-Object { $_.date -ge $debut.AddHours(-1) -and $_.date -le $fin })
+        if ($d.Count) { $voulus += Redemarrage $d[-1] $debut $fin $true; $attente = @($attente | Where-Object { $d -notcontains $_ }) } else { $coupures += $c }
+    }
+    # Arrêt demandé sans redémarrage noté (« démarrage rapide » de Windows, ou encore éteint).
+    foreach ($d in $attente) { $voulus += Redemarrage $d $d.date $null }
+    $j.redemarrages = @($voulus | Sort-Object { $_.debut } -Descending | Select-Object -First 30 | ForEach-Object { $_.debut = Iso $_.debut; $_.retour = Iso $_.retour; $_ })
+    if ($coupures.Count) {
+        $t = @($traces | Sort-Object { $_.id }, { $_.date })[-1]; $t41 = @($traces | Where-Object { $_.id -eq 41 } | Sort-Object { $_.date }); if ($t41.Count) { $t = $t41[-1] }
+        $j.coupures = @($coupures | Select-Object -First 30)
+        $j.evenements = @(@{ type = 'arret'; source = $t.source -replace '^Microsoft-Windows-', ''; id = $t.id; detail = ''; code = ''; message = (Message-Propre $t.message $t.textes); nombre = $coupures.Count; dernier = $(if ($coupures[0].debut) { $coupures[0].debut } else { $coupures[0].retour }); fois = @() }) + $j.evenements
+    }
     return $j
 }
 function Nom-Evenement([string]$type) {
     if ($type -eq 'video') { return 'Erreur du logiciel vidéo' }
+    if ($type -eq 'redemarrage') { return 'Pendant un redémarrage voulu' }
     foreach ($x in $Reperes) { if ($x.type -eq $type) { return $x.nom } }
     return 'Autre erreur'
 }
@@ -359,7 +463,7 @@ $Conseils = @{
     'disque' = 'Contrôler le disque, son câble et la carte RAID'; 'fichiers' = 'Sauvegarder, puis vérifier le disque (chkdsk) hors exploitation'
     'memoire' = 'Voir quel logiciel prend la mémoire'; 'ip-double' = 'Chercher l''autre appareil par sa MAC et changer son adresse'
     'heure' = 'Contrôler le serveur de temps (UDP 123)'; 'journal-efface' = 'Vérifier que c''était voulu'
-    'service' = 'Lire l''Observateur juste avant la dernière fois'; 'appli' = 'Mettre le logiciel à jour'; 'video' = 'Lire le détail dans l''Observateur'
+    'service' = 'Voir s''il tourne maintenant (services.msc), lire la log et son code'; 'redemarrage' = 'Rien, si le service ou le logiciel est reparti ensuite'; 'appli' = 'Mettre le logiciel à jour'; 'video' = 'Lire la log ; si elle revient, la transmettre au support'
 }
 $Gravites = 'CRITIQUE', 'Important', 'À vérifier', 'Information'
 $Couleurs = @{ 'CRITIQUE' = 'Red'; 'Important' = 'Yellow'; 'À vérifier' = 'White'; 'Information' = 'DarkGray' }
@@ -451,7 +555,8 @@ $Colonnes = 'Machine', 'Adresse', 'Type', 'Physique ou virtuelle', 'Hôte', 'Fab
 # Une ligne par composant d'une machine physique.
 $ColonnesComposants = 'Machine', 'N° de série machine', 'Composant', 'Emplacement', 'Fabricant', 'Modèle', 'N° de série', 'Capacité (Go)', 'Détail', 'État', 'Inventaire du'
 # Une ligne par sorte d'erreur trouvée dans l'Observateur d'événements.
-$ColonnesEvenements = 'Machine', 'Gravité', 'Constat', 'Précision', 'Nombre (30 j)', 'Dernière fois', 'Seuils (en 30 j)', 'Que faire', 'Journal, source', 'N° événement', 'Inventaire du'
+$ColonnesEvenements = 'Machine', 'Gravité', 'Constat', 'Précision', 'Nombre (30 j)', 'Dernière fois', 'Seuils (en 30 j)', 'Que faire', 'Journal, source', 'N° événement', 'Code', 'Message de Windows', 'Inventaire du'
+$ColonnesChronologie = 'Machine', 'Date', 'Heure', 'Retour', 'Durée', 'Gravité', 'Constat', 'Précision', 'N° événement', 'Source', 'Code', 'Message de Windows', 'Juste avant', 'Que faire', 'Inventaire du'
 # Excel abîme un numéro fait de chiffres (« 0012 » → 12, « 12E45 » → 1,2E+46) : on lui dit que c'est du texte.
 function Numero([string]$n) { if ($n -match '^[\d\s.,+-]+(E\d+)?$') { '="' + $n + '"' } else { $n } }
 function Jour($iso) { if ($iso -match '^(\d{4})-(\d\d)-(\d\d)') { "$($Matches[3])/$($Matches[2])/$($Matches[1])" } else { '' } }
@@ -524,10 +629,44 @@ function Lignes-Evenements($f) {
             $l = '' | Select-Object $ColonnesEvenements
             $l.Machine = $f.nom; $l.'Gravité' = $c.gravite; $l.Constat = $c.nom; $l.'Précision' = $e.detail; $l.'Nombre (30 j)' = $e.nombre
             $l.'Dernière fois' = "$(Jour $e.dernier) $($e.dernier.Substring(11, 5))"; $l.'Seuils (en 30 j)' = Texte-Seuils $c.cle; $l.'Que faire' = $Conseils[$e.type]
-            $l.'Journal, source' = $e.source; $l.'N° événement' = $e.id; $l.'Inventaire du' = (Get-Date).ToString('dd/MM/yyyy'); $l
+            $l.'Journal, source' = $e.source; $l.'N° événement' = $e.id; $l.Code = $e.code; $l.'Message de Windows' = $e.message; $l.'Inventaire du' = (Get-Date).ToString('dd/MM/yyyy'); $l
         }
     }
 }
+# Une ligne par événement daté : à trier et à filtrer dans Excel.
+$Demandes = @{ 'personne' = 'demandé par quelqu''un'; 'windows-update' = 'mise à jour de Windows'; 'automatique' = 'demandé par une tâche ou un logiciel'; '' = 'arrêt propre' }
+function Texte-Demande($r) { "$($Demandes[$r.qui])$(if ($r.programme) { " ($($r.programme))" })$(if ($r.bloque) { ', mais l''arrêt s''est bloqué et a été forcé' })" }
+$Causes = @{ 'ecran-bleu' = 'écran bleu'; 'bouton' = 'bouton d''alimentation maintenu'; 'inconnue' = 'courant coupé, ou machine bloquée' }
+$ConseilsCauses = @{ 'ecran-bleu' = 'Lire le code de l''écran bleu, mettre les pilotes à jour'; 'bouton' = 'Demander qui a forcé l''arrêt, et pourquoi la machine était bloquée'; 'inconnue' = 'Contrôler l''onduleur, la prise et l''alimentation' }
+function Heure($iso) { if ("$iso".Length -ge 16) { $iso.Substring(11, 5) } else { '' } }
+function Duree-Coupure($c) { if ($c.debut) { Duree ([Math]::Max(0, ([datetime]$c.retour - [datetime]$c.debut).TotalSeconds)) } else { '' } }
+function Lignes-Chronologie($f) {
+    if (-not $f.journaux) { return }
+    foreach ($c in (Constats-Journaux $f.journaux)) {
+        foreach ($e in @($f.journaux.evenements | Where-Object { (Cle-Evenement $_) -eq $c.cle })) {
+            foreach ($x in @(if ($e.type -eq 'arret') { $f.journaux.coupures } else { $e.fois })) {
+                $l = '' | Select-Object $ColonnesChronologie; $quand = $x
+                $l.Machine = $f.nom; $l.'Gravité' = $c.gravite; $l.Constat = $c.nom; $l.'Précision' = $e.detail; $l.'N° événement' = $e.id; $l.Source = $e.source; $l.Code = $e.code; $l.'Message de Windows' = $e.message
+                if ($e.type -eq 'arret') {
+                    $quand = if ($x.debut) { $x.debut } else { $x.retour }
+                    $l.Retour = "$(Jour $x.retour) $(Heure $x.retour)"; $l.'Durée' = Duree-Coupure $x; $l.'Précision' = $Causes[$x.cause]; $l.Code = $x.code; $l.'Message de Windows' = $x.message; $l.'Juste avant' = $x.avant -join ', '
+                }
+                $l.Date = Jour $quand; if ($quand -ne $x.retour) { $l.Heure = Heure $quand }
+                $l.'Que faire' = $(if ($e.type -eq 'arret') { $ConseilsCauses[$x.cause] } else { $Conseils[$e.type] }); $l.'Inventaire du' = (Get-Date).ToString('dd/MM/yyyy'); $l
+            }
+        }
+    }
+}
+function Lignes-Redemarrages($f) {
+    if (-not $f.journaux) { return }
+    foreach ($r in $f.journaux.redemarrages) {
+        $l = '' | Select-Object $ColonnesChronologie
+        $l.Machine = $f.nom; $l.Date = Jour $r.debut; $l.Heure = Heure $r.debut; $l.Retour = "$(Jour $r.retour) $(Heure $r.retour)".Trim(); $l.'Durée' = if ($r.retour) { Duree-Coupure $r } else { '' }
+        $l.'Gravité' = 'Information'; $l.Constat = 'Redémarrage voulu'; $l.'Précision' = Texte-Demande $r; $l.'N° événement' = $(if ($r.message) { 1074 } else { 6006 }); $l.Source = $(if ($r.message) { 'User32' } else { 'EventLog' }); $l.'Message de Windows' = $r.message
+        $l.'Que faire' = $(if ($r.bloque) { 'Chercher le logiciel ou le service qui empêche Windows de s''arrêter' } else { 'Rien : ce n''est pas une coupure' }); $l.'Inventaire du' = (Get-Date).ToString('dd/MM/yyyy'); $l
+    }
+}
+function Rang-Date($l) { if ("$($l.Date)" -match '^(\d\d)/(\d\d)/(\d{4})') { "$($Matches[3])$($Matches[2])$($Matches[1]) $("$($l.Heure)".PadLeft(5, '0'))" } else { '' } }
 # $fusion : ce que devient le tableau d'avant. Le fichier est réservé le temps de le relire et de
 # l'écrire : plusieurs postes peuvent partager le même dossier, chacun attend son tour.
 function Ecrire-Tableau([string]$chemin, $colonnesTableau, [scriptblock]$fusion) {
@@ -729,8 +868,21 @@ if (([string](Read-Host '  Choix')).Trim() -eq '2') {
     Info 'Observateur d''événements' $(if (-not $f.journaux.lus.Count) { 'non lu' } elseif ($constats.Count) { "$($constats.Count) constat(s) sur $JoursJournal jours, du plus grave au moins grave :" } else { "rien à signaler sur $JoursJournal jours" })
     foreach ($c in $constats) {
         Write-Host ("    {0,-11}" -f $c.gravite) -ForegroundColor $Couleurs[$c.gravite] -NoNewline
-        Write-Host "$($c.nom)$(if ($c.details.Count) { " ($($c.details -join ', '))" }) : $($c.nombre) fois, dernière le $(Jour $c.dernier)"
+        Write-Host "$($c.nom)$(if ($c.details.Count) { " ($($c.details -join ', '))" }) : $($c.nombre) fois, dernière le $(Jour $c.dernier) à $(Heure $c.dernier)"
+        if ($c.cle -eq 'arret') {
+            foreach ($x in @($f.journaux.coupures | Select-Object -First 5)) {
+                Write-Host "               Coupé $(if ($x.debut) { "le $(Jour $x.debut) à $(Heure $x.debut)" } else { 'à une heure inconnue' }), revenu $(if ((Jour $x.debut) -ne (Jour $x.retour)) { "le $(Jour $x.retour) " })à $(Heure $x.retour)$(if ($x.debut) { " ($(Duree-Coupure $x))" })"
+                Note "$($Causes[$x.cause])$(if ($x.code) { " $($x.code)" })$(if ($x.avant.Count) { ". Juste avant : $($x.avant -join ', ')" })" 'Gray' 17
+            }
+        }
+        $e = @($f.journaux.evenements | Where-Object { (Cle-Evenement $_) -eq $c.cle })[0]
+        Note "Log $($e.id) ($($e.source))$(if ($e.code) { ", code $($e.code)" }) : $($e.message)" 'Gray' 15
         Note "Seuils : $(Texte-Seuils $c.cle). $($Conseils[$c.cle -replace '-video$', ''])." 'DarkGray' 15
+    }
+    $r = @($f.journaux.redemarrages)
+    if ($r.Count) {
+        Info 'Redémarrages voulus' "$($r.Count), non comptés comme des coupures"
+        foreach ($x in @($r | Select-Object -First 5)) { Note "le $(Jour $x.debut) à $(Heure $x.debut)$(if ($x.retour) { ", $(Duree-Coupure $x)" }) : $(Texte-Demande $x)" $(if ($x.bloque) { 'Yellow' } else { 'Gray' }) 4 }
     }
     if (@($f.disques | Where-Object { $_.etat }).Count -eq 0) { Note 'Santé des disques non lue : relancez par clic droit › Exécuter en tant qu''administrateur pour l''avoir.' 'Yellow' }
     Enregistrer $f $dossier
@@ -745,11 +897,13 @@ if ($pieces.Count) { Ecrire-Tableau $composants $ColonnesComposants { param($ava
 $erreurs = @($script:Fiches | ForEach-Object { Lignes-Evenements $_ }); $evenements = Join-Path $dossier "Evenements - $site.csv"
 $lusIci = @($script:Fiches | Where-Object { $_.journaux } | ForEach-Object { $_.nom })
 if ($erreurs.Count -or (Test-Path -LiteralPath $evenements)) { Ecrire-Tableau $evenements $ColonnesEvenements { param($avant) @($avant | Where-Object { $lusIci -notcontains $_.Machine }) + $erreurs } }
+$dates = @($script:Fiches | ForEach-Object { Lignes-Chronologie $_; Lignes-Redemarrages $_ }); $chronologie = Join-Path $dossier "Chronologie - $site.csv"
+if ($dates.Count -or (Test-Path -LiteralPath $chronologie)) { Ecrire-Tableau $chronologie $ColonnesChronologie { param($avant) @($avant | Where-Object { $lusIci -notcontains $_.Machine }) + $dates | Sort-Object { Rang-Date $_ } -Descending } }
 
 Titre 'Terminé'
 Info 'Tableau pour Excel' $tableau 'Green'
 if ($pieces.Count) { Info 'Détail des composants' $composants 'Green' }
-if ($erreurs.Count) { Info 'Détail des événements' $evenements 'Green' }
+if ($erreurs.Count) { Info 'Détail des événements' $evenements 'Green'; Info 'Heure par heure' $chronologie 'Green' }
 Write-Host ''
 Note 'Ensuite, dans l''outil : Importer › Inventaire des PC et serveurs, et choisissez les fichiers .json du même dossier.'
 Note 'Ces fichiers décrivent le site : gardez-les en local, ne les partagez pas.' 'Yellow'

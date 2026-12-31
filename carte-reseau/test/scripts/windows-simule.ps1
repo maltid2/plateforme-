@@ -25,22 +25,37 @@ function Get-ItemProperty($cle) {
 }
 
 # ---------- l'Observateur d'événements ----------
-function Evt($source, [int]$id, [int]$jour, $niveau, $textes) { @{ source = $source; id = $id; date = [datetime]"2026-11-$jour 08:15:00"; niveau = $niveau; textes = @($textes) } }
+function Evt($source, [int]$id, [string]$jour, $niveau, $textes, $message = '') { @{ source = $source; id = $id; date = [datetime]"2026-11-$(if ($jour -match ':') { $jour } else { "$jour 08:15" })"; niveau = $niveau; textes = @($textes); message = $message } }
+$brutal = 'Le système a redémarré sans s''arrêter correctement au préalable. Cette erreur peut survenir si le système ne répond plus, s''est bloqué ou n''est plus alimenté de façon inattendue.'
+$service = "Le service Genetec Server s'est terminé de façon inattendue. Ceci s'est produit {0} fois."
+$g = [string][char]0x200E   # marque invisible que Windows met dans ses dates
 $Erreurs = @{
     System = @(
-        (Evt 'Microsoft-Windows-Kernel-Power' 41 3 1 @(0)), (Evt 'EventLog' 6008 3 2 @('08:10:00', '03/11/2026')), (Evt 'EventLog' 6008 5 2 @()),
-        (Evt 'disk' 153 6 3 @('1', '0x3a', '\Device\Harddisk2\DR2')), (Evt 'disk' 7 6 2 @('\Device\Harddisk2\DR2')),
-        (Evt 'Tcpip' 4199 7 2 @('\Device\Tcpip', '10.20.5.1', 'AA-BB-CC-01-02-03')),
-        (Evt 'Service Control Manager' 7034 8 2 @('Genetec Server', '1')), (Evt 'Service Control Manager' 7034 9 2 @('Genetec Server', '2')),
+        # le 3 : courant coupé, juste après une erreur de disque ; le 5 : bouton maintenu, Windows en anglais ; le 12 : écran bleu
+        (Evt 'disk' 153 '3 07:58' 3 @('1', '0x3a', '\Device\Harddisk2\DR2') "L'opération d'E/S à l'adresse de bloc logique 0x3a pour le disque 2 (nom PDO : \Device\Harddisk2\DR2) a été retentée."),
+        (Evt 'Microsoft-Windows-Kernel-Power' 41 3 1 @('0', '0x0', '0x0', '0x0', '0x0', '0', '0', '0') $brutal), (Evt 'EventLog' 6008 3 2 @('08:10:00', '03/11/2026') "L'arrêt système précédant à 08:10:00 le ${g}03/${g}11/${g}2026 n'était pas prévu."),
+        (Evt 'Microsoft-Windows-Kernel-Power' 41 '5 14:32' 1 @('0', '0x0', '0x0', '0x0', '0x0', '0', '131728546170882432', '0') $brutal), (Evt 'EventLog' 6008 '5 14:33' 2 @("2:30:12$([char]0x202F)PM", "${g}11/${g}5/${g}2026") 'The previous system shutdown at 2:30:12 PM on 11/5/2026 was unexpected.'),
+        (Evt 'Microsoft-Windows-WER-SystemErrorReporting' 1001 '12 03:20' 2 @('0x0000009f (0x0000000000000003, 0xffffe001, 0xfffff800, 0xffffe002)', 'C:\Windows\MEMORY.DMP') "L'ordinateur a redémarré après une vérification d'erreur. La vérification d'erreur était : 0x0000009f (0x0000000000000003, 0xffffe001, 0xfffff800, 0xffffe002). Un vidage a été enregistré dans : C:\Windows\MEMORY.DMP."),
+        (Evt 'Microsoft-Windows-Kernel-Power' 41 '12 03:19' 1 @('159', '0x3', '0xffffe001', '0xfffff800', '0xffffe002', '0', '0', '0') $brutal), (Evt 'EventLog' 6008 '12 03:19' 2 @('03:16:00', '12/11/2026') "L'arrêt système précédant à 03:16:00 le 12/11/2026 n'était pas prévu."),
+        # redémarrages voulus : le 15 par un technicien (Genetec lent à repartir), le 18 par Windows Update, le 20 demandé mais bloqué
+        (Evt 'User32' 1074 '15 22:00' 4 @('C:\Windows\System32\RuntimeBroker.exe (SRV-VIDEO)', 'SRV-VIDEO', 'Autre (non planifié)', '0x0', 'redémarrer', '', 'DOMAINE\prenom.nom') "Le processus C:\Windows\System32\RuntimeBroker.exe (SRV-VIDEO) a initié redémarrer de l'ordinateur SRV-VIDEO pour l'utilisateur DOMAINE\prenom.nom pour la raison suivante : Autre (non planifié)"),
+        (Evt 'EventLog' 6006 '15 22:01' 4 @()), (Evt 'EventLog' 6005 '15 22:04' 4 @()), (Evt 'Service Control Manager' 7000 '15 22:06' 2 @('Genetec Server', '%%1053') "Le service Genetec Server n'a pas pu démarrer en raison de l'erreur : Le service n'a pas répondu assez vite."),
+        (Evt 'User32' 1074 '18 03:00' 4 @('C:\Windows\servicing\TrustedInstaller.exe (SRV-VIDEO)', 'SRV-VIDEO', 'Mise à niveau (planifiée)', '0x80020003', 'redémarrer', '', 'AUTORITE NT\Système') 'Le processus TrustedInstaller.exe a initié redémarrer.'), (Evt 'EventLog' 6006 '18 03:01' 4 @()), (Evt 'EventLog' 6005 '18 03:09' 4 @()),
+        (Evt 'User32' 1074 '20 09:00' 4 @('Explorer.EXE', 'SRV-VIDEO', 'Autre', '0x0', 'redémarrer', '', 'DOMAINE\prenom.nom') 'Le processus Explorer.EXE a initié redémarrer.'), (Evt 'EventLog' 6005 '20 09:20' 4 @()), (Evt 'EventLog' 6008 '20 09:20' 2 @('09:17:00', '20/11/2026') "L'arrêt système précédant à 09:17:00 le 20/11/2026 n'était pas prévu."), (Evt 'Microsoft-Windows-Kernel-Power' 41 '20 09:20' 1 @('0', '0', '0', '0', '0', '0', '0') $brutal),
+        (Evt 'disk' 7 6 2 @('\Device\Harddisk2\DR2') 'Le périphérique, \Device\Harddisk2\DR2, comporte un bloc défectueux.'),
+        (Evt 'Tcpip' 4199 7 2 @('\Device\Tcpip', '10.20.5.1', 'AA-BB-CC-01-02-03') "Le système a détecté un conflit d'adresse pour l'adresse IP 10.20.5.1 avec le système ayant l'adresse matérielle réseau AA-BB-CC-01-02-03."),
+        (Evt 'Service Control Manager' 7034 '8 21:04' 2 @('Genetec Server', '1') ($service -f 1)), (Evt 'Service Control Manager' 7034 '9 21:05' 2 @('Genetec Server', '2') ($service -f 2)),
+        (Evt 'Service Control Manager' 7000 '10 08:16' 2 @('Spouleur', '%%1053') "Le service Spouleur n'a pas pu démarrer en raison de l'erreur : Le service n'a pas répondu assez vite."),
         (Evt 'Microsoft-Windows-Time-Service' 35 1 4 @('10.20.5.250,0x8 (ntp.m|0x8|0.0.0.0:123->10.20.5.250:123)')), (Evt 'Microsoft-Windows-Time-Service' 36 10 3 @('86400')),
-        (Evt 'Microsoft-Windows-DistributedCOM' 10010 9 2 @('{GUID}', 'DOMAINE\prenom.nom')), (Evt 'Autre-Source' 129 9 3 @()))
-    Application = @((Evt 'MSSQL$SQLEXPRESS' 1105 9 2 @('table')), (Evt 'Application Error' 1000 9 2 @('chrome.exe', '1.0')))
+        (Evt 'Microsoft-Windows-DistributedCOM' 10010 9 2 @('{GUID}', 'DOMAINE\prenom.nom') "Le serveur {GUID} ne s'est pas enregistré à temps (DOMAINE\prenom.nom, S-1-5-21-111-222-333-1001, C:\Users\prenom.nom\AppData\x.exe, prenom.nom@client.example, password=Secret123)."), (Evt 'Autre-Source' 129 9 3 @()))
+    Application = @((Evt 'MSSQL$SQLEXPRESS' 1105 9 2 @('table') "Impossible d'allouer de l'espace pour l'objet 'dbo.Evenements' dans la base 'Directory' : le groupe de fichiers 'PRIMARY' est plein."),
+        (Evt 'Application Error' 1000 '9 11:42' 2 @('chrome.exe', '1.0', '0', 'ntdll.dll', '10.0', '0', 'c0000005', '0') '=Nom du programme défaillant : chrome.exe, code d''exception : 0xc0000005'))
 }
 function Get-WinEvent { param([hashtable]$FilterHashtable, $MaxEvents, $ErrorAction)
     if ($FilterHashtable.LogName -notmatch '^(System|Application)$') { throw 'journal interdit' }
     $l = @(if ($Machine -eq 'serveur') { $Erreurs[$FilterHashtable.LogName] | Where-Object { $FilterHashtable.Level -contains $_.niveau -and (-not $FilterHashtable.Id -or $FilterHashtable.Id -contains $_.id) } })
     if (-not $l.Count) { Write-Error 'No events were found' -ErrorId 'NoMatchingEventsFound' -ErrorAction Stop }
-    foreach ($e in $l) { Objet @{ ProviderName = $e.source; Id = $e.id; TimeCreated = $e.date; Properties = @($e.textes | ForEach-Object { Objet @{ Value = $_ } }) } }
+    foreach ($e in $l) { Objet @{ ProviderName = $e.source; Id = $e.id; TimeCreated = $e.date; Message = $e.message; Properties = @($e.textes | ForEach-Object { Objet @{ Value = $_ } }) } }
 }
 
 # ---------- le matériel : un serveur Genetec sous Hyper-V, et un poste de garde ----------
@@ -109,8 +124,9 @@ function Get-CimInstance { param($CimSession, $ClassName, $Namespace, $Query, $O
     $n = $CimSession.numero; $Machine = 'serveur'
     if ($Query) {   # l'Observateur d'événements : .13 le refuse, .10 est à l'heure
         if ($n -eq '13') { throw 'Access is denied.' }
+        if ($n -eq '12' -and $Query -match ',Message') { throw 'Timed out' }   # le texte des messages est trop long à préparer
         if ($Query -notmatch "^SELECT [\w,]+ FROM Win32_NTLogEvent WHERE Logfile='(System|Application)' AND TimeGenerated>='\d{14}\.000000\+000' AND \(EventType=1( OR EventCode=\d+)*\)$") { throw "requête : $Query" }
-        foreach ($e in $Erreurs[$Matches[1]]) { if ($n -ne '10' -or $e.id -eq 35) { Objet @{ SourceName = $e.source; EventCode = [uint16]$e.id; TimeGenerated = $e.date; InsertionStrings = [string[]]$e.textes } } }
+        foreach ($e in $Erreurs[$Matches[1]]) { if ($n -ne '10' -or $e.id -eq 35) { Objet @{ SourceName = $e.source; EventCode = [uint16]$e.id; TimeGenerated = $e.date; InsertionStrings = [string[]]$e.textes; Message = $e.message } } }
         return
     }
     foreach ($o in @(Get-WmiObject -Class $ClassName -Namespace $Namespace)) {

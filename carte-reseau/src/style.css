@@ -892,6 +892,30 @@ button.s-eq:hover { border-color: var(--acc); color: var(--acc-lien); }
 .j-lim > span { background: #f59e0b; }
 .j-non > span { background: #ef4444; }
 
+/* Observateur d'événements : une ligne à déplier par constat */
+.j-ligne { margin: 0; border-bottom: 1px solid var(--trait); }
+.j-ligne > summary { display: grid; grid-template-columns: 15px 78px minmax(90px, 160px) minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 8px 6px; color: var(--encre); font-weight: 400; }
+.j-ligne > summary:hover { background: rgba(var(--acc-rgb), 0.07); }
+.j-ligne > summary .ic { align-self: center; color: var(--acc-lien); }
+.j-titre { font-weight: 600; overflow-wrap: anywhere; }
+.j-qui { overflow-wrap: anywhere; }
+.j-quand { color: var(--sourd); white-space: nowrap; }
+.j-corps { padding: 2px 6px 12px 29px; font-size: 13px; line-height: 1.5; }
+.j-corps p { margin: 6px 0; }
+.j-defile { overflow-x: auto; margin: 8px 0; }
+.j-log { margin: 10px 0; padding: 8px 12px; border-left: 3px solid var(--trait); }
+.j-log pre { margin: 4px 0 8px; padding: 8px 10px; font: 12px/1.5 var(--mono); background: var(--bg); border-radius: var(--r); white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+.j-date { white-space: nowrap; }
+/* Sur la fiche, étroite : la date passe dessous, et chaque coupure devient une petite liste */
+.j-fiche .j-ligne > summary { grid-template-columns: 15px 70px minmax(0, 1fr); }
+.j-fiche .j-quand { grid-column: 3; }
+.j-fiche .j-corps { padding-left: 6px; font-size: 12.5px; }
+.j-fiche .j-corps thead { display: none; }
+.j-fiche .j-corps tr { display: block; padding: 6px 0; border-bottom: 1px solid var(--trait); }
+.j-fiche .j-corps td { display: block; padding: 1px 0; border: 0; font-size: 12.5px; }
+.j-fiche .j-corps td::before { content: attr(data-titre) " : "; color: var(--sourd); }
+.j-fiche .j-log { padding: 4px 0 4px 8px; }
+
 /* Pannes */
 .s-pannes { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .s-pannes li { padding: 9px 12px; border: 1px solid var(--trait); border-left: 4px solid #f59e0b; border-radius: var(--r); background: var(--carte); font-size: 13px; }
@@ -934,6 +958,13 @@ button.s-eq:hover { border-color: var(--acc); color: var(--acc-lien); }
   .i-secu .s-detail > summary .ic { display: none; }
   .i-secu .s-eq { color: #111; border-color: #bbb; }
   .i-secu .s-cmd { break-inside: avoid; }
+  .i-secu .j-ligne, .i-secu .j-log { border-color: #ccc; }
+  .i-secu .j-ligne > summary { grid-template-columns: 70px 120px 1fr auto; }
+  .i-secu .j-quand { color: #444; }
+  .i-secu .j-defile { overflow: visible; }
+  .i-secu .j-log { break-inside: avoid; }
+  .i-secu .j-ligne > summary { break-after: avoid; }
+  .i-secu .j-log pre { background: #f4f4f4; color: #111; }
   .i-secu .s-cmd pre { background: #f4f4f4; color: #111; white-space: pre-wrap; }
   .i-secu .s-cmd-tete { background: #eee; color: #111; }
   .i-secu .s-table th { color: #333; background: #eee; border: 1px solid #bbb; }

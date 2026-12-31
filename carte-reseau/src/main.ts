@@ -29,6 +29,7 @@ import { comparerGenetec, nomLogiciel } from "./genetec.ts";
 import { simulerCoupure, type Cible, type Coupure } from "./coupure.ts";
 import { archiveursDeLaCarte } from "./flux.ts";
 import { ficheSysteme, systemesParEquipement } from "./systeme.ts";
+import { lignesJournal } from "./journaux.ts";
 import { estTableauPositions } from "./positions.ts";
 import { completer, fichesDesPositions } from "./rapprochement.ts";
 import { avertirConfidentialite } from "./ui/avertissement.ts";
@@ -549,7 +550,7 @@ function remplirFiche() {
     supprimer: (nom) => formulaire.supprimer(nom),
     editerLien: (l) => formulaire.editerLien(l),
     supprimerLien: (l) => formulaire.supprimerLien(l),
-    suivi: choisi ? suiviDe(choisi) : [], etat: choisi ? etatDe(choisi) : null, voirPort, coupure, couper,
+    suivi: choisi ? suiviDe(choisi) : [], evenements: choisi ? lignesJournal(systemesParEquipement(inv, active().systemes).get(choisi)?.journaux ?? null) : [], etat: choisi ? etatDe(choisi) : null, voirPort, coupure, couper,
     situer: (nom) => { void (vue === "2d" || vue === "3d" || vue === "gps" ? Promise.resolve() : montrer("2d")).then(() => choisir(nom, true)); },
     versLigne: (n) => { saisir("texte"); editeur.allerLigne(n); },
   });

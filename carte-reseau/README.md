@@ -26,7 +26,7 @@ switch, sans pare-feu ni onduleur.
 
 ## Installer : un seul fichier, rien d'autre
 
-**`cartovigie-v4.8.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
+**`cartovigie-v4.9.html`** contient tout l'outil (le numéro de version est dans le nom du fichier, voir « Versions »). On le copie sur le poste et on
 l'ouvre en double-cliquant (Edge, Chrome ou Firefox). Pas d'installation, pas
 de compte, pas de serveur.
 
@@ -36,10 +36,10 @@ de compte, pas de serveur.
   sécurité (`connect-src 'none'`, aucune ressource externe) ; le navigateur
   bloque toute tentative d'envoi. Vérifié : zéro requête réseau en usage.
 - **Les données restent sur le poste**, dans le navigateur qui ouvre le fichier.
-- **Intégrité** : `cartovigie-v4.8.html.sha256` donne l'empreinte du fichier
+- **Intégrité** : `cartovigie-v4.9.html.sha256` donne l'empreinte du fichier
   livré. Avant de le déployer, vérifiez-la :
   ```powershell
-  Get-FileHash .\cartovigie-v4.8.html -Algorithm SHA256
+  Get-FileHash .\cartovigie-v4.9.html -Algorithm SHA256
   ```
 - **Avertissement à l'ouverture** : à chaque ouverture (une fois par onglet),
   une courte fenêtre rappelle que le fichier est réservé à la cellule
@@ -719,12 +719,18 @@ son hôte. Les machines Linux et les hôtes ESXi ne sont pas lus.
 ## Versions
 
 Une seule source : `version` dans `package.json`. Elle s'affiche dans l'outil
-(« Cartovigie v4.8 ») et donne son nom au fichier livré :
+(« Cartovigie v4.9 ») et donne son nom au fichier livré :
 `npm run fichier` produit `cartovigie-v<majeur.mineur>.html` et son
 empreinte, et retire du dossier le fichier de la version précédente (son
 historique reste dans git). Pour une nouvelle version : changer `version`,
 puis `npm run fichier`.
 
+- **v4.9** — Observateur d'événements heure par heure (« Inventaire du PC.bat » 1.8) : chaque coupure avec son début
+  (6008), son retour, sa durée, sa cause (41 : écran bleu, bouton maintenu, ou rien de noté) et les erreurs de l'heure
+  d'avant ; chaque erreur avec ses dates, son code et la log de Windows mot pour mot (comptes, e-mails et mots de passe
+  masqués par le script). Les redémarrages voulus (1074, 6006, 6005) sont à part, et les services en échec pendant
+  ceux-ci ne comptent pas comme des pannes. Nouveau tableau « Chronologie - SITE.csv ». Les codes sont expliqués dans
+  `src/codes.ts`, l'affichage à déplier est dans `src/vueJournaux.ts`.
 - **v4.8** — nouveau nom : **Cartovigie** (carte + vigie), à la place de « Topologie réseau » et « Carto Réseau ». Les sites
   enregistrés (`carte-reseau:…` dans le navigateur), les sauvegardes et les relevés faits avant restent lisibles.
 - **v4.7** — « Si je débranche ? » : sur la fiche d'un équipement ou à côté d'un câble, l'outil montre sur le plan ce qui
@@ -876,7 +882,9 @@ npm run fichier    # reconstruit cartovigie-v<version>.html et son empreinte SHA
 | `src/plan2d.ts` | plan 2D en SVG (façades réalistes, version claire pour l'export) |
 | `src/vue3d.ts` | salles, baies, plateaux à caméras, câbles ; export .glb |
 | `src/horloge.ts` | synchro de l'heure des machines et des switchs |
-| `src/journaux.ts` | ce que veulent dire les erreurs de l'Observateur d'événements |
+| `src/journaux.ts` | Observateur d'événements : gravité, coupures, redémarrages voulus, quoi faire |
+| `src/codes.ts` | ce que veulent dire les numéros d'événement et les codes d'erreur de Windows |
+| `src/vueJournaux.ts` | les lignes à déplier (préconisations et fiche) |
 | `src/rendu3d.ts` | dessine la vue 3D : carte graphique si le navigateur la donne, sinon le processeur |
 | `src/formulaire.ts` | saisie simple par listes |
 | `src/editeur.ts` | éditeur texte avec coloration et suggestions |

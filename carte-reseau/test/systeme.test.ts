@@ -7,7 +7,8 @@ import { analyserSecurite } from "../src/securite.ts";
 import { rapportSecurite } from "../src/vueSecurite.ts";
 import { ajouterSysteme, controlerSysteme, ficheSysteme, finDeSuivi, joursEnregistrement, lireInventaire, rapprocherSystemes, systemesParEquipement, type Systeme } from "../src/systeme.ts";
 import { ntpDuReleve } from "../src/horloge.ts";
-import { graviteDe, lignesJournal, SEUILS, texteSeuils } from "../src/journaux.ts";
+import { coupuresCommunes, graviteDe, lignesJournal, SEUILS, texteSeuils, type Coupure } from "../src/journaux.ts";
+import { sensCode, sensEvenement } from "../src/codes.ts";
 
 // Écrits par le vrai script, lancé sur un Windows simulé.
 const fichier = (nom: string) => readFileSync(new URL(`./fixtures/inventaire/Inventaire PC - ${nom}.json`, import.meta.url), "utf8");
@@ -97,7 +98,7 @@ test("Inventaire PC : une VM et son hôte, et le tableau Excel laissé de côté
   assert.ok(!ficheSysteme(srv).some(([k]) => k === "Machine virtuelle"));
   assert.match(rapportSecurite(analyserSecurite(analyser("site S\nserveur VM-10 | ip 10.30.0.10"), null, [vm]), { titre: "S" }), /VM Hyper-V · HOTE-01/);
   // Sinon ce tableau (Machine, IP, MAC) serait pris pour une liste de caméras, et la liste des machines pour un relevé.
-  for (const nom of ["Inventaire materiel - Site.csv", "Composants - Site.csv", "Evenements - Site.csv", "machines.txt"]) assert.match(aIgnorer({ nom }) ?? "", /script/);
+  for (const nom of ["Inventaire materiel - Site.csv", "Composants - Site.csv", "Evenements - Site.csv", "Chronologie - Site.csv", "machines.txt"]) assert.match(aIgnorer({ nom }) ?? "", /script/);
 });
 
 test("Inventaire PC : le matériel d'une machine physique", () => {
@@ -148,7 +149,7 @@ test("Inventaire PC : la synchro de l'heure, machine par machine", () => {
 
 test("Inventaire PC : l'Observateur d'événements", () => {
   const t = titres(srv);
-  for (const x of ["Base SQL pleine", "Adresse IP en double : 10.20.5.1 (l'autre appareil : AA-BB-CC-01-02-03)", "Service en échec 2 fois : Genetec Server", "2 arrêts brutaux", "2 erreurs de disque : disque 2"]) assert.ok(t.includes(x), x);
+  for (const x of ["Base SQL pleine", "Adresse IP en double : 10.20.5.1 (l'autre appareil : AA-BB-CC-01-02-03)", "Service en échec 2 fois : Genetec Server", "3 arrêts brutaux", "2 erreurs de disque : disque 2"]) assert.ok(t.includes(x), x);
   assert.ok(!t.some((x) => /chrome|perdu/.test(x)), "un incident isolé sans rapport avec la vidéo n'est pas signalé");
   assert.ok(!/prenom\.nom/.test(fichier("SRV-VIDEO")), "aucun nom d'utilisateur recopié");
   assert.equal(Object.fromEntries(ficheSysteme(pc))["Observateur d'événements"], "aucune erreur en 30 jours");
@@ -161,12 +162,41 @@ test("Observateur d'événements : la gravité vient de seuils affichés, les m�
   assert.equal(graviteDe("autre", 999), null, "une erreur inconnue n'est jamais classée grave");
   const l = lignesJournal(srv.journaux);
   assert.deepEqual([l[0].titre, l[0].gravite, l[0].seuils], ["Base SQL pleine", "critique", "critique dès 1"]);
-  assert.deepEqual([l.at(-1)!.gravite, l.find((x) => /arrêts brutaux/.test(x.titre))!.gravite, l.find((x) => /Genetec Server/.test(x.titre))!.gravite], [null, "a-verifier", "importante"]);
+  assert.deepEqual([l.at(-1)!.gravite, l.find((x) => /arrêts brutaux/.test(x.titre))!.gravite, l.find((x) => /Genetec Server/.test(x.titre))!.gravite], [null, "importante", "importante"]);
   const bat = readFileSync(new URL("../releve-switchs/Inventaire du PC.bat", import.meta.url), "utf8"), bloc = bat.slice(bat.indexOf("$Seuils = @{"), bat.indexOf("$Conseils = @{"));
   assert.deepEqual(Object.fromEntries([...bloc.matchAll(/'([a-z-]+)' *= (\d+), (\d+), (\d+)/g)].map((m) => [m[1], m.slice(2).map(Number)])), SEUILS);
   const r = rapportSecurite(analyserSecurite(analyser(CARTE), null, [srv]), { titre: "S" });
-  assert.match(r, /Observateur d'événements[\s\S]*Critique<\/td>[\s\S]*Base SQL pleine[\s\S]*À partir de quand c'est grave[\s\S]*Décalage de l'heure/);
+  assert.match(r, /Observateur d'événements[\s\S]*Critique<\/span>[\s\S]*Base SQL pleine[\s\S]*Log de Windows[\s\S]*PRIMARY[\s\S]*À partir de quand c'est grave[\s\S]*Décalage de l'heure/);
   assert.ok(!/undefined|NaN/.test(r));
+});
+
+test("Observateur d'événements : quand, combien de temps, pourquoi, et la log expliquée", () => {
+  const l = lignesJournal(srv.journaux), ligne = (x: RegExp) => l.find((y) => x.test(y.titre))!;
+  const c = ligne(/arrêts brutaux/).tableau!.lignes;
+  assert.deepEqual(c[2].slice(0, 5), ["03/11/2026 à 08:10", "03/11/2026 à 08:15", "5 min", "Courant coupé, ou machine bloquée", "07:58 Erreur de disque (disque 2)"]);
+  assert.deepEqual([c[1][0], c[1][3]], ["05/11/2026 à 14:30", "Bouton d'alimentation maintenu"], "date au format américain, avec ses marques invisibles");
+  assert.match(c[0][3], /Écran bleu · 0x9f · DRIVER_POWER_STATE_FAILURE/); assert.match(c[0][5], /n'était pas prévu/);
+  const g = ligne(/Service en échec 2 fois/).logs[0];
+  assert.deepEqual([g.id, g.fois], [7034, ["09/11/2026 à 21:05", "08/11/2026 à 21:04"]]); assert.match(g.message, /Genetec Server s'est terminé/); assert.match(g.sens, /arrêté d'un coup/);
+  assert.match(ligne(/Spouleur/).logs[0].sensCode, /pas répondu à temps/);
+  assert.equal(sensEvenement("Microsoft-Windows-DistributedCOM", 10016) !== "", true); assert.equal(sensEvenement("Autre", 7034), "", "le même numéro chez une autre source n'est pas expliqué"); assert.equal(sensCode("Application Error", "0x1"), "");
+  // Une fiche lue par un script d'avant : ni dates ni log, on le dit.
+  const vieux = { jours: 30, lus: ["System"], evenements: [{ type: "arret", source: "EventLog", id: 6008, detail: "", nombre: 2, dernier: "2026-11-05T08:15:00" }] };
+  assert.deepEqual([lignesJournal(vieux)[0].tableau, lignesJournal(vieux)[0].logs], [null, []]);
+});
+
+test("Observateur d'événements : un redémarrage voulu n'est pas une coupure", () => {
+  const l = lignesJournal(srv.journaux), v = l.find((x) => /redémarrages voulus/.test(x.titre))!;
+  assert.deepEqual([v.gravite, v.nombre], [null, 3]);
+  assert.deepEqual(v.tableau!.lignes.map((x) => x[3]), ["Demandé par quelqu'un (Explorer.EXE), mais l'arrêt s'est bloqué et a été forcé", "Mise à jour de Windows (TrustedInstaller.exe)", "Demandé par quelqu'un (RuntimeBroker.exe)"]);
+  assert.equal(l.find((x) => /pendant un redémarrage voulu/.test(x.titre))!.gravite, null, "Genetec lent à repartir après notre redémarrage : pas une panne");
+});
+
+test("Observateur d'événements : coupures communes, et toujours à la même heure", () => {
+  const c = (debut: string): Coupure => ({ debut, retour: debut, cause: "inconnue", code: "", message: "", avant: [] }), j = (...x: string[]) => ({ jours: 30, lus: ["System"], evenements: [{ type: "arret", source: "", id: 41, detail: "", nombre: x.length, dernier: x[0] }], coupures: x.map(c) });
+  assert.deepEqual(coupuresCommunes([{ nom: "A", journaux: j("2026-11-03T08:10:00", "2026-11-09T01:00:00") }, { nom: "B", journaux: j("2026-11-03T08:13:00") }, { nom: "C", journaux: null }]), [{ quand: "03/11/2026 à 08:10", machines: ["A", "B"] }]);
+  assert.match(lignesJournal(j("2026-11-03T06:10:00", "2026-11-04T06:12:00", "2026-11-05T06:30:00"))[0].conseil, /3 fois sur 3 vers 6 h/);
+  assert.ok(!/fois sur/.test(lignesJournal(j("2026-11-03T06:10:00", "2026-11-04T16:12:00", "2026-11-05T01:30:00"))[0].conseil));
 });
 
 test("Synchro de l'heure : switchs et machines dans le même tableau", () => {

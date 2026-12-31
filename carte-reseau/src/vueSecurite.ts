@@ -6,7 +6,8 @@
  * commandes) est replié ; il est déplié à l'impression.
  */
 import { ECART_CRITIQUE, ECART_MAX } from "./horloge.ts";
-import { lignesJournal, NOM_GRAVITE, tableSeuils, type LigneJournal } from "./journaux.ts";
+import { coupuresCommunes, lignesJournal, tableSeuils, type LigneJournal } from "./journaux.ts";
+import { ligneJournal } from "./vueJournaux.ts";
 import { DEBIT_ESTIME_KBPS, mbps, vitesse } from "./flux.ts";
 import { taille } from "./systeme.ts";
 import { CLASSES, type Bilan, type Commande, type Element, type Etat, type Impact, type Mesure, type Panne } from "./securite.ts";
@@ -110,14 +111,14 @@ function sectionJournaux(b: Bilan, puce: (n: string) => string, ouvert: string):
   const lues = b.systemes.filter((x) => x.systeme.journaux);
   if (!lues.length) return "";
   const rang = (g: LigneJournal["gravite"]) => (g ? ["critique", "importante", "a-verifier"].indexOf(g) : 3);
-  const lignes = lues.flatMap(({ systeme: s, eq }) => lignesJournal(s.journaux).map((l) => ({ ...l, qui: eq ? puce(eq) : echap(s.nom) }))).sort((x, y) => rang(x.gravite) - rang(y.gravite));
-  const n = (g: LigneJournal["gravite"]) => lignes.filter((l) => l.gravite === g).length;
+  const lignes = lues.flatMap(({ systeme: s, eq }) => lignesJournal(s.journaux).map((l) => ({ l, qui: eq ?? s.nom, puce: eq ? puce(eq) : "" }))).sort((x, y) => rang(x.l.gravite) - rang(y.l.gravite));
+  const n = (g: LigneJournal["gravite"]) => lignes.filter((x) => x.l.gravite === g).length;
+  const communes = coupuresCommunes(lues.map((x) => ({ nom: x.eq ?? x.systeme.nom, journaux: x.systeme.journaux })));
   const muettes = lues.filter((x) => !x.systeme.journaux!.lus.length).map((x) => x.eq ?? x.systeme.nom);
   const marge = (x: number | string) => `<td>${x ? (typeof x === "number" ? `${x} fois` : echap(x)) : "—"}</td>`;
   return `<section><h3>Observateur d'événements</h3><p class="s-note">Erreurs des 30 jours avant l'inventaire, sur ${pl(lues.length, "machine")} : ${n("critique")} critique${n("critique") > 1 ? "s" : ""}, ${n("importante")} importante${n("importante") > 1 ? "s" : ""}, ${n("a-verifier")} à vérifier.${muettes.length ? ` Journaux non lus : ${echap(muettes.join(", "))}.` : ""}</p>
-    ${lignes.length ? `<table class="s-table"><thead><tr><th>Gravité</th><th>Machine</th><th>Constat</th><th>Nombre</th><th>Dernière fois</th><th>Seuils (en 30 jours)</th><th>Que faire</th></tr></thead><tbody>
-    ${lignes.map((l) => `<tr><td class="${l.gravite ? `k-${l.gravite}` : ""}">${l.gravite ? NOM_GRAVITE[l.gravite] : "Information"}</td><td>${l.qui}</td><td>${echap(l.titre)}</td><td>${l.nombre}</td><td>${echap(l.dernier)}</td><td>${echap(l.seuils || "—")}</td><td>${echap(l.conseil)}</td></tr>`).join("")}
-    </tbody></table>` : `<p class="s-vide">Aucune erreur notée.</p>`}
+    ${communes.length ? `<ul class="s-pannes">${communes.map((c) => `<li class="p-critique"><b>${echap(c.quand)} : ${c.machines.length} machines coupées en même temps</b> (${echap(c.machines.join(", "))})<p>La cause est commune : courant, disjoncteur ou onduleur, ou le serveur qui porte ces VM.</p></li>`).join("")}</ul>` : ""}
+    ${lignes.length ? `${ouvert ? "" : `<p class="s-note">Cliquez sur une ligne pour voir chaque date, la log de Windows et ce qu'elle veut dire.</p>`}${lignes.map((x) => ligneJournal(x.l, x.qui, x.puce, !!ouvert && !!x.l.gravite)).join("")}` : `<p class="s-vide">Aucune erreur notée.</p>`}
     <details class="s-detail"${ouvert}><summary>${icone("chevron")}À partir de quand c'est grave</summary>
       <table class="s-table"><thead><tr><th>En 30 jours</th><th>À vérifier dès</th><th>Important dès</th><th>Critique dès</th></tr></thead><tbody>
       ${tableSeuils().map((x) => `<tr><td>${echap(x.nom)}</td>${x.seuils.map(marge).join("")}</tr>`).join("")}

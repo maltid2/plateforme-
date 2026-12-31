@@ -40,7 +40,7 @@ export type ConstatSysteme = { gravite: Gravite; titre: string; conseil: string;
 /** Le nom donné par le script : sert à le reconnaître dans un dossier de relevés. */
 export const estFichierInventaire = (nom: string) => /^inventaire pc - .+\.json$/i.test(nom);
 /** Les tableaux et la liste que le script range à côté, pour Excel et pour lui-même. */
-export const estTableauDuScript = (nom: string) => /^(inventaire materiel|composants|evenements) - .*\.csv$|^machines\.txt$/i.test(nom);
+export const estTableauDuScript = (nom: string) => /^(inventaire materiel|composants|evenements|chronologie) - .*\.csv$|^machines\.txt$/i.test(nom);
 
 const plier = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 const t = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v).trim() : "");
@@ -267,7 +267,8 @@ function ficheMateriel(s: Systeme): [string, string | false][] {
 export function ficheSysteme(s: Systeme): [string, string][] {
   const f: [string, string | false][] = [
     ["Inventaire", jour(s.date) && `du ${jour(s.date)}`],
-    ...controlerSysteme(s).map((c): [string, string] => [NOM_GRAVITE[c.gravite], c.titre.replace(/ (?=[:»]|[GMT]o\b|[GM]b\/s)/g, "\u00a0")]),
+    // Ce qui vient de l'Observateur d'événements est dessous, à déplier.
+    ...controlerSysteme({ ...s, journaux: null }).map((c): [string, string] => [NOM_GRAVITE[c.gravite], c.titre.replace(/ (?=[:»]|[GMT]o\b|[GM]b\/s)/g, "\u00a0")]),
     ["Nom Windows", s.nom],
     ["Windows", [s.windows, s.build && `build ${s.build}`].filter(Boolean).join(" · ")],
     ["Machine virtuelle", s.virtuel && `${s.virtuel}${s.hote ? `, sur ${s.hote}` : ""}`],

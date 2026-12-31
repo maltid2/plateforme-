@@ -8,10 +8,6 @@ Règles : chaque entrée donne ce qui a été **lu à la source** avec URL et da
 
 ---
 
-## 2026-12-21 (lundi)
-**Fenêtre glissante :** 1 section purgée (2026-12-11).
-**Catalogue CISA (KEV) :** version **2026.12.18**, **1861** entrées, **aucune entrée nouvelle** depuis le 12-18 (flux relu le 12-21). Rien de neuf à consigner côté éditeurs de ta liste. **Rappels :** Mitel MiCollab (échéance **aujourd'hui**, hors liste) ; Cisco ASA/FTD, vCenter, Veeam VSPC, FortiWeb, Zyxel : échéances KEV passées, à traiter si ce n'est pas fait ; Palo Alto PAN-OS CVE-2026-0342 (correctifs disponibles). **Issue ATLAS :** aucune. **Fiche :** réseau, MTU, fragmentation et bit DF.
-
 ## 2026-12-22 (mardi)
 **Fenêtre glissante :** 1 section purgée (2026-12-12).
 **Catalogue CISA (KEV) :** version **2026.12.18**, **1861** entrées, **aucune entrée nouvelle** depuis le 12-18 (flux relu le 12-22). Rien de neuf côté éditeurs de ta liste. **Rappels :** Cisco ASA/FTD, vCenter, Veeam VSPC, FortiWeb, Zyxel, Mitel MiCollab : échéances KEV passées ; PAN-OS CVE-2026-0342 : correctifs disponibles. **Issue ATLAS :** aucune. **Fiche :** AD, les cinq rôles FSMO.
@@ -63,3 +59,20 @@ Règles : chaque entrée donne ce qui a été **lu à la source** avec URL et da
 **Fenêtre glissante :** 1 section purgée (2026-12-20).
 **Catalogue CISA (KEV) :** version **2026.12.29**, **1874** entrées (+4 le 12-29). **Aucun ajout d'un éditeur de ta liste.** Ajouts du 12-29 (informatif, avis non lus, échéance 2027-01-01) : **GLPI** (Teclib) CVE-2020-15175 (fichiers ou dossiers accessibles à des tiers) et le plugin **GenericObject** CVE-2026-52728 (génération de code) : **si tu as un GLPI**, outil de gestion de parc et de tickets, à vérifier (hors ta liste) ; **Validator Nu.Validator** CVE-2026-161211 ; **CAREL boss Supervisors** CVE-2026-149358 (identifiants faibles).
 **Rappels prioritaires :** **SonicWall SMA 1000 CVE-2026-152654** (échéance **12-31**, firmware 12.4.x avant 12.4.3-03670 selon le NVD, avis SonicWall illisible) ; Veeam VSPC (build 9.3.0.35057), Cisco ASA/FTD, vCenter, FortiWeb, Zyxel, Mitel MiCollab : échéances passées ; PAN-OS CVE-2026-0342 : correctifs disponibles ; issue #51 sans réponse. **Issue ATLAS :** aucune. **Fiche :** SQL, `ANALYZE TABLE`.
+
+## 2026-12-31 (jeudi)
+**Fenêtre glissante :** 1 section purgée (2026-12-21).
+**Catalogue CISA (KEV) :** version **2026.12.30**, **1882** entrées (+8 le 12-30).
+
+### 1. Broadcom VMware vCenter — CVE-2026-149566 : EXPLOITÉE, éditeur de ta liste (tête de veille)
+- **Sources lues le 2026-12-31 :** avis Broadcom **VMSA-2026-0012.1** (publié 2026-12-17, mis à jour 2026-12-18) ; KEV (ajout 2026-12-30, **échéance 2027-01-02**, `forensicTriage: Yes`, CWE-78) ; NVD (CVSS v3.1 **7,2**, `PR:H`).
+- **Faille :** injection de commandes dans le « sendmail workflow » de vCenter ; il faut des **privilèges administrateur** et un accès réseau ; **aucun contournement**. Même avis : CVE-2026-149565 (8,8) et CVE-2026-149567 (SSRF, 7,2) pour vCenter ; ESX, Workstation, Fusion et Remote Console aussi concernés par d'autres failles du lot (13 CVE).
+- **Corrigées (matrice de l'avis) :** vCenter **9.1.2.0100**, **9.0.2.0400**, **8.0 U3n** ; Cloud Foundation 5.x : correctif asynchrone vers 8.0 U3n (KB344935) ; Telco Cloud : KB467817.
+- **Ce que tu vérifies chez toi :** si tu as un vCenter : build installé ; **interface de gestion non exposée à Internet** ; **liste des comptes administrateurs** ; traiter aussi **VMSA-2026-0011 / CVE-2026-123903** (vmdir). Détail et raisonnement : fiche du jour.
+
+### 2. SonicWall SMA 1000 — CVE-2026-152654 (rappel, échéance **aujourd'hui 12-31**)
+- Avis SonicWall toujours illisible depuis cette session (page JavaScript, test du 12-31) ; NVD (dernière modification 2026-12-29) : firmware 12.4.x avant **12.4.3-03670**.
+
+### 3. Informatif (hors liste, avis non lus, échéance 2027-01-02)
+- **Trellix HX Console** : CVE-2026-107105 (contournement d'authentification), CVE-2026-107101 (usurpation), CVE-2026-13403 (SSRF). **PaperCut NG/MF** : CVE-2026-94182 (authentification faible), CVE-2026-160616, -160618, -160619 (désérialisation de données non fiables). Si tu as PaperCut (gestion d'impression) ou Trellix : à vérifier.
+- **Rappels :** Veeam VSPC (build 9.3.0.35057), Cisco ASA/FTD, FortiWeb, Zyxel, Mitel MiCollab : échéances passées ; PAN-OS CVE-2026-0342 : correctifs disponibles ; issue #51 sans réponse. **Issue ATLAS :** aucune. **Fiche :** sécurité infra, vCenter VMSA-2026-0012.

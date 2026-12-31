@@ -150,6 +150,7 @@ Statuts : `vu` · `à revoir` · `acquis`. Mis à jour à chaque fiche.
 | Réseau : `tracert`, TTL croissant, ICMP Time Exceeded, astérisques et chemin | 2 | 2026-12-28 | vu (fiche rédigée, en attente de lecture) |
 | Active Directory : verrouillage de compte (seuil, durée, compteur, PDC emulator) | AD | 2026-12-29 | vu (fiche rédigée, en attente de lecture) ; calibrage AD toujours sans réponse |
 | SQL : `ANALYZE TABLE` et statistiques EITS (`PERSISTENT FOR`, InnoDB, quand l'utiliser) | 3 | 2026-12-30 | vu (fiche rédigée, en attente de lecture) ; calibrage SQL toujours sans réponse |
+| Sécurité infra : vCenter VMSA-2026-0012 (CVE-2026-149566), « authentifié » ≠ inoffensif, deux avis à traiter ensemble | 4 | 2026-12-31 | vu (fiche rédigée, en attente de lecture) |
 
 ## Calibrage
 

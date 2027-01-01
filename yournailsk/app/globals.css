@@ -58,16 +58,6 @@
 }
 
 
-/* Store en fourrure entre deux étapes de la réservation : il descend, l'étape change, il remonte. Il glisse sans s'étirer. */
-.store { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
-.store div { position: absolute; inset: 0 0 -1.5rem; background: repeating-linear-gradient(90deg, rgb(40 14 4 / 0.34) 0, rgb(40 14 4 / 0) 2.6rem, rgb(255 236 205 / 0.2) 4.4rem, rgb(40 14 4 / 0) 6.2rem, rgb(40 14 4 / 0.34) 8.8rem), url(/leopard.webp) center bottom / 680px; box-shadow: 0 10px 30px rgb(58 8 20 / 0.4); animation: store-monte 0.75s cubic-bezier(0.65, 0, 0.25, 1) 0.12s both; }
-.store-baisse div { animation: store-descend 0.4s cubic-bezier(0.3, 0, 0.3, 1) both; }
-/* Barre dorée en bas du store */
-.store div::after { content: ""; position: absolute; inset: auto 0 0; height: 1.5rem; background: linear-gradient(#f9e7ae, #d7a542 38%, #9a6a1c 72%, #c99a3e); }
-@keyframes store-monte { to { transform: translateY(calc(-100% - 40px)); } }
-@keyframes store-descend { from { transform: translateY(calc(-100% - 40px)); } }
-@media (prefers-reduced-motion: reduce) { .store { display: none; } }
-
 /* Décors qui se posent sur l'ongle */
 .pose-decor { transform-box: fill-box; transform-origin: center; animation: poser 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 @keyframes poser { from { transform: scale(0) rotate(-90deg); } }

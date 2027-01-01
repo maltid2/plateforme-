@@ -93,6 +93,93 @@ const MODELES: Record<string, Modele[]> = {
   pedicure: Array.from({ length: 5 }, () => blanche("pied", 420, 370)),
 };
 
+/** Décors du choix « Motif souhaité » : chacun habille une main entière. */
+const semer = (pas: number, f: (x: number, y: number, k: number) => void) => {
+  for (let y = 30, k = 0, r = 0; y < H; y += pas, r++) for (let x = r % 2 ? 50 : 15; x < L; x += pas, k++) f(x, y, k);
+};
+const coeur = (c: CanvasRenderingContext2D, x: number, y: number, t: number, couleur: string) => {
+  // Dessiné à l'envers : la pointe de l'ongle est en bas de la texture
+  c.fillStyle = couleur;
+  c.beginPath();
+  c.moveTo(x, y - t);
+  c.bezierCurveTo(x - t * 1.7, y + t * 0.2, x - t * 0.8, y + t * 1.3, x, y + t * 0.5);
+  c.bezierCurveTo(x + t * 0.8, y + t * 1.3, x + t * 1.7, y + t * 0.2, x, y - t);
+  c.fill();
+};
+const etoile = (c: CanvasRenderingContext2D, x: number, y: number, t: number, couleur: string) => {
+  c.fillStyle = couleur;
+  c.beginPath();
+  for (let i = 0; i < 10; i++) c.lineTo(x + Math.sin((i * Math.PI) / 5) * (i % 2 ? t * 0.45 : t), y + Math.cos((i * Math.PI) / 5) * (i % 2 ? t * 0.45 : t));
+  c.fill();
+};
+const peints: Record<string, Modele["peindre"]> = {
+  leopard: (c) => {
+    fond(c, "#f4cfa6", "#d9964c");
+    semer(66, (x, y, k) => {
+      c.fillStyle = "#a8642c";
+      c.beginPath();
+      c.ellipse(x, y, 15, 12, k, 0, 7);
+      c.fill();
+      c.strokeStyle = "#2a1510";
+      c.lineWidth = 11;
+      for (let i = 0; i < 3; i++) {
+        c.beginPath();
+        c.arc(x, y, 21, k + i * 2.1, k + i * 2.1 + 1.4);
+        c.stroke();
+      }
+    });
+  },
+  coeurs: (c) => {
+    fond(c, "#ffd6e4", "#ff6fa8", 100, H);
+    semer(92, (x, y, k) => coeur(c, x, y, 22, k % 2 ? "#ffffff" : "#d4115f"));
+  },
+  etoiles: (c) => {
+    fond(c, "#f8cfdc", "#a86ad4", 90, H);
+    semer(84, (x, y, k) => etoile(c, x, y, 16 + (k % 3) * 6, k % 2 ? "#ffe07a" : "#ffffff"));
+  },
+  rayures: (c) => {
+    fond(c, "#ffe4ee");
+    c.lineWidth = 20;
+    for (let y = 10, i = 0; y < H + 40; y += 46, i++) {
+      c.strokeStyle = i % 2 ? "#951745" : "#f0559a";
+      c.beginPath();
+      c.moveTo(0, y - 24);
+      c.quadraticCurveTo(L / 2, y + 30, L, y - 24);
+      c.stroke();
+    }
+  },
+  gouttes: (c) => {
+    fond(c, "#ffc9da", "#ff86b4");
+    semer(62, (x, y, k) => {
+      const r = 12 + ((k * 7) % 5) * 4;
+      const d = c.createRadialGradient(x - r * 0.3, y + r * 0.3, 1, x, y, r);
+      d.addColorStop(0, "#ffffff");
+      d.addColorStop(0.4, "rgba(255,255,255,.25)");
+      d.addColorStop(0.9, "rgba(190,40,100,.35)");
+      d.addColorStop(1, "rgba(255,255,255,.9)");
+      c.fillStyle = d;
+      c.beginPath();
+      c.arc(x, y, r, 0, 7);
+      c.fill();
+    });
+  },
+  croco,
+};
+const pleine = (cle: string, forme: Forme, accent: Decor[], secours: Modele): Modele[] => {
+  const m: Modele = { forme, peindre: peints[cle] };
+  return [m, secours, { ...m, decors: accent }, m, secours];
+};
+Object.assign(MODELES, {
+  leopard: pleine("leopard", "amande", [gemme(0.15)], blanche("amande", 360, 200)),
+  coeurs: pleine("coeurs", "amande", [{ type: "noeud", y: 0.3, taille: 1 }], rose()),
+  etoiles: pleine("etoiles", "stiletto", [gemme(0.12), gemme(0.24)], blanche("stiletto", 330, 170, [gemme(0.12)])),
+  rayures: pleine("rayures", "carre", [fleur("#ff5f9e", 0.42, 1)], rose()),
+  gouttes: pleine("gouttes", "amande", [gemme(0.14)], { forme: "amande", peindre: (c) => fond(c, "#ffc9da", "#ff86b4") }),
+  croco: pleine("croco", "carre", [gemme(0.14)], blanche("carre", 385, 270)),
+  bijoux: Array.from({ length: 5 }, (_, i) => blanche("stiletto", 330, 170, i % 2 ? [gemme(0.12), gemme(0.25, 0.1), gemme(0.25, -0.1)] : [gemme(0.14, 0, 1.5), gemme(0.3, 0.16), gemme(0.3, -0.16), gemme(0.42, 0, 1.8), gemme(0.55)])),
+  fleurs: [rose([fleur("#ffffff", 0.3, 0.8)]), rose(), rose([fleur("#ff4f93", 0.4, 1.2)]), rose([gemme(0.14)]), rose([fleur("#ffffff", 0.3, 0.8)])],
+});
+
 const TAILLES: Record<Forme, [demiLargeur: number, longueur: number]> = { amande: [0.33, 1.3], stiletto: [0.33, 1.42], carre: [0.32, 1.25], pied: [0.38, 0.82] };
 
 /** Demi-largeur de l'ongle à la hauteur v (0 = cuticule, 1 = pointe). */
@@ -135,8 +222,8 @@ export function atelierOngles() {
     return laques.get(couleur)!;
   };
 
-  return (slug: string, doigt: number) => {
-    const m = (MODELES[slug] ?? MODELES.simple)[doigt];
+  return (modele: string, doigt: number) => {
+    const m = (MODELES[modele] ?? MODELES.simple)[doigt];
     if (!matieres.has(m.peindre)) {
       const toile = document.createElement("canvas");
       toile.width = L;

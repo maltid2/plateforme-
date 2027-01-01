@@ -99,117 +99,39 @@
 .titre { font-size: clamp(2.9rem, 11.5vw, 4.5rem); font-variation-settings: "opsz" 28; }
 @media (min-width: 1024px) { .titre { font-size: clamp(4rem, 5.6vw, 6.5rem); } }
 
-/* Accueil : un plateau fixe, que le défilement fait avancer. --d va de 0 à 1 ;
-   --v : zoom sur ses ongles ; --e : les mains entrent ; --x : la photo s'efface ; --b : la phrase ;
-   --c : les mains sortent, les poses passent au centre une par une. */
-@property --d { syntax: "<number>"; inherits: true; initial-value: 0; }
-.accueil {
-  position: relative; height: 700svh;
-  --v: clamp(0, (var(--d) - 0.01) / 0.2, 1); --e: clamp(0, (var(--d) - 0.17) / 0.1, 1); --x: clamp(0, (var(--d) - 0.2) / 0.07, 1); --b: clamp(0, (var(--d) - 0.27) / 0.05, 1); --c: clamp(0, (var(--d) - 0.41) / 0.05, 1);
-}
-.plateau { position: sticky; top: 0; isolation: isolate; height: 100svh; min-height: 600px; overflow: hidden; background: var(--background); }
-.salle { position: absolute; inset: 0; overflow: hidden; }
-/* Le nom en fourrure, au fond */
-.nom-fond { position: absolute; inset: 4.4rem 0 auto; display: flex; flex-direction: column; align-items: center; opacity: calc(1 - var(--x)); transform: translate(calc(var(--px, 0) * 12px), calc(var(--py, 0) * 6px)) scale(calc(1 + var(--v) * 0.5)); }
+/* Accueil : le nom en fourrure au fond, elle devant */
+.accueil { display: flex; flex-direction: column; min-height: min(100svh, 62rem); padding-bottom: 2rem; }
+.accueil > :last-child { margin-block: auto; }
+.affiche { width: min(100vw, 142svh); margin: auto auto 1.5rem; }
+.nom-fond { display: flex; justify-content: center; }
 .nom-fond img { height: auto; filter: drop-shadow(0 10px 8px rgb(58 8 20 / 0.28)); }
-.nom-your { width: min(86vw, 45svh); } .nom-nailsk { width: min(99vw, 52svh); margin-top: -4vw; }
-/* Elle, devant : le point (--fx, --fy) de la photo se place au point visé de l'écran, agrandi --s fois */
-.perso { --hp: min(72svh, 156vw); --lp: calc(var(--hp) * 0.8943); --n: calc(var(--v) * var(--v));
-  --fx: calc(0.528 + 0.195 * var(--n)); --fy: calc(0.2 + 0.145 * var(--n)); --s: calc(1 + 2.9 * var(--n));
-  position: absolute; left: 0; top: 0; width: var(--lp); height: var(--hp); transform-origin: 0 0; filter: drop-shadow(0 0 18px rgb(58 8 20 / 0.22));
-  transform: translate(calc(50vw - var(--s) * var(--fx) * var(--lp) - var(--px, 0) * 8px), calc((100svh - 0.8 * var(--hp)) * (1 - var(--n)) + 50svh * var(--n) + var(--x) * var(--x) * 175svh - var(--s) * var(--fy) * var(--hp))) scale(var(--s)); }
-@media (min-width: 700px) { .perso { --hp: 80svh; } }
-@media (min-aspect-ratio: 1/1) { .nom-fond { flex-direction: row; justify-content: center; } .nom-your { width: 43.5vw; } .nom-nailsk { width: 55vw; margin: 0 0 0 -1.5vw; } .perso { --hp: min(78svh, 92vw); } }
-.accueil:not([data-etape="ouvert"]) :is(.nom-fond, .perso) { visibility: hidden; }
-.main { --a: clamp(0, (var(--d) - 0.18) / 0.23, 1); --hors: calc(1 - var(--e) + var(--c)); position: absolute; translate: calc(var(--dx) * 2.2 * var(--hors)) calc(var(--dy) * 2.2 * var(--hors)); height: var(--h); width: fit-content; outline-offset: -8px;
-  transform: translate(calc(var(--px, 0) * var(--p, 10px) + var(--ax) * (var(--a) * 1.3 - 0.3)), calc(var(--py, 0) * var(--p, 10px) + var(--ay) * (var(--a) * 1.3 - 0.3))) rotate(var(--r)) scale(calc(1 + var(--a) * 0.16)); }
-.main img { height: 100%; width: auto; max-width: none; filter: drop-shadow(0 14px 16px rgb(50 2 20 / 0.28)); transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.main:is(:hover, :focus-visible) img { transform: scale(1.06); }
-.accueil:not([data-etape="ouvert"]) .main { visibility: hidden; }
-.main-full-deco { --h: 30svh; --r: -14deg; --dx: -70%; --dy: -60%; --ax: 9vw; --ay: 1svh; top: 5svh; left: -13vw; --p: -9px; }
-.main-duo { --h: 31svh; --r: 34deg; --dx: 70%; --dy: -60%; --ax: -7vw; --ay: 4svh; top: 5svh; right: -8vw; }
-.main-french { --h: 27svh; --r: 4deg; --dx: 70%; --dy: 60%; --ax: -9vw; --ay: -7svh; bottom: 0; right: -14vw; --p: -9px; }
-.main-deco-1 { --h: 25svh; --r: 24deg; --dx: -70%; --dy: 60%; --ax: 9vw; --ay: -8svh; bottom: 0; left: -14vw; }
-@media (min-width: 700px) {
-  .main-full-deco { --h: min(56svh, 46vw); --ax: 9vw; left: -3vw; top: 1svh; }
-  .main-duo { --h: min(52svh, 42vw); --ax: -4vw; right: 0; top: -3svh; }
-  .main-deco-1 { --h: min(46svh, 38vw); --ax: 4vw; --ay: -3svh; bottom: -3svh; left: -2vw; }
-  .main-french { --h: min(50svh, 42vw); --ax: -4vw; --ay: -3svh; right: -2vw; bottom: -2svh; }
-}
-.acte { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-inline: 1.25rem; text-align: center; pointer-events: none; }
-.acte[inert] * { pointer-events: none; }
-.acte-nom { justify-content: flex-end; padding-bottom: 5svh; background: linear-gradient(transparent 62%, rgb(255 255 255 / 0.94) 82%); opacity: calc(1 - var(--v) * 2.4); transform: translateY(calc(var(--v) * 12svh)); }
-.acte-mains { opacity: calc(var(--b) - var(--c) * 3); transform: translateY(calc((1 - var(--b)) * 7svh - var(--c) * 7svh)); filter: drop-shadow(0 0 0.8rem var(--background)) drop-shadow(0 0 1.6rem var(--background)); }
-.acte-vedette { opacity: var(--c); }
-.viseur { position: absolute; left: 50%; top: 44%; width: min(84vw, 62svh); height: 47svh; translate: -50% -50%; scale: calc(1.5 - var(--c) * 0.5); }
-.viseur i { position: absolute; width: 2.6rem; height: 2.6rem; border: 2px solid var(--primary); }
-.viseur i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; }
-.viseur i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
-.viseur i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
-.viseur i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
-@media (min-width: 700px) { .viseur { width: min(80vw, 74svh); height: 60svh; } }
-/* Chaque pose passe au centre : elle arrive de droite, un reflet glisse dessus, puis elle sort à gauche */
-.vedette { position: absolute; inset: 0; }
-.vedette-main { position: absolute; left: 50%; top: 44%; height: 43svh; max-width: 86vw; translate: -50% -50%; transition: transform 0.75s cubic-bezier(0.2, 0.9, 0.25, 1); filter: drop-shadow(0 20px 22px rgb(50 2 20 / 0.28)); pointer-events: auto; }
-.vedette-main img { object-fit: contain; }
-.vedette-main::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.6) 50%, transparent 58%) 130% 0 / 260% 100% no-repeat; mask: var(--masque) center / contain no-repeat; }
-[data-place="apres"] .vedette-main { transform: translateX(115vw) rotate(24deg); }
-[data-place="avant"] .vedette-main { transform: translateX(-115vw) rotate(-24deg); }
-[data-place="centre"] .vedette-main::after { animation: reluire 1.1s ease-in-out 0.5s both; }
-@keyframes reluire { from { background-position: 130% 0; } to { background-position: -30% 0; } }
-.legende { position: absolute; inset-inline: 1.25rem; bottom: 9svh; transition: opacity 0.35s 0.25s; pointer-events: auto; }
-.vedette:not([data-place="centre"]) .legende { opacity: 0; transition: opacity 0.15s; pointer-events: none; }
-.etapes { position: absolute; bottom: 4.5svh; display: flex; gap: 0.6rem; }
-.etapes i { width: 2.2rem; height: 3px; background: var(--foreground); opacity: 0.35; transition: opacity 0.3s; }
-.etapes [data-ici] { opacity: 1; }
-@media (min-width: 700px) { .vedette-main { height: 54svh; } }
-.accueil:not([data-etape="ouvert"]) .apparait { visibility: hidden; }
-@media (prefers-reduced-motion: no-preference) {
-  .accueil[data-etape="ouvert"] .nom-your { animation: glisser-nom 1s cubic-bezier(0.2, 1.2, 0.4, 1) 0.1s both; }
-  .accueil[data-etape="ouvert"] .nom-nailsk { --cote: 110vw; animation: glisser-nom 1s cubic-bezier(0.2, 1.2, 0.4, 1) 0.3s both; }
-  .accueil[data-etape="ouvert"] .perso { animation: monter-elle 1s cubic-bezier(0.2, 0.9, 0.3, 1) 0.8s both; }
-  .accueil[data-etape="ouvert"] .apparait { animation: apparaitre 0.8s ease-out 1.5s both; }
-}
-@keyframes glisser-nom { from { translate: var(--cote, -110vw) 0; rotate: -8deg; } }
-@keyframes monter-elle { from { translate: 0 110svh; } }
+.nom-your { width: 43.5%; } .nom-nailsk { width: 55%; margin-left: -1.5%; }
+.fille { position: relative; display: block; width: 94%; height: auto; margin: -8.5% auto 0; }
+@media (max-aspect-ratio: 1/1) { .nom-fond { flex-direction: column; align-items: center; } .nom-your { width: 78%; } .nom-nailsk { width: 98%; margin: -4% 0 0; } .fille { width: 98%; margin-top: -13%; } }
+@media (prefers-reduced-motion: no-preference) { .nom-fond img { animation: souffle 5s ease-in-out infinite; transform-origin: 50% 90%; } }
+@keyframes souffle { 50% { transform: scaleY(1.012) skewX(-0.5deg); } }
 
-/* Le film finit sur un écran framboise, qui s'efface sur le blanc */
-.accueil[data-film] .plateau::after { content: ""; position: absolute; inset: 0; z-index: 40; background: var(--framboise); pointer-events: none; animation: eclaircir 0.7s ease-out both; }
-@keyframes eclaircir { to { opacity: 0; } }
+/* Encadrés des infos pratiques : l'icône ou le titre coupe le filet */
+.infos { display: grid; gap: 3.5rem 1.5rem; max-width: 72rem; margin-inline: auto; padding: 4rem 1.25rem 5rem; scroll-margin-top: 0; }
+.cadre { position: relative; border: 1.5px solid var(--framboise); padding: 2.6rem 1.1rem 1.6rem; text-align: center; }
+.cadre h2 { font-size: 1.6rem; }
+.cadre h2 svg { position: absolute; left: 50%; top: 0; width: 4.5rem; height: 2.6rem; translate: -50% -50%; background: var(--background); color: var(--framboise); }
+.cadre-titre h2 { position: absolute; left: 50%; top: 0; translate: -50% -50%; padding-inline: 1rem; background: var(--background); }
+@media (min-width: 700px) { .infos { grid-template-columns: repeat(6, 1fr); } .cadre { grid-column: span 3; } .cadre-tiers { grid-column: span 2; } }
 
-/* Entrée : le film couvre l'écran, puis laisse place au salon */
-.seuil { position: absolute; inset: 0; z-index: 20; overflow: hidden; background: #d9839c; }
-.seuil video { transition: opacity 0.4s; }
-.accueil[data-etape="porte"] .seuil video { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .seuil, .main, .acte-mains, .acte-vedette { display: none; } .accueil { height: auto; } }
-@keyframes apparaitre { from { opacity: 0; } }
-
-/* Ruban des poses */
-.collection-cadre { display: flex; flex-direction: column; justify-content: center; gap: 2rem; padding-block: 3rem; }
-.ruban { display: flex; gap: 1.25rem; width: 100%; padding-inline: 1.25rem; overflow-x: auto; }
-.ruban li { flex: none; width: min(68vw, 21rem); }
-.collection[data-defile] .collection-cadre { position: sticky; top: 0; height: 100svh; overflow: hidden; }
-.collection[data-defile] .ruban { width: max-content; overflow: visible; will-change: transform; }
-@media (min-width: 1024px) { .ruban { padding-inline: 2.5rem; gap: 1.75rem; } .ruban li { width: 24vw; } }
+/* Ruban des poses : des publications sur fond léopard */
+.collection { background: url(/leopard.webp) center / 1100px; }
+.collection-cadre { display: flex; flex-direction: column; }
+.ruban { display: flex; align-items: center; gap: 1.25rem; width: 100%; padding: 2rem 1.25rem; overflow-x: auto; }
+.ruban li { flex: none; width: min(70vw, 20rem, 42svh); }
+.collection[data-defile] .collection-cadre { position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: hidden; }
+.collection[data-defile] .ruban { flex: 1; width: max-content; overflow: visible; will-change: transform; }
+.publication { background: #fff; color: var(--encre); box-shadow: 0 14px 26px -8px rgb(20 8 6 / 0.6); }
+@media (min-width: 1024px) { .ruban { padding-inline: 2.5rem; gap: 1.75rem; } .ruban li { width: min(24vw, 40svh); } }
 
 /* Zone du levier, placée par la scène 3D */
 .prise { position: absolute; left: calc(var(--lx, 90%) - 56px); top: calc(var(--ly, 30%) - 56px); width: 112px; height: 190px; touch-action: none; cursor: grab; }
 .prise:active { cursor: grabbing; }
-
-/* Mains qui flottent */
-.mains { padding-block: 4rem 5rem; overflow: hidden; }
-.mains-vue { margin-top: -0.5rem; padding-block: 1rem; overflow-x: auto; scrollbar-width: none; }
-.mains-file { display: flex; align-items: flex-end; gap: clamp(1.5rem, 5vw, 5rem); width: max-content; padding-inline: 1.25rem; }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .mains { view-timeline: --mains; }
-    .mains-file { animation: glisser-mains linear both; animation-timeline: --mains; animation-range: entry 20% exit 60%; }
-    .mains-file li { animation: monter-main linear both; animation-timeline: --mains; animation-range: entry 10% cover 45%; }
-    .mains-file li:nth-child(even) { --bas: 45%; }
-  }
-}
-@keyframes glisser-mains { from { transform: translateX(6vw); } to { transform: translateX(-22vw); } }
-@keyframes monter-main { from { transform: translateY(var(--bas, 25%)) rotate(5deg); } }
 
 /* Fin du site : un rappel, comme sur un téléphone */
 .fin { position: relative; height: 100svh; min-height: 600px; overflow: hidden; background: #dd7c93; }
@@ -231,10 +153,6 @@
 .face-leopard { background: linear-gradient(rgb(20 8 6 / 0.72), rgb(20 8 6 / 0) 34% 46%, rgb(20 8 6 / 0.78) 74%), url(/leopard.webp) 30% 40% / 78%; color: #fff; }
 .or { background: linear-gradient(110deg, #a8741d, #f7dc8d 28%, #c9973a 52%, #fbe9ae 72%, #b07a22); }
 .case { aspect-ratio: 1; border: 0.35cqw solid var(--framboise); border-radius: 50%; }
-
-/* Encadrés des infos pratiques : l'icône et le titre coupent le filet */
-.cadre { position: relative; border: 1.5px solid var(--framboise); padding: 2.6rem 1.3rem 1.6rem; text-align: center; }
-.cadre svg { position: absolute; left: 50%; top: 0; width: 4.5rem; height: 2.6rem; translate: -50% -50%; background: var(--background); color: var(--framboise); }
 
 /* Bande léopard bordée de chrome, entre deux parties du site */
 .bande-leopard::before { content: ""; display: block; height: clamp(3rem, 7vw, 5.5rem); border-block: 5px solid; border-image: linear-gradient(90deg, #fff, #9d838d 22%, #fdf7f9 40%, #b39ca5 65%, #fff 82%, #a28a93) 1; background: url(/leopard.webp) center / 26rem; }

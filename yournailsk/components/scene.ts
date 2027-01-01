@@ -41,7 +41,7 @@ function toile(w: number, h: number, dessiner: (c: CanvasRenderingContext2D) => 
 }
 
 /** La machine à sous. `immobile` coupe les longues animations. */
-export async function creerScene(canvas: HTMLCanvasElement, slugs: string[], immobile: boolean) {
+export async function creerScene(canvas: HTMLCanvasElement, modeles: string[], immobile: boolean) {
   const rendu = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   rendu.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   rendu.toneMapping = THREE.ACESFilmicToneMapping;
@@ -52,8 +52,9 @@ export async function creerScene(canvas: HTMLCanvasElement, slugs: string[], imm
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 260);
 
   await document.fonts.load(`italic 500 100px ${POLICE}`);
-  const n = slugs.length;
-  const pas = (Math.PI * 2) / n;
+  // Huit ongles tiennent sur un rouleau ; les autres modèles prennent place côté caché à chaque tirage.
+  const CRANS = 8;
+  const pas = (Math.PI * 2) / CRANS;
 
   /* ---------- Machine ---------- */
   // Un tambour bombé à cinq rouleaux, un par doigt.
@@ -172,18 +173,23 @@ export async function creerScene(canvas: HTMLCanvasElement, slugs: string[], imm
   const rouleaux = [0, 1, 2, 3, 4].map((doigt) => {
     const g = new THREE.Group();
     g.add(new THREE.Mesh(cylindre, satin));
-    const ordre = slugs.map((_, i) => i).sort(() => Math.random() - 0.5);
-    ordre.forEach((p, i) => {
+    const ordre = modeles.map((_, i) => i).sort(() => Math.random() - 0.5);
+    const crans = Array.from({ length: CRANS }, (_, i) => {
       const axe = new THREE.Group();
-      const ongle = fabriquer(slugs[p], doigt);
-      ongle.position.z = RAYON;
       axe.rotation.x = -i * pas;
-      axe.add(ongle);
       g.add(axe);
+      return axe;
     });
+    const garnir = (cran: number, modele: number) => {
+      const ongle = fabriquer(modeles[modele], doigt);
+      ongle.position.z = RAYON;
+      crans[cran].clear();
+      crans[cran].add(ongle);
+    };
+    crans.forEach((_, i) => garnir(i, ordre[i]));
     g.position.x = (doigt - 2) * PAS_X;
     machine.add(g);
-    return { g, ordre };
+    return { g, garnir, devant: 0 };
   });
 
   // Levier
@@ -294,13 +300,24 @@ export async function creerScene(canvas: HTMLCanvasElement, slugs: string[], imm
       ecrire("Bonne chance");
       const bras = animer(260 * (1 - de / BAS) + 1, (p) => (levier.rotation.x = de + (BAS - de) * p)).then(() => animer(700, (p) => (levier.rotation.x = BAS * (1 - p)), rebond));
       await Promise.all(
-        rouleaux.map(({ g, ordre }, c) => {
+        rouleaux.map((r, c) => {
+          const { g, garnir } = r;
+          const cible = (r.devant + CRANS / 2) % CRANS;
+          const autres = modeles.map((_, k) => k).filter((k) => k !== i).sort(() => Math.random() - 0.5);
+          const visibles: number[] = [];
+          for (let k = 0; k < CRANS; k++) {
+            const ecart = Math.abs(((k - r.devant + CRANS + CRANS / 2) % CRANS) - CRANS / 2);
+            if (ecart > 2) garnir(k, k === cible ? i : autres[k]);
+            else visibles.push(k);
+          }
+          r.devant = cible;
           const depart = g.rotation.x % (Math.PI * 2);
-          const vers = Math.PI * 2 * (3 + c) + ordre.indexOf(i) * pas;
+          const vers = Math.PI * 2 * (3 + c) + cible * pas;
           const trop = 0.12;
           return animer(1500 + c * 420, (p) => {
             // Dépasse un peu le cran, puis revient s'y caler
             const roule = Math.min(1, p / 0.88);
+            if (roule > 0.3) visibles.splice(0).forEach((k) => garnir(k, autres[k]));
             const cale = Math.max(0, (p - 0.88) / 0.12);
             g.rotation.x = depart + (vers + trop - depart) * (1 - (1 - roule) ** 2.4) - trop * doux(cale);
           }, (t) => t).then(surArret);

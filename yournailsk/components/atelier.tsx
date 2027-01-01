@@ -61,6 +61,14 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
   const affiche = total === null ? (extras ? `Selon le modèle, ${supplement(extras)}` : "Selon le modèle") : euros(total);
   const paypal = `https://www.paypal.com/paypalme/${site.paypalMe}/${site.acompte}EUR`;
 
+  // La machine à sous envoie ici avec le motif tiré au sort.
+  useEffect(() => {
+    const m = new URLSearchParams(window.location.search).get("motif");
+    if (!m || !(m in MOTIFS)) return;
+    const image = requestAnimationFrame(() => setVoulu(m as Motif));
+    return () => cancelAnimationFrame(image);
+  }, []);
+
   useEffect(() => {
     if (etape !== "ongle") titre.current?.focus();
     window.scrollTo({ top: 0, behavior: "instant" });

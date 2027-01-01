@@ -40,13 +40,12 @@ Les photos sont réduites à 1600 px et leurs informations cachées (lieu, appar
 
 ## Composants
 
-- `components/accueil.tsx` : l'entrée (un film 3D), puis le logo entouré de quatre mains.
-- `components/collection.tsx` : toutes les poses sur un ruban qui avance de côté avec le défilement.
+- `components/accueil.tsx`, `entete.tsx` et `infos.tsx` : la photo d'accueil, le menu et les encadrés d'infos pratiques.
+- `components/collection.tsx` : les poses, présentées comme des publications Instagram sur fond léopard. Le bouton lecture apparaît sur celles qui ont une vidéo.
 - `components/machine.tsx`, `scene.ts` et `faux-ongles.ts` : la machine à sous en 3D, un rouleau par doigt. Les ongles de chaque pose sont dessinés dans `faux-ongles.ts`.
 - `components/admin.tsx`, `lib/preparer.ts` et `lib/medias.ts` : la page admin, la préparation des fichiers et leur lecture par le site.
 - `components/galerie.tsx` et `visuel.tsx` : la galerie, masquée tant qu'elle est vide.
 - `components/fin.tsx` : la dernière image, sur fond rose, avec le merci (`public/photos/fin.webp`).
-- `components/mains.tsx` : les mains détourées qui flottent (`public/mains/`).
 - `components/atelier.tsx` et `ongle.tsx` : la réservation (ongle à créer, formulaire, créneau, ticket d'acompte).
 
 Les couleurs (blanc, framboise, léopard, chrome) se changent en haut de `app/globals.css`. Les animations sont coupées si l'appareil est réglé sur « réduire les animations ».
@@ -60,10 +59,7 @@ Le site n'enregistre aucune donnée des clientes : le formulaire est transmis à
 
 ## Entrée du site
 
-L'entrée joue seule : un film rendu avec Blender, où la porte s'ouvre dans les nuages et où on la traverse (4 s, bouton « Passer »).
-Ensuite, un téléphone sonne. Le bouton « Décrocher », ou le défilement, joue la scène : elle répond, on zoome sur son visage, on glisse vers ses ongles, les quatre mains entrent, puis une pose est cadrée avec son bouton de réservation.
+Le site s'ouvre directement sur la photo d'accueil : le nom en fourrure (`public/your.webp` et `nailsk.webp`) au fond, la femme devant.
 
-`public/photos/premier-plan.webp` (la femme détourée de l'accueil) et `public/photos/fin.webp` ne sont pas versionnés : le dépôt est public et son accord n'est pas confirmé. Il faut les ajouter à la main avant la mise en ligne.
-L'entrée passe une fois par visite, et jamais si la visiteuse a réduit les animations.
-
-Les films d'ouverture sont dans `public/ouverture/` (`film-portrait.mp4` pour les téléphones, `film-paysage.mp4` pour les ordinateurs), les mains dans `public/mains/`.
+`public/photos/allongee.webp` (la femme de l'accueil) et `public/photos/fin.webp` ne sont pas versionnés : le dépôt est public et leur accord n'est pas confirmé. Il faut les ajouter à la main avant la mise en ligne.
+La photo d'accueil a été reconstituée : sur l'image reçue, des lettres la recouvraient. L'original sans lettres serait plus net.

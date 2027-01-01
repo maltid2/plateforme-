@@ -69,7 +69,7 @@ Le site n'enregistre aucune donnée des clientes : le formulaire est transmis à
 
 ## Entrée du site
 
-Le site s'ouvre directement sur la photo d'accueil : le nom en fourrure (`public/your.webp` et `nailsk.webp`) au fond, la femme devant.
+Page blanche, la femme apparaît, puis le nom en fourrure (`public/your.webp` et `nailsk.webp`) sort de derrière elle en devenant net. L'effet dure 2 secondes et ne se joue pas si l'appareil réduit les animations.
 
 `public/photos/allongee.webp` (la femme de l'accueil) et `public/photos/fin.webp` ne sont pas versionnés : le dépôt est public et leur accord n'est pas confirmé. Il faut les ajouter à la main avant la mise en ligne.
 La photo d'accueil a été détourée et agrandie avec Real-ESRGAN à partir de l'original de 1080 px.

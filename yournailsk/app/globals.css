@@ -109,6 +109,17 @@
 .fille { position: relative; display: block; width: 84%; height: auto; margin: -16% auto 0; }
 @media (max-aspect-ratio: 1/1) { .nom-fond { flex-direction: column; align-items: center; } .nom-your { width: 99%; aspect-ratio: 1275 / 480; } .nom-nailsk { width: 99.5%; aspect-ratio: 1665 / 585; margin: -4% 0 0; } .fille { width: 99%; margin-top: -25%; } }
 @media (prefers-reduced-motion: no-preference) { .nom-fond img { animation: souffle 5s ease-in-out infinite; transform-origin: 50% 90%; } }
+/* Ouverture : page blanche, elle apparaît, puis le nom grandit derrière elle en devenant net */
+@media (prefers-reduced-motion: no-preference) {
+  .accueil :is(.fille, .nom-fond, .mot) { opacity: 0; }
+  .accueil[data-pret] .fille { animation: paraitre 0.35s ease-out 0.15s both; }
+  .accueil[data-pret] .nom-fond { transform-origin: 50% 75%; animation: sortir 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.5s both; }
+  .accueil[data-pret] .mot { animation: nettete 0.6s ease-out 1.25s both; }
+  .accueil[data-pret] .mot + .mot { animation-delay: 1.5s; }
+}
+@keyframes paraitre { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sortir { from { opacity: 0; filter: blur(26px); transform: scale(0.72); } 45% { opacity: 0.75; } to { opacity: 1; filter: blur(0); transform: none; } }
+@keyframes nettete { from { opacity: 0; filter: blur(8px); } to { opacity: 1; filter: blur(0); } }
 @keyframes souffle { 50% { transform: scaleY(1.012) skewX(-0.5deg); } }
 
 /* Encadrés des infos pratiques : l'icône ou le titre coupe le filet */

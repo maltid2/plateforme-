@@ -4,7 +4,7 @@ import * as THREE from "three";
 export const RAYON = 2;
 
 /** Ordre des modèles dans /ongles.webp : trois ongles (a, b, c) par modèle, rangés sur huit colonnes. */
-const PLANCHE = ["simple", "french", "deco-1", "deco-2", "full-deco", "duo", "combo", "pedicure", "coeurs", "etoiles", "rayures", "fleurs", "blanc", "gouttes", "croco", "bijoux"];
+const PLANCHE = ["simple", "french", "deco-1", "deco-2", "full-deco", "duo", "combo", "pedicure", "tigre", "dentelle", "rayures", "fume", "aura", "bordeaux", "pois", "zebre"];
 const COLONNES = 8;
 const LIGNES = 6;
 /** Ongle porté par chaque doigt : le plus travaillé est au milieu. */

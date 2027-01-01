@@ -12,14 +12,14 @@ type Scene = Awaited<ReturnType<typeof creerScene>>;
 /** Tout ce que la machine peut tirer : les huit poses, puis des motifs à la mode sur les poses avec déco. */
 const TIRAGES: { slug: string; motif?: Motif }[] = [
   ...poses.map((p) => ({ slug: p.slug })),
-  { slug: "deco-1", motif: "coeurs" },
-  { slug: "deco-1", motif: "etoiles" },
+  { slug: "deco-2", motif: "tigre" },
+  { slug: "full-deco", motif: "dentelle" },
   { slug: "deco-1", motif: "rayures" },
-  { slug: "deco-1", motif: "fleurs" },
-  { slug: "deco-2", motif: "blanc" },
-  { slug: "deco-2", motif: "gouttes" },
-  { slug: "duo", motif: "croco" },
-  { slug: "full-deco", motif: "bijoux" },
+  { slug: "deco-2", motif: "fume" },
+  { slug: "deco-1", motif: "aura" },
+  { slug: "deco-1", motif: "bordeaux" },
+  { slug: "deco-1", motif: "pois" },
+  { slug: "deco-2", motif: "zebre" },
 ];
 
 /** Un tirage au hasard, jamais deux fois la même de suite. */

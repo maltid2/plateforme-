@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { IconArrowLeft, IconArrowsVertical } from "@tabler/icons-react";
 import { Badge } from "@/components/badge";
-import { COULEURS, HAUTEUR, MOTIFS, Ongle, type Couleur, type Motif } from "@/components/ongle";
+import { HAUTEUR, IconeMotif, MOTIFS, Ongle, type Motif } from "@/components/ongle";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -39,7 +39,6 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
   const [tire, setTire] = useState<number>();
   const [choix, setChoix] = useState<string[]>([]);
   const [voulu, setVoulu] = useState<Motif>(DEPART[pose.slug] ?? "french");
-  const [couleur, setCouleur] = useState<Couleur>();
   const [client, setClient] = useState(VIDE);
   const [erreur, setErreur] = useState<ReturnType<typeof erreurs>>({});
   const [adresse, setAdresse] = useState("");
@@ -56,6 +55,11 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
   const total = pose.prix === null ? null : pose.prix + extras;
   const affiche = total === null ? (extras ? `Selon le modèle, ${supplement(extras)}` : "Selon le modèle") : euros(total);
   const paypal = `https://www.paypal.com/paypalme/${site.paypalMe}/${site.acompte}EUR`;
+
+  // Les décors sont chargés d'avance, pour que l'ongle change dès qu'on touche un motif.
+  useEffect(() => {
+    if (deco) for (const m of Object.keys(MOTIFS)) new Image().src = `/motifs/${m}.webp`;
+  }, [deco]);
 
   // La machine à sous envoie ici avec le motif tiré au sort.
   useEffect(() => {
@@ -107,7 +111,7 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
       // Ordre des questions à respecter dans Calendly (voir README).
       a1: telephoneInternational(client.telephone),
       a2: client.insta.trim(),
-      a3: [pose.nom, ...retenues.map((o) => o.nom), ...(motif ? [`Motif ${MOTIFS[motif].toLowerCase()}`] : []), ...(couleur ? [`Couleur ${COULEURS[couleur].nom.toLowerCase()}`] : []), total === null ? "prix selon le modèle" : `total ${total} €`].join(", "),
+      a3: [pose.nom, ...retenues.map((o) => o.nom), ...(motif ? [`Motif ${MOTIFS[motif].toLowerCase()}`] : []), total === null ? "prix selon le modèle" : `total ${total} €`].join(", "),
     };
     Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, v));
     setAdresse(u.toString());
@@ -170,7 +174,7 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
               onPointerUp={() => setTire(undefined)}
               onPointerCancel={() => setTire(undefined)}
             >
-              <Ongle slug={pose.slug} bout={tire ?? crans[cran]} amande={choix.includes("amande")} choix={choix} motif={motif} couleur={couleur} />
+              <Ongle slug={pose.slug} bout={tire ?? crans[cran]} amande={choix.includes("amande")} choix={choix} motif={motif} />
               {tailles.length > 0 && (
                 <>
                   <span aria-hidden className="pointer-events-none absolute left-1/2 grid size-11 -translate-x-1/2 -translate-y-full place-items-center bg-primary text-primary-foreground" style={{ top: `calc(${((tire ?? crans[cran]) / HAUTEUR) * 100}% - 8px)`, transition: tire === undefined ? "top .3s" : undefined }}>
@@ -195,26 +199,15 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
 
           <div className="z-10 flex flex-col justify-end border-t bg-background px-5 pt-5 pb-5 lg:min-h-[calc(100svh-4.3rem)] lg:justify-center lg:border-0 lg:bg-transparent lg:px-10">
             <h1 className="text-5xl lg:text-[clamp(3.5rem,5vw,6rem)]">{tailles.length ? "Tirez" : "Créez"} <em className="accent">{tailles.length ? "sur l’ongle." : "votre ongle."}</em></h1>
-            <p className="mt-2 lg:mt-3 lg:text-lg">{tailles.length ? `Choisissez la longueur, la couleur${deco ? ", le motif," : ""} puis les options.` : "Choisissez la couleur, puis les options."}</p>
-            <div className="mt-4" role="radiogroup" aria-label="Couleur souhaitée">
-              <p aria-hidden className="mb-2 font-medium">Couleur souhaitée : <span className="text-primary">{couleur ? COULEURS[couleur].nom : "celle du modèle"}</span></p>
-              <div className="couleurs">
-                {[undefined, ...(Object.keys(COULEURS) as Couleur[])].map((c) => (
-                  <label key={c ?? "modele"} className="group/couleur relative block size-11 shrink-0 cursor-pointer">
-                    <input type="radio" name="couleur" className="sr-only" aria-label={c ? COULEURS[c].nom : "Celle du modèle"} checked={couleur === c} onChange={() => setCouleur(c)} />
-                    <span className={`pastille ${c ? "" : "pastille-modele"}`} style={c && { backgroundColor: COULEURS[c].teinte }} />
-                  </label>
-                ))}
-              </div>
-            </div>
+            <p className="mt-2 lg:mt-3 lg:text-lg">{tailles.length ? `Choisissez la longueur, ${deco ? "le motif, puis les options." : "puis touchez les options à ajouter."}` : "Touchez les options à ajouter."}</p>
             {deco && (
               <div className="mt-4" role="radiogroup" aria-label="Motif souhaité">
                 <p aria-hidden className="mb-2 font-medium">Motif souhaité</p>
                 <div className="motifs">
                   {(Object.keys(MOTIFS) as Motif[]).map((m) => (
-                    <label key={m} className="group/motif relative w-17 shrink-0 cursor-pointer text-center text-sm lg:w-[3.3rem]">
+                    <label key={m} className="group/motif relative w-17 shrink-0 cursor-pointer text-center text-sm lg:w-[3.05rem] lg:text-xs">
                       <input type="radio" name="motif" className="sr-only" checked={voulu === m} onChange={() => setVoulu(m)} />
-                      <span className="block overflow-hidden border-2 border-transparent bg-muted p-1 group-has-checked/motif:border-primary group-has-focus-visible/motif:outline-3 group-has-focus-visible/motif:outline-ring"><Ongle slug={pose.slug} bout={120} amande choix={[]} motif={m} vignette /></span>
+                      <span className="block overflow-hidden border-2 border-transparent bg-muted p-1 group-has-checked/motif:border-primary group-has-focus-visible/motif:outline-3 group-has-focus-visible/motif:outline-ring"><IconeMotif motif={m} /></span>
                       <span className="mt-1 block group-has-checked/motif:font-semibold">{MOTIFS[m]}</span>
                     </label>
                   ))}
@@ -242,7 +235,7 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
               )}
             </div>
             <p className="mt-1 text-sm lg:text-base">
-              Dessin indicatif, couleur{deco && " et motif"} à confirmer au rendez-vous. {pret ? pose.acompte && `Acompte de ${euros(site.acompte)} à la réservation, non remboursable.` : "Vous choisirez à nouveau la pose et les options sur l’agenda en ligne."}
+              Dessin indicatif{deco && ", motif à confirmer au rendez-vous"}. {pret ? pose.acompte && `Acompte de ${euros(site.acompte)} à la réservation, non remboursable.` : "Vous choisirez à nouveau la pose et les options sur l’agenda en ligne."}
             </p>
           </div>
         </div>
@@ -273,14 +266,14 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
       {etape === "ticket" && (
         <div className="mx-auto w-full max-w-md grow px-5 pt-6 pb-8">
           <h1 ref={titre} tabIndex={-1} className="pb-6 text-6xl text-white outline-none">{pose.acompte ? "C’est presque" : "C’est"} <em className="font-medium italic">réservé.</em></h1>
-          <Ticket motif={motif} couleur={couleur} pose={pose} lignes={retenues} total={total} lien={paypal} prenom={client.prenom} />
+          <Ticket motif={motif} pose={pose} lignes={retenues} total={total} lien={paypal} prenom={client.prenom} />
         </div>
       )}
     </main>
   );
 }
 
-function Ticket({ pose, motif, couleur, lignes, total, lien, prenom }: { pose: Pose; motif?: Motif; couleur?: Couleur; lignes: Option[]; total: number | null; lien: string; prenom: string }) {
+function Ticket({ pose, motif, lignes, total, lien, prenom }: { pose: Pose; motif?: Motif; lignes: Option[]; total: number | null; lien: string; prenom: string }) {
   const [secondes, setSecondes] = useState(ATTENTE);
   const [arrache, setArrache] = useState(false);
 
@@ -308,7 +301,6 @@ function Ticket({ pose, motif, couleur, lignes, total, lien, prenom }: { pose: P
             <div className={rang}><dt>{pose.nom}</dt><dd className="shrink-0">{pose.prix === null ? "Sur modèle" : euros(pose.prix)}</dd></div>
             {lignes.map((l) => <div key={l.id} className={rang}><dt>{l.nom}</dt><dd className="shrink-0">{supplement(l.prix)}</dd></div>)}
             {motif && <div className={rang}><dt>Motif souhaité</dt><dd className="text-right">{MOTIFS[motif]}</dd></div>}
-            {couleur && <div className={rang}><dt>Couleur souhaitée</dt><dd className="text-right">{COULEURS[couleur].nom}</dd></div>}
             {total !== null && (
               <>
                 <div className={`${rang} mt-4 text-2xl`}><dt>Total</dt><dd>{euros(total)}</dd></div>
@@ -338,4 +330,4 @@ function Ticket({ pose, motif, couleur, lignes, total, lien, prenom }: { pose: P
 const COURT: Record<string, string> = { amande: "Amande ou stiletto", milk: "Résine milk", fleur: "Fleur 3D", art1: "Nail art niveau 1" };
 
 /** Motif proposé au départ, pour les prestations avec déco. */
-const DEPART: Record<string, Motif> = { "deco-1": "fleurs", "deco-2": "blanc", "full-deco": "bijoux", duo: "coeurs" };
+const DEPART: Record<string, Motif> = { "deco-1": "fleurs", "deco-2": "tigre", "full-deco": "dentelle", duo: "rayures" };

@@ -10,6 +10,8 @@ export const site = {
   instagram: "https://www.instagram.com/your_nailsk",
   tiktok: "https://www.tiktok.com/@your_nailsk",
   acompte: 5,
+  /** Affiché sur une carte de fidélité pleine (10 tampons). */
+  cadeau: "Un cadeau vous attend",
   /** Identifiant PayPal.Me, sans l'adresse complète. Ex. : "yournailsk" */
   paypalMe: process.env.NEXT_PUBLIC_PAYPAL_ME ?? "",
   /** Agenda actuel, utilisé tant que Calendly et PayPal ne sont pas renseignés. */

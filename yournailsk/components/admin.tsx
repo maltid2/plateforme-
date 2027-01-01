@@ -2,36 +2,19 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { IconArrowLeft, IconArrowRight, IconPhotoPlus, IconTrash } from "@tabler/icons-react";
+import { IconArrowLeft, IconArrowRight, IconPhotoPlus } from "@tabler/icons-react";
+import { base, champ, Confirmer, expliquer, grand, petit } from "@/components/admin-outils";
+import { Fidelite } from "@/components/fidelite";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Visuel } from "@/components/visuel";
-import { adminActif, COLONNES, supabaseCle, supabaseUrl, type Media } from "@/lib/medias";
+import { adminActif, COLONNES, type Media } from "@/lib/medias";
 import { preparer } from "@/lib/preparer";
 import { poses, site } from "@/lib/site";
 
 const LONGUEUR = 12;
 const FORMATS = "image/*,video/mp4,video/quicktime";
-const champ = "h-13 bg-transparent px-4 text-lg!";
-const grand = "h-13 px-6 text-lg!";
-const petit = "h-11 gap-2 px-4 text-base!";
-
-let client: SupabaseClient | undefined;
-const base = () => (client ??= createClient(supabaseUrl, supabaseCle));
-
-/** Message clair à partir d'une erreur de Supabase ou du navigateur. */
-function expliquer(e: unknown) {
-  const { message = "", code = "", status = 0 } = (e ?? {}) as { message?: string; code?: string; status?: number };
-  if (/invalid login/i.test(message)) return "Mot de passe incorrect.";
-  if (status === 429 || /rate limit/i.test(message)) return "Trop d’essais. Attendez quelques minutes, puis réessayez.";
-  if (/fetch|network/i.test(message)) return "Pas de connexion. Vérifiez Internet, puis réessayez.";
-  if (code === "42501" || /row-level security|jwt/i.test(message)) return "Votre session a expiré. Déconnectez-vous, puis reconnectez-vous.";
-  if (/exceeded|too large/i.test(message)) return "Ce fichier est trop lourd, ou l’espace de stockage est plein.";
-  if (/different from the old/i.test(message)) return "Choisissez un mot de passe différent de l’ancien.";
-  return message && /[éèà’]/.test(message) ? message : "Ça n’a pas marché. Réessayez dans un instant.";
-}
 
 export function Admin() {
   const [etat, setEtat] = useState<"attente" | "connexion" | "nouveau" | "ouvert">("attente");
@@ -96,7 +79,7 @@ function Connexion() {
   }
 
   return (
-    <Cadre titre="Vos photos.">
+    <Cadre titre="Votre espace.">
       <form onSubmit={entrer} noValidate>
         {/* Permet au téléphone de retenir le mot de passe avec le bon compte */}
         <input type="email" name="email" autoComplete="username" value={site.email} readOnly hidden />
@@ -152,6 +135,7 @@ function Panneau() {
   const [message, setMessage] = useState("");
   const [occupe, setOccupe] = useState(false);
   const [reglage, setReglage] = useState(false);
+  const [onglet, setOnglet] = useState<"photos" | "cartes">(() => (new URLSearchParams(window.location.search).has("carte") ? "cartes" : "photos"));
 
   useEffect(() => {
     lire().then(setMedias).catch((e) => setMessage(expliquer(e)));
@@ -262,6 +246,13 @@ function Panneau() {
         </section>
       )}
 
+      <nav aria-label="Parties de l’administration" className="mt-4 grid max-w-lg grid-cols-2 border-[1.5px] border-primary">
+        {([["photos", "Photos et vidéos"], ["cartes", "Cartes de fidélité"]] as const).map(([cle, nom]) => (
+          <button key={cle} type="button" aria-current={onglet === cle ? "page" : undefined} onClick={() => { setOnglet(cle); setMessage(""); }} className="min-h-12 px-2 font-medium aria-[current]:bg-primary aria-[current]:text-primary-foreground">{nom}</button>
+        ))}
+      </nav>
+
+      {onglet === "cartes" ? <Fidelite dire={setMessage} /> : <>
       <h1 className="mt-8 text-5xl lg:text-7xl">Vos photos.</h1>
       <p className="mt-3 max-w-xl text-lg">Ce que vous changez ici est visible tout de suite sur le site. Vidéos : 50 Mo au plus, sans le son dans la page.</p>
 
@@ -314,6 +305,8 @@ function Panneau() {
         ))}
       </ul>
 
+      </>}
+
       <p role="status" className={message ? "fixed inset-x-0 bottom-0 z-20 border-t bg-background px-5 py-4 text-center text-lg text-primary" : "sr-only"}>{message}</p>
     </main>
   );
@@ -337,21 +330,6 @@ function Choisir({ texte, nom, occupe, plusieurs, principal, recevoir }: { texte
         }}
       />
     </label>
-  );
-}
-
-/** Deux appuis pour une action qui efface quelque chose. */
-function Confirmer({ texte, question, nom, icone, occupe, faire }: { texte: string; question: string; nom: string; icone?: boolean; occupe: boolean; faire: () => void }) {
-  const [sur, setSur] = useState(false);
-  useEffect(() => {
-    if (!sur) return;
-    const t = setTimeout(() => setSur(false), 5000);
-    return () => clearTimeout(t);
-  }, [sur]);
-  return (
-    <Button variant={sur ? "default" : "ghost"} disabled={occupe} aria-label={sur ? `${question} : ${nom}` : nom} className={`w-full ${petit} px-2`} onClick={() => { if (sur) faire(); setSur(!sur); }}>
-      {icone && <IconTrash className="size-5" />}{sur ? question : texte}
-    </Button>
   );
 }
 

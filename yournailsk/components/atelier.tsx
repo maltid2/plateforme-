@@ -9,6 +9,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { duree, euros, site, supplement, type Option, type Pose } from "@/lib/site";
+import { telephoneInternational, telephoneValide } from "@/lib/telephone";
 
 type Etape = "ongle" | "vous" | "creneau" | "ticket";
 type Client = { prenom: string; nom: string; telephone: string; email: string; insta: string };
@@ -18,17 +19,11 @@ const ATTENTE = 8;
 /** Hauteur du bout de l'ongle dans le dessin, de la plus courte à la plus longue. */
 const CRANS: Record<number, number[]> = { 0: [250], 2: [225, 100], 4: [235, 178, 118, 52] };
 
-/** 06 12 34 56 78 devient +33612345678, le format attendu par Calendly. */
-function telephoneInternational(saisie: string) {
-  const n = saisie.replace(/[^\d+]/g, "").replace(/^00/, "+");
-  return n.startsWith("0") ? `+33${n.slice(1)}` : n;
-}
-
 function erreurs(c: Client) {
   const e: Partial<Record<keyof Client, string>> = {};
   if (!c.prenom.trim()) e.prenom = "Indiquez votre prénom.";
   if (!c.nom.trim()) e.nom = "Indiquez votre nom.";
-  if (!/^\+\d{9,15}$/.test(telephoneInternational(c.telephone))) e.telephone = "Indiquez un numéro complet, par exemple 06 12 34 56 78.";
+  if (!telephoneValide(c.telephone)) e.telephone = "Indiquez un numéro complet, par exemple 06 12 34 56 78.";
   if (!/^\S+@\S+\.\S+$/.test(c.email.trim())) e.email = "Indiquez une adresse e-mail complète.";
   return e;
 }

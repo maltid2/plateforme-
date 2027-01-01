@@ -152,7 +152,9 @@
 .face-rose { background: linear-gradient(125deg, #f0a5bf, #df7fa0 55%, #ec9ab6); color: #fff; }
 .face-leopard { background: linear-gradient(rgb(20 8 6 / 0.72), rgb(20 8 6 / 0) 34% 46%, rgb(20 8 6 / 0.78) 74%), url(/leopard.webp) 30% 40% / 78%; color: #fff; }
 .or { background: linear-gradient(110deg, #a8741d, #f7dc8d 28%, #c9973a 52%, #fbe9ae 72%, #b07a22); }
-.case { aspect-ratio: 1; border: 0.35cqw solid var(--framboise); border-radius: 50%; }
+.carte-fixe { position: relative; } .carte-fixe .face-dos { transform: none; }
+.tampon { width: 52%; fill: var(--framboise); transform-origin: center; animation: poser 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; rotate: 8deg; }
+.case { display: grid; place-items: center; aspect-ratio: 1; border: 0.35cqw solid var(--framboise); border-radius: 50%; }
 
 /* Bande léopard bordée de chrome, entre deux parties du site */
 .bande-leopard::before { content: ""; display: block; height: clamp(3rem, 7vw, 5.5rem); border-block: 5px solid; border-image: linear-gradient(90deg, #fff, #9d838d 22%, #fdf7f9 40%, #b39ca5 65%, #fff 82%, #a28a93) 1; background: url(/leopard.webp) center / 26rem; }

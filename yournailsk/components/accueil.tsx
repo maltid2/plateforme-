@@ -16,7 +16,7 @@ export function Accueil() {
           <Image src="/your.webp" alt="" width={1275} height={450} loading="eager" draggable={false} className="nom-your" />
           <Image src="/nailsk.webp" alt="" width={1665} height={450} loading="eager" draggable={false} className="nom-nailsk" />
         </div>
-        <Image src="/photos/allongee.webp" alt="" width={2347} height={1051} loading="eager" fetchPriority="high" draggable={false} className="fille" />
+        <Image src="/photos/allongee.webp" alt="" width={2510} height={1156} loading="eager" fetchPriority="high" draggable={false} className="fille" />
       </div>
       <div className="px-5 text-center">
         <p className="mx-auto max-w-[21rem] text-xl text-pretty lg:max-w-none">Pose d’ongles en résine à {site.ville}, à&nbsp;partir&nbsp;de&nbsp;{euros(PREMIER_PRIX)}.</p>

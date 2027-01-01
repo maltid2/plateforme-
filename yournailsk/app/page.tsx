@@ -1,4 +1,6 @@
+import { IconCalendarCheck, IconCash, IconClock, IconMapPin, IconUsers } from "@tabler/icons-react";
 import { Accueil } from "@/components/accueil";
+import { Cartes } from "@/components/cartes";
 import { Collection } from "@/components/collection";
 import { Fin } from "@/components/fin";
 import { Galerie } from "@/components/galerie";
@@ -25,18 +27,10 @@ const retards = [
 ];
 
 const regles = [
-  {
-    titre: "Acompte",
-    texte: `Un acompte de ${euros(site.acompte)} se règle par PayPal au moment de réserver. Il est déduit du prix final et n’est pas remboursable.`,
-  },
-  {
-    titre: "Planning",
-    texte: "Les disponibilités de la semaine sont mises à jour chaque samedi.",
-  },
-  {
-    titre: "Accompagnateur",
-    texte: "Merci de venir seule ou seul : les accompagnateurs ne sont pas autorisés.",
-  },
+  { titre: "Planning", Icone: IconCalendarCheck, texte: "Les disponibilités de la semaine sont mises à jour chaque samedi." },
+  { titre: "Acompte", Icone: IconCash, texte: `Un acompte de ${euros(site.acompte)} se règle par PayPal au moment de réserver. Il est déduit du prix final et n’est pas remboursable.` },
+  { titre: "Accompagnateur", Icone: IconUsers, texte: "Merci de venir seule ou seul : les accompagnateurs ne sont pas autorisés." },
+  { titre: "Localisation", Icone: IconMapPin, texte: `Je suis basée à ${site.ville}, dans le Val-de-Marne. L’adresse exacte vous est communiquée à la fin de la réservation.` },
 ];
 
 export default function Page() {
@@ -49,30 +43,24 @@ export default function Page() {
         <Galerie />
         <Machine />
         <Mains />
+        <Cartes />
 
         <section id="avant-de-venir" className="bande-leopard">
           <div className="px-5 pt-16 pb-20 lg:px-10 lg:pt-24">
           <h2 className="titre">Avant <em className="accent">de venir.</em></h2>
-          <dl className="mt-10 grid gap-8 md:grid-cols-3 md:gap-12">
-            {regles.map((r) => (
-              <div key={r.titre}>
-                <dt className="font-heading text-3xl text-primary">{r.titre}</dt>
-                <dd className="mt-2 max-w-sm leading-relaxed">{r.texte}</dd>
+          <dl className="mt-16 grid gap-x-6 gap-y-12 md:grid-cols-2 xl:grid-cols-5">
+            {regles.map(({ titre, Icone, texte }) => (
+              <div key={titre} className="cadre">
+                <dt className="font-heading text-2xl"><Icone aria-hidden stroke={1.4} />{titre}</dt>
+                <dd className="mx-auto mt-3 max-w-xs leading-relaxed">{texte}</dd>
               </div>
             ))}
-          </dl>
-          <h3 className="mt-14 font-heading text-3xl text-primary">En cas de retard</h3>
-          <dl className="mt-4 grid gap-3 sm:grid-cols-4">
-            {retards.map((r, i) => (
-              <div
-                key={r.quand}
-                className="flex items-baseline justify-between gap-4 border-t-4 py-4 sm:block"
-                style={{ borderColor: ["#eda6b0", "#d13a55", "#951745", "#3a0814"][i] }}
-              >
-                <dt>{r.quand}</dt>
-                <dd className="text-right text-lg sm:mt-2 sm:text-left sm:text-xl">{r.effet}</dd>
-              </div>
-            ))}
+            <div className="cadre md:max-xl:col-span-2">
+              <dt className="font-heading text-2xl"><IconClock aria-hidden stroke={1.4} />Retard</dt>
+              <dd className="mt-3">
+                <ul>{retards.map((r) => <li key={r.quand} className="mx-auto flex max-w-xs justify-between gap-3 py-1 text-left"><span>{r.quand}</span><strong className="text-right font-semibold text-primary">{r.effet}</strong></li>)}</ul>
+              </dd>
+            </div>
           </dl>
           </div>
         </section>

@@ -14,7 +14,7 @@ const MAINS = [
 /** Grand titre derrière lequel montent les mains, puis elles glissent de côté. */
 export function Mains() {
   return (
-    <section aria-labelledby="titre-mains" className="mains nuit">
+    <section aria-labelledby="titre-mains" className="mains">
       <h2 id="titre-mains" className="px-5 text-center text-[clamp(3.8rem,17vw,5rem)] lg:text-[clamp(5rem,10vw,11rem)]">À vous <em className="accent">de choisir.</em></h2>
       <div className="mains-vue" tabIndex={0} role="region" aria-label="Modèles à faire défiler">
         <ul className="mains-file">

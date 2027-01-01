@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { IconArrowLeft, IconArrowsVertical } from "@tabler/icons-react";
-import { HAUTEUR, Ongle } from "@/components/ongle";
+import { Badge } from "@/components/badge";
+import { HAUTEUR, MOTIFS, Ongle, type Motif } from "@/components/ongle";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -42,12 +43,16 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
   const [cran, setCran] = useState(0);
   const [tire, setTire] = useState<number>();
   const [choix, setChoix] = useState<string[]>([]);
+  const [voulu, setVoulu] = useState<Motif>(DEPART[pose.slug] ?? "french");
   const [client, setClient] = useState(VIDE);
   const [erreur, setErreur] = useState<ReturnType<typeof erreurs>>({});
   const [adresse, setAdresse] = useState("");
   const scene = useRef<HTMLDivElement>(null);
   const titre = useRef<HTMLHeadingElement>(null);
 
+  // Le motif se choisit quand la prestation comprend une déco ; son modèle exact se confirme au rendez-vous.
+  const deco = pose.slug in DEPART || choix.includes("art1");
+  const motif: Motif | undefined = deco ? voulu : undefined;
   const pret = Boolean(calendly && (site.paypalMe || !pose.acompte));
   const taille = tailles[cran];
   const retenues: Option[] = [...(taille ? [{ ...taille, nom: `Taille ${taille.nom}` }] : []), ...options.filter((o) => choix.includes(o.id))];
@@ -88,7 +93,7 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
     const params = {
       embed_domain: window.location.hostname,
       embed_type: "Inline",
-      background_color: "fffaf0",
+      background_color: "ffffff",
       text_color: "3a0814",
       primary_color: "951745",
       name: `${client.prenom.trim()} ${client.nom.trim()}`,
@@ -98,7 +103,7 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
       // Ordre des questions à respecter dans Calendly (voir README).
       a1: telephoneInternational(client.telephone),
       a2: client.insta.trim(),
-      a3: [pose.nom, ...retenues.map((o) => o.nom), total === null ? "prix selon le modèle" : `total ${total} €`].join(", "),
+      a3: [pose.nom, ...retenues.map((o) => o.nom), ...(motif ? [`Motif ${MOTIFS[motif].toLowerCase()}`] : []), total === null ? "prix selon le modèle" : `total ${total} €`].join(", "),
     };
     Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, v));
     setAdresse(u.toString());
@@ -107,20 +112,22 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
 
   const champ = (id: keyof Client, nom: string, props: React.ComponentProps<"input"> = {}) => (
     <div>
-      <Label htmlFor={id} className="mb-2 text-base">{nom}</Label>
-      <Input
-        id={id}
-        className="h-13 border-primary bg-transparent px-4 text-lg! aria-invalid:border-2 aria-invalid:border-primary"
-        value={client[id]}
-        onChange={(e) => {
-          setClient({ ...client, [id]: e.target.value });
-          setErreur({ ...erreur, [id]: undefined });
-        }}
-        aria-invalid={Boolean(erreur[id])}
-        aria-describedby={erreur[id] ? `${id}-erreur` : undefined}
-        {...props}
-      />
-      {erreur[id] && <p id={`${id}-erreur`} className="mt-1.5 font-medium text-primary">{erreur[id]}</p>}
+      <div className="flex items-end gap-2">
+        <Label htmlFor={id} className="w-18 shrink-0 pb-1.5 sm:w-24 font-(family-name:--font-ticket) text-base font-bold uppercase">{nom}</Label>
+        <Input
+          id={id}
+          className="ecrit h-12 min-w-0 rounded-none border-0 border-b-2 border-foreground/60 bg-transparent px-1 text-[1.1rem]! sm:text-xl! shadow-none focus-visible:border-primary focus-visible:ring-0 aria-invalid:border-primary aria-invalid:ring-0"
+          value={client[id]}
+          onChange={(e) => {
+            setClient({ ...client, [id]: e.target.value });
+            setErreur({ ...erreur, [id]: undefined });
+          }}
+          aria-invalid={Boolean(erreur[id])}
+          aria-describedby={erreur[id] ? `${id}-erreur` : undefined}
+          {...props}
+        />
+      </div>
+      {erreur[id] && <p id={`${id}-erreur`} className="mt-1 font-medium text-primary">{erreur[id]}</p>}
     </div>
   );
 
@@ -128,7 +135,7 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
   const retour = precedente[etape];
 
   return (
-    <main className="flex min-h-svh flex-col">
+    <main className={`flex min-h-svh flex-col overflow-x-clip ${etape === "vous" ? "table-papier" : etape === "ticket" ? "bg-(--rose)" : ""}`}>
       <div key={etape} aria-hidden className="rideau">
         {Array.from({ length: 6 }, (_, i) => <span key={i} style={{ "--i": i } as React.CSSProperties} />)}
       </div>
@@ -143,11 +150,11 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
       </div>
 
       {etape === "ongle" && (
-        <div className="grid grow lg:grid-cols-2">
-          <div className="flex justify-center overflow-hidden pt-2 lg:items-end">
+        <div className="grid grow grid-cols-[minmax(0,1fr)] lg:grid-cols-2 lg:items-start">
+          <div className="flex justify-center overflow-hidden pt-2 lg:sticky lg:top-0 lg:h-[calc(100svh-4.3rem)] lg:items-end">
             <div
               ref={scene}
-              className={`relative h-[42svh] min-h-[290px] select-none max-lg:-translate-x-8 lg:h-[84svh] ${tailles.length ? "cursor-ns-resize touch-none" : ""}`}
+              className={`relative h-[42svh] min-h-[290px] select-none max-lg:-translate-x-8 lg:h-[82svh] ${tailles.length ? "cursor-ns-resize touch-none" : ""}`}
               style={{ aspectRatio: `300 / ${HAUTEUR}` }}
               onPointerDown={(e) => {
                 if (!tailles.length || (e.target as HTMLElement).closest("label")) return;
@@ -163,7 +170,7 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
               onPointerUp={() => setTire(undefined)}
               onPointerCancel={() => setTire(undefined)}
             >
-              <Ongle slug={pose.slug} bout={tire ?? crans[cran]} amande={choix.includes("amande")} choix={choix} />
+              <Ongle slug={pose.slug} bout={tire ?? crans[cran]} amande={choix.includes("amande")} choix={choix} motif={motif} />
               {tailles.length > 0 && (
                 <>
                   <span aria-hidden className="pointer-events-none absolute left-1/2 grid size-11 -translate-x-1/2 -translate-y-full place-items-center bg-primary text-primary-foreground" style={{ top: `calc(${((tire ?? crans[cran]) / HAUTEUR) * 100}% - 8px)`, transition: tire === undefined ? "top .3s" : undefined }}>
@@ -186,9 +193,23 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
             </div>
           </div>
 
-          <div className="z-10 flex flex-col justify-end border-t bg-background px-5 pt-5 pb-5 lg:justify-center lg:border-0 lg:bg-transparent lg:px-10">
-            <h1 className="text-5xl lg:text-[clamp(4rem,6.6vw,7.5rem)]">{tailles.length ? "Tirez" : "Créez"} <em className="accent">{tailles.length ? "sur l’ongle." : "votre ongle."}</em></h1>
-            <p className="mt-2 lg:mt-5 lg:text-lg">{tailles.length ? "Choisissez la longueur, puis touchez les options à ajouter." : "Touchez les options à ajouter."}</p>
+          <div className="z-10 flex flex-col justify-end border-t bg-background px-5 pt-5 pb-5 lg:min-h-[calc(100svh-4.3rem)] lg:justify-center lg:border-0 lg:bg-transparent lg:px-10">
+            <h1 className="text-5xl lg:text-[clamp(3.5rem,5vw,6rem)]">{tailles.length ? "Tirez" : "Créez"} <em className="accent">{tailles.length ? "sur l’ongle." : "votre ongle."}</em></h1>
+            <p className="mt-2 lg:mt-3 lg:text-lg">{tailles.length ? `Choisissez la longueur, ${deco ? "le motif, puis les options." : "puis touchez les options à ajouter."}` : "Touchez les options à ajouter."}</p>
+            {deco && (
+              <div className="mt-4" role="radiogroup" aria-label="Motif souhaité">
+                <p aria-hidden className="mb-2 font-medium">Motif souhaité</p>
+                <div className="motifs">
+                  {(Object.keys(MOTIFS) as Motif[]).map((m) => (
+                    <label key={m} className="group/motif relative w-17 shrink-0 cursor-pointer text-center text-sm lg:w-[3.3rem]">
+                      <input type="radio" name="motif" className="sr-only" checked={voulu === m} onChange={() => setVoulu(m)} />
+                      <span className="block overflow-hidden border-2 border-transparent bg-muted p-1 group-has-checked/motif:border-primary group-has-focus-visible/motif:outline-3 group-has-focus-visible/motif:outline-ring"><Ongle slug={pose.slug} bout={120} amande choix={[]} motif={m} vignette /></span>
+                      <span className="mt-1 block group-has-checked/motif:font-semibold">{MOTIFS[m]}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
             {options.length > 0 && (
               <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Options">
                 {options.map((o) => {
@@ -201,8 +222,8 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
                 })}
               </div>
             )}
-            <div className="sticky bottom-0 -mx-5 mt-2 flex items-center justify-between gap-4 bg-background px-5 py-3 lg:static lg:mx-0 lg:mt-8 lg:bg-transparent lg:px-0">
-              <p aria-live="polite" className={`font-heading leading-none text-primary ${total === null ? "text-3xl lg:text-5xl" : "text-6xl lg:text-8xl"}`}>{affiche}</p>
+            <div className="sticky bottom-0 -mx-5 mt-2 flex items-center justify-between gap-4 bg-background px-5 py-3 lg:static lg:mx-0 lg:mt-4 lg:bg-transparent lg:px-0">
+              <p aria-live="polite" className={`font-heading leading-none text-primary ${total === null ? "text-3xl lg:text-5xl" : "text-6xl lg:text-7xl"}`}>{affiche}</p>
               {pret ? (
                 <Button className="h-14 px-7 text-lg!" onClick={() => setEtape("vous")}>Continuer</Button>
               ) : (
@@ -210,23 +231,23 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
               )}
             </div>
             <p className="mt-1 text-sm lg:text-base">
-              Dessin indicatif. {pret ? pose.acompte && `Acompte de ${euros(site.acompte)} à la réservation, non remboursable.` : "Vous choisirez à nouveau la pose et les options sur l’agenda en ligne."}
+              Dessin indicatif{deco && ", motif à confirmer au rendez-vous"}. {pret ? pose.acompte && `Acompte de ${euros(site.acompte)} à la réservation, non remboursable.` : "Vous choisirez à nouveau la pose et les options sur l’agenda en ligne."}
             </p>
           </div>
         </div>
       )}
 
       {etape === "vous" && (
-        <form onSubmit={reserver} noValidate className="mx-auto flex w-full max-w-2xl grow flex-col gap-5 px-5 pt-6 pb-6 lg:justify-center">
-          <h1 ref={titre} tabIndex={-1} className="pb-2 text-5xl outline-none lg:text-7xl">Vos <em className="accent">informations.</em></h1>
-          <div className="grid gap-5 sm:grid-cols-2">
+        <form onSubmit={reserver} noValidate className="mx-auto flex w-full max-w-xl grow flex-col px-4 pt-5 pb-8 lg:justify-center">
+          <h1 ref={titre} tabIndex={-1} className="text-center text-5xl outline-none lg:text-7xl">Vos <em className="accent">informations.</em></h1>
+          <Badge photo={pose.photo} alt={pose.alt} cadrage={pose.cadrage} nom={pose.nom}>
             {champ("prenom", "Prénom", { autoComplete: "given-name", required: true })}
             {champ("nom", "Nom", { autoComplete: "family-name", required: true })}
-          </div>
-          {champ("telephone", "Téléphone", { type: "tel", autoComplete: "tel", required: true })}
-          {champ("email", "E-mail", { type: "email", autoComplete: "email", required: true })}
-          {champ("insta", "Votre pseudo Insta (facultatif)", { autoCapitalize: "none", spellCheck: false })}
-          <Button type="submit" className="mt-2 h-14 w-full text-lg!">Choisir mon créneau</Button>
+            {champ("telephone", "Tél.", { type: "tel", autoComplete: "tel", required: true })}
+            {champ("email", "E-mail", { type: "email", autoComplete: "email", required: true })}
+            {champ("insta", "Insta", { autoCapitalize: "none", spellCheck: false, placeholder: "facultatif" })}
+          </Badge>
+          <Button type="submit" className="mt-8 h-14 w-full text-lg!">Choisir mon créneau</Button>
         </form>
       )}
 
@@ -240,15 +261,15 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
 
       {etape === "ticket" && (
         <div className="mx-auto w-full max-w-md grow px-5 pt-6 pb-8">
-          <h1 ref={titre} tabIndex={-1} className="pb-6 text-6xl outline-none">{pose.acompte ? "C’est presque" : "C’est"} <em className="accent">réservé.</em></h1>
-          <Ticket pose={pose} lignes={retenues} total={total} lien={paypal} prenom={client.prenom} />
+          <h1 ref={titre} tabIndex={-1} className="pb-6 text-6xl text-white outline-none">{pose.acompte ? "C’est presque" : "C’est"} <em className="font-medium italic">réservé.</em></h1>
+          <Ticket motif={motif} pose={pose} lignes={retenues} total={total} lien={paypal} prenom={client.prenom} />
         </div>
       )}
     </main>
   );
 }
 
-function Ticket({ pose, lignes, total, lien, prenom }: { pose: Pose; lignes: Option[]; total: number | null; lien: string; prenom: string }) {
+function Ticket({ pose, motif, lignes, total, lien, prenom }: { pose: Pose; motif?: Motif; lignes: Option[]; total: number | null; lien: string; prenom: string }) {
   const [secondes, setSecondes] = useState(ATTENTE);
   const [arrache, setArrache] = useState(false);
 
@@ -264,25 +285,30 @@ function Ticket({ pose, lignes, total, lien, prenom }: { pose: Pose; lignes: Opt
     return () => clearTimeout(t);
   }, [arrache, lien]);
 
-  const rang = "flex justify-between gap-4 py-1.5";
+  const rang = "flex justify-between gap-4 py-1";
   return (
     <>
       <div className="fente-imprimante" />
       <div className="sortie">
         <div className={`ticket ${arrache ? "ticket-arrache" : ""}`}>
-          <p className="font-heading text-3xl">Your_nailsk</p>
-          <p className="mt-1">Rendez-vous de {prenom}</p>
-          <dl className="mt-4 border-t-2 border-dashed border-current pt-3">
-            <div className={rang}><dt>{pose.nom}</dt><dd>{pose.prix === null ? "Selon le modèle" : euros(pose.prix)}</dd></div>
-            {lignes.map((l) => <div key={l.id} className={rang}><dt>{l.nom}</dt><dd>{supplement(l.prix)}</dd></div>)}
+          <p className="text-center text-2xl leading-tight">Réservation<br />de {prenom}</p>
+          <p aria-hidden className="mx-auto mt-3 grid size-9 place-items-center rounded-full bg-current"><span className="text-xs font-bold text-white">YN</span></p>
+          <dl className="mt-5">
+            <div className={rang}><dt>{pose.nom}</dt><dd className="shrink-0">{pose.prix === null ? "Sur modèle" : euros(pose.prix)}</dd></div>
+            {lignes.map((l) => <div key={l.id} className={rang}><dt>{l.nom}</dt><dd className="shrink-0">{supplement(l.prix)}</dd></div>)}
+            {motif && <div className={rang}><dt>Motif souhaité</dt><dd className="text-right">{MOTIFS[motif]}</dd></div>}
             {total !== null && (
-              <div className="mt-3 border-t-2 border-dashed border-current pt-3">
-                <div className={rang}><dt>Total estimé</dt><dd>{euros(total)}</dd></div>
-                <div className={rang}><dt>Reste à payer sur place</dt><dd>{euros(total - site.acompte)}</dd></div>
-                <div className="flex items-end justify-between gap-4 pt-3 font-heading"><dt className="text-2xl">Acompte à régler</dt><dd className="text-6xl leading-none">{euros(site.acompte)}</dd></div>
-              </div>
+              <>
+                <div className={`${rang} mt-4 text-2xl`}><dt>Total</dt><dd>{euros(total)}</dd></div>
+                <div className={rang}><dt>Reste à payer sur place</dt><dd className="shrink-0">{euros(total - site.acompte)}</dd></div>
+                <div className={`${rang} text-xl font-bold`}><dt>Acompte à régler</dt><dd className="shrink-0">{euros(site.acompte)}</dd></div>
+              </>
             )}
           </dl>
+          <hr />
+          <p className="text-center text-3xl font-bold tracking-wide text-[#c02f6b]">Yournailsk</p>
+          <div aria-hidden className="code-barres mx-auto mt-4 w-40" />
+          <p className="mt-3 text-center text-sm">{new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</p>
         </div>
       </div>
       {pose.acompte ? (
@@ -298,3 +324,6 @@ function Ticket({ pose, lignes, total, lien, prenom }: { pose: Pose; lignes: Opt
 }
 
 const COURT: Record<string, string> = { amande: "Amande ou stiletto", milk: "Résine milk", fleur: "Fleur 3D", art1: "Nail art niveau 1" };
+
+/** Motif proposé au départ, pour les prestations avec déco. */
+const DEPART: Record<string, Motif> = { "deco-1": "fleurs", "deco-2": "leopard", "full-deco": "bijoux", duo: "coeurs" };

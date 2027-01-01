@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import "@fontsource-variable/bodoni-moda/opsz.css";
 import "@fontsource-variable/bodoni-moda/opsz-italic.css";
 import "@fontsource-variable/figtree";
+import "@fontsource/courier-prime/latin-400.css";
+import "@fontsource/courier-prime/latin-700.css";
+import "@fontsource/nothing-you-could-do/latin-400.css";
 import "./globals.css";
 
 export const metadata: Metadata = {

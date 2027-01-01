@@ -9,6 +9,8 @@
   --color-foreground: var(--foreground);
   --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
   --font-heading: "Bodoni Moda Variable", "Bodoni 72", Didot, serif;
+  --font-ticket: "Courier Prime", "Courier New", monospace;
+  --font-main: "Nothing You Could Do", "Segoe Script", cursive;
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -21,36 +23,24 @@
   --radius-lg: 0px;
 }
 
-/* Framboise, bordeaux et crème ; le rose et le léopard restent au logo et au téléphone. */
+/* Fond blanc, framboise pour les boutons et les accents, léopard et rose pour les images. */
 :root {
   color-scheme: light;
   --framboise: #951745;
   --bordeaux: #55091e;
   --encre: #3a0814;
   --chrome: linear-gradient(180deg, #fff, #e6d8de 28%, #8d747d 50%, #f8f1f4 56%, #cdb9c1 80%, #fff);
-  --background: #fffaf0;
+  --rose: #bd7482;
+  --background: #ffffff;
   --foreground: var(--encre);
   --primary: var(--framboise);
-  --primary-foreground: #fffceb;
+  --primary-foreground: #ffffff;
   --accentue: var(--framboise);
-  --muted: #f8e8df;
+  --muted: #fbeaf0;
   --destructive: #8a0018;
   --border: rgb(149 23 69 / 0.35);
   --input: var(--framboise);
   --ring: var(--encre);
-}
-/* Les parties sur fond framboise : textes crème, accents dorés, boutons crème */
-.nuit {
-  --background: var(--framboise);
-  --foreground: #fffceb;
-  --primary: #fffceb;
-  --primary-foreground: #6b0b2b;
-  --accentue: #f6dd9a;
-  --muted: #7d0f38;
-  --border: rgb(255 252 235 / 0.4);
-  --ring: #f6dd9a;
-  background: var(--background);
-  color: var(--foreground);
 }
 .accent { font-style: italic; font-weight: 500; color: var(--accentue); }
 
@@ -79,26 +69,26 @@
 .pose-decor { transform-box: fill-box; transform-origin: center; animation: poser 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 @keyframes poser { from { transform: scale(0) rotate(-90deg); } }
 
-/* Ticket d'acompte */
+/* Ticket de réservation, imprimé sur fond rose */
 .fente-imprimante { height: 14px; background: var(--chrome); position: relative; z-index: 1; }
-.sortie { overflow: hidden; padding: 0 14px 30px; }
-.ticket {
-  --d: 12px;
-  position: relative;
-  isolation: isolate;
-  background: var(--framboise);
-  padding: 28px 22px 40px;
-  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--d)) 100%;
-  animation: imprimer 1.6s steps(14) 0.5s both;
-}
-.ticket::before {
-  content: "";
-  position: absolute;
-  inset: 0 2px 3px;
-  z-index: -1;
-  background: #fffceb;
-  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--d)) 100%;
-}
+.sortie { overflow: hidden; padding: 0 14px 34px; }
+.ticket { --d: 7px; background: #fff url(/papier.webp) center / 700px; padding: 30px 22px 34px; font-family: var(--font-ticket); text-transform: uppercase; font-size: 1.02rem; line-height: 1.3; color: #1c1416;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--d)) 100%; animation: imprimer 1.9s steps(18) 0.5s both; }
+.ticket hr { margin-block: 1rem; border: 0; border-top: 3px dotted currentColor; }
+.code-barres { height: 58px; background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 5px, currentColor 5px 9px, transparent 9px 11px, currentColor 11px 12px, transparent 12px 16px, currentColor 16px 19px, transparent 19px 22px); }
+
+/* Badge de la cliente, posé sur du papier froissé */
+.table-papier { background: #f7f5f3 url(/papier.webp) center top / 1000px; }
+.badge { position: relative; margin-top: 7.5rem; border: 1px solid rgb(120 110 125 / 0.35); border-radius: 18px; padding: 2.4rem 0.9rem 0.9rem; transform-origin: 50% -5rem; rotate: -1.2deg;
+  background: linear-gradient(115deg, rgb(255 255 255 / 0.85), rgb(226 224 234 / 0.55) 30%, rgb(255 255 255 / 0.8) 52%, rgb(214 212 224 / 0.5)); box-shadow: 0 22px 34px -14px rgb(58 8 20 / 0.35), inset 0 0 0 3px rgb(255 255 255 / 0.7); animation: pendre 1.5s cubic-bezier(0.3, 0.8, 0.4, 1) 0.35s both; }
+.badge-carte { background: #fffefa; border-radius: 6px; padding: 1.25rem 1.1rem 1.1rem; box-shadow: 0 1px 4px rgb(58 8 20 / 0.25); }
+.badge-clip { position: absolute; left: 50%; top: -7rem; width: 3.1rem; height: 9rem; translate: -50% 0; }
+.badge-decor { position: absolute; pointer-events: none; }
+.perles { display: flex; gap: 0.3rem; }
+.perles span { display: grid; place-items: center; width: 1.9rem; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #f3e9ee 60%, #d3c3cb); box-shadow: 0 2px 4px rgb(58 8 20 / 0.35); font-weight: 700; font-size: 0.95rem; color: #1c1416; }
+.perles span:nth-child(odd) { transform: translateY(3px) rotate(-9deg); } .perles span:nth-child(even) { transform: translateY(-3px) rotate(7deg); }
+.ecrit { font-family: var(--font-main); }
+@keyframes pendre { 0% { transform: translateY(-60px) rotate(9deg); opacity: 0; } 35% { opacity: 1; transform: rotate(-5deg); } 60% { transform: rotate(2.6deg); } 82% { transform: rotate(-1deg); } }
 .ticket-arrache { animation: arracher 0.7s ease-in both; }
 @keyframes imprimer { from { transform: translateY(-101%); } }
 @keyframes arracher { to { transform: translate(18%, 130%) rotate(14deg); opacity: 0; } }
@@ -109,39 +99,31 @@
 .titre { font-size: clamp(2.9rem, 11.5vw, 4.5rem); font-variation-settings: "opsz" 28; }
 @media (min-width: 1024px) { .titre { font-size: clamp(4rem, 5.6vw, 6.5rem); } }
 
-/* Accueil : le logo */
-.enseigne img { width: min(84vw, 34rem); height: auto; }
-@media (min-width: 1024px) { .enseigne img { width: min(46vw, 82svh); } }
-
 /* Accueil : un plateau fixe, que le défilement fait avancer. --d va de 0 à 1 ;
-   --a : le combiné se lève ; --w : elle arrive ; --v : zoom sur le visage ; --n : on glisse vers ses ongles ;
-   --e : les mains entrent ; --x : elle sort ; --b : la phrase ; --c : les mains sortent, les poses passent au centre une par une. */
+   --v : zoom sur ses ongles ; --e : les mains entrent ; --x : la photo s'efface ; --b : la phrase ;
+   --c : les mains sortent, les poses passent au centre une par une. */
 @property --d { syntax: "<number>"; inherits: true; initial-value: 0; }
 .accueil {
-  position: relative; height: 880svh;
-  --a: clamp(0, (var(--d) - 0) / 0.104, 1); --w: clamp(0, (var(--d) - 0.028) / 0.09, 1); --v: clamp(0, (var(--d) - 0.131) / 0.104, 1);
-  --n: clamp(0, (var(--d) - 0.277) / 0.111, 1); --e: clamp(0, (var(--d) - 0.36) / 0.08, 1); --x: clamp(0, (var(--d) - 0.435) / 0.075, 1); --b: clamp(0, (var(--d) - 0.5) / 0.05, 1); --c: clamp(0, (var(--d) - 0.6) / 0.05, 1);
+  position: relative; height: 700svh;
+  --v: clamp(0, (var(--d) - 0.01) / 0.2, 1); --e: clamp(0, (var(--d) - 0.17) / 0.1, 1); --x: clamp(0, (var(--d) - 0.2) / 0.07, 1); --b: clamp(0, (var(--d) - 0.27) / 0.05, 1); --c: clamp(0, (var(--d) - 0.41) / 0.05, 1);
 }
-.plateau { position: sticky; top: 0; isolation: isolate; height: 100svh; min-height: 600px; overflow: hidden; }
-.salle { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(circle at 50% 42%, #b01c54, var(--framboise) 48%, #6f0d31); }
-/* Le téléphone */
-.telephone { --t: min(94vw, 46svh); position: absolute; left: 50%; top: 53svh; width: var(--t); height: var(--t); translate: -50% -50%; }
-.telephone img { filter: drop-shadow(0 26px 26px rgb(50 2 20 / 0.45)); }
-.combine { transform-origin: 50% 30%; transform: translate(calc(var(--a) * 22vw), calc(var(--a) * (0.35 + 0.65 * var(--a)) * -105svh)) rotate(calc(var(--a) * -48deg)); }
-.corps { transform: translateY(calc(var(--a) * var(--a) * 95svh)); }
-/* Elle : le point (--fx, --fy) de la photo se place au point (--tx, --ty) de l'écran, agrandi --s fois */
-.perso { --hp: min(84svh, 138vw); --lp: calc(var(--hp) * 0.8943);
-  --fx: calc(0.528 + 0.195 * var(--n)); --fy: calc(0.2 + 0.145 * var(--n)); --s: calc(1 + 0.62 * var(--v) + 2 * var(--n) * var(--n));
-  position: absolute; left: 0; top: 0; width: var(--lp); height: var(--hp); transform-origin: 0 0;
-  transform: translate(calc(50vw - var(--s) * var(--fx) * var(--lp)), calc((100svh - 0.79 * var(--hp)) * (1 - var(--v)) + 36svh * var(--v) + 12svh * var(--n) + (1 - var(--w)) * (1 - var(--w)) * 105svh + var(--x) * var(--x) * 175svh - var(--s) * var(--fy) * var(--hp))) scale(var(--s)); }
-/* Le même cadrage, bouche fermée. Au « Allô ? », on alterne les deux photos sans fondu : elle parle. */
-.accueil[data-parle] .visage { opacity: 0; animation: parler 0.56s steps(1) both; }
-@keyframes parler { 0% { opacity: 0; } 32% { opacity: 1; } 58%, 100% { opacity: 0; } }
-.accueil:not([data-etape="ouvert"]) .perso { visibility: hidden; }
-@media (min-width: 1024px) { .telephone { --t: min(50vw, 88svh); left: 73%; top: 54%; } .perso { --hp: 92svh; } }
-.main { --a: clamp(0, (var(--d) - 0.37) / 0.23, 1); --hors: calc(1 - var(--e) + var(--c)); position: absolute; translate: calc(var(--dx) * 2.2 * var(--hors)) calc(var(--dy) * 2.2 * var(--hors)); height: var(--h); width: fit-content; outline-offset: -8px;
+.plateau { position: sticky; top: 0; isolation: isolate; height: 100svh; min-height: 600px; overflow: hidden; background: var(--background); }
+.salle { position: absolute; inset: 0; overflow: hidden; }
+/* Le nom en fourrure, au fond */
+.nom-fond { position: absolute; inset: 4.4rem 0 auto; display: flex; flex-direction: column; align-items: center; opacity: calc(1 - var(--x)); transform: translate(calc(var(--px, 0) * 12px), calc(var(--py, 0) * 6px)) scale(calc(1 + var(--v) * 0.5)); }
+.nom-fond img { height: auto; filter: drop-shadow(0 10px 8px rgb(58 8 20 / 0.28)); }
+.nom-your { width: min(86vw, 45svh); } .nom-nailsk { width: min(99vw, 52svh); margin-top: -4vw; }
+/* Elle, devant : le point (--fx, --fy) de la photo se place au point visé de l'écran, agrandi --s fois */
+.perso { --hp: min(72svh, 156vw); --lp: calc(var(--hp) * 0.8943); --n: calc(var(--v) * var(--v));
+  --fx: calc(0.528 + 0.195 * var(--n)); --fy: calc(0.2 + 0.145 * var(--n)); --s: calc(1 + 2.9 * var(--n));
+  position: absolute; left: 0; top: 0; width: var(--lp); height: var(--hp); transform-origin: 0 0; filter: drop-shadow(0 0 18px rgb(58 8 20 / 0.22));
+  transform: translate(calc(50vw - var(--s) * var(--fx) * var(--lp) - var(--px, 0) * 8px), calc((100svh - 0.8 * var(--hp)) * (1 - var(--n)) + 50svh * var(--n) + var(--x) * var(--x) * 175svh - var(--s) * var(--fy) * var(--hp))) scale(var(--s)); }
+@media (min-width: 700px) { .perso { --hp: 80svh; } }
+@media (min-aspect-ratio: 1/1) { .nom-fond { flex-direction: row; justify-content: center; } .nom-your { width: 43.5vw; } .nom-nailsk { width: 55vw; margin: 0 0 0 -1.5vw; } .perso { --hp: min(78svh, 92vw); } }
+.accueil:not([data-etape="ouvert"]) :is(.nom-fond, .perso) { visibility: hidden; }
+.main { --a: clamp(0, (var(--d) - 0.18) / 0.23, 1); --hors: calc(1 - var(--e) + var(--c)); position: absolute; translate: calc(var(--dx) * 2.2 * var(--hors)) calc(var(--dy) * 2.2 * var(--hors)); height: var(--h); width: fit-content; outline-offset: -8px;
   transform: translate(calc(var(--px, 0) * var(--p, 10px) + var(--ax) * (var(--a) * 1.3 - 0.3)), calc(var(--py, 0) * var(--p, 10px) + var(--ay) * (var(--a) * 1.3 - 0.3))) rotate(var(--r)) scale(calc(1 + var(--a) * 0.16)); }
-.main img { height: 100%; width: auto; max-width: none; filter: drop-shadow(0 16px 20px rgb(50 2 20 / 0.5)); transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.main img { height: 100%; width: auto; max-width: none; filter: drop-shadow(0 14px 16px rgb(50 2 20 / 0.28)); transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .main:is(:hover, :focus-visible) img { transform: scale(1.06); }
 .accueil:not([data-etape="ouvert"]) .main { visibility: hidden; }
 .main-full-deco { --h: 30svh; --r: -14deg; --dx: -70%; --dy: -60%; --ax: 9vw; --ay: 1svh; top: 5svh; left: -13vw; --p: -9px; }
@@ -156,8 +138,7 @@
 }
 .acte { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-inline: 1.25rem; text-align: center; pointer-events: none; }
 .acte[inert] * { pointer-events: none; }
-.acte-nom { opacity: calc(1 - var(--a) * 1.9); transform: translateY(calc(var(--a) * -14svh)) scale(calc(1 + var(--a) * 0.25)); }
-.acte-parole { justify-content: flex-end; padding-bottom: 9svh; opacity: calc(clamp(0, (var(--d) - 0.16) / 0.03, 1) - clamp(0, (var(--d) - 0.277) / 0.034, 1)); background: linear-gradient(transparent 52%, rgb(85 9 30 / 0.9) 82%); }
+.acte-nom { justify-content: flex-end; padding-bottom: 5svh; background: linear-gradient(transparent 62%, rgb(255 255 255 / 0.94) 82%); opacity: calc(1 - var(--v) * 2.4); transform: translateY(calc(var(--v) * 12svh)); }
 .acte-mains { opacity: calc(var(--b) - var(--c) * 3); transform: translateY(calc((1 - var(--b)) * 7svh - var(--c) * 7svh)); filter: drop-shadow(0 0 0.8rem var(--background)) drop-shadow(0 0 1.6rem var(--background)); }
 .acte-vedette { opacity: var(--c); }
 .viseur { position: absolute; left: 50%; top: 44%; width: min(84vw, 62svh); height: 47svh; translate: -50% -50%; scale: calc(1.5 - var(--c) * 0.5); }
@@ -169,7 +150,7 @@
 @media (min-width: 700px) { .viseur { width: min(80vw, 74svh); height: 60svh; } }
 /* Chaque pose passe au centre : elle arrive de droite, un reflet glisse dessus, puis elle sort à gauche */
 .vedette { position: absolute; inset: 0; }
-.vedette-main { position: absolute; left: 50%; top: 44%; height: 43svh; max-width: 86vw; translate: -50% -50%; transition: transform 0.75s cubic-bezier(0.2, 0.9, 0.25, 1); filter: drop-shadow(0 22px 26px rgb(50 2 20 / 0.5)); pointer-events: auto; }
+.vedette-main { position: absolute; left: 50%; top: 44%; height: 43svh; max-width: 86vw; translate: -50% -50%; transition: transform 0.75s cubic-bezier(0.2, 0.9, 0.25, 1); filter: drop-shadow(0 20px 22px rgb(50 2 20 / 0.28)); pointer-events: auto; }
 .vedette-main img { object-fit: contain; }
 .vedette-main::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.6) 50%, transparent 58%) 130% 0 / 260% 100% no-repeat; mask: var(--masque) center / contain no-repeat; }
 [data-place="apres"] .vedette-main { transform: translateX(115vw) rotate(24deg); }
@@ -182,21 +163,25 @@
 .etapes i { width: 2.2rem; height: 3px; background: var(--foreground); opacity: 0.35; transition: opacity 0.3s; }
 .etapes [data-ici] { opacity: 1; }
 @media (min-width: 700px) { .vedette-main { height: 54svh; } }
-.accueil:not([data-etape="ouvert"]) :is(.apparait, .enseigne) { visibility: hidden; }
+.accueil:not([data-etape="ouvert"]) .apparait { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
-  .accueil[data-etape="ouvert"] .telephone { animation: poser-telephone 0.8s cubic-bezier(0.2, 1.3, 0.4, 1) both, sonner 2.6s linear 1s 7; }
-  .accueil[data-etape="ouvert"] .enseigne { animation: arriver-logo 0.9s cubic-bezier(0.2, 1.3, 0.4, 1) 0.1s both; }
-  .accueil[data-etape="ouvert"] .apparait { animation: apparaitre 0.8s ease-out 0.7s both; }
+  .accueil[data-etape="ouvert"] .nom-your { animation: glisser-nom 1s cubic-bezier(0.2, 1.2, 0.4, 1) 0.1s both; }
+  .accueil[data-etape="ouvert"] .nom-nailsk { --cote: 110vw; animation: glisser-nom 1s cubic-bezier(0.2, 1.2, 0.4, 1) 0.3s both; }
+  .accueil[data-etape="ouvert"] .perso { animation: monter-elle 1s cubic-bezier(0.2, 0.9, 0.3, 1) 0.8s both; }
+  .accueil[data-etape="ouvert"] .apparait { animation: apparaitre 0.8s ease-out 1.5s both; }
 }
-@keyframes arriver-logo { from { opacity: 0; transform: scale(0.82); } }
+@keyframes glisser-nom { from { translate: var(--cote, -110vw) 0; rotate: -8deg; } }
+@keyframes monter-elle { from { translate: 0 110svh; } }
+
+/* Le film finit sur un écran framboise, qui s'efface sur le blanc */
+.accueil[data-film] .plateau::after { content: ""; position: absolute; inset: 0; z-index: 40; background: var(--framboise); pointer-events: none; animation: eclaircir 0.7s ease-out both; }
+@keyframes eclaircir { to { opacity: 0; } }
 
 /* Entrée : le film couvre l'écran, puis laisse place au salon */
 .seuil { position: absolute; inset: 0; z-index: 20; overflow: hidden; background: #d9839c; }
 .seuil video { transition: opacity 0.4s; }
 .accueil[data-etape="porte"] .seuil video { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .seuil, .perso, .main, .acte-parole, .acte-mains, .acte-vedette { display: none; } .accueil { height: auto; } }
-@keyframes poser-telephone { from { opacity: 0; scale: 0.7; } }
-@keyframes sonner { 0%, 46%, 100% { transform: none; } 3%, 11%, 19%, 27%, 35%, 43% { transform: rotate(-2.2deg) translate(-3px, -3px); } 7%, 15%, 23%, 31%, 39% { transform: rotate(2.2deg) translate(3px, 1px); } }
+@media (prefers-reduced-motion: reduce) { .seuil, .main, .acte-mains, .acte-vedette { display: none; } .accueil { height: auto; } }
 @keyframes apparaitre { from { opacity: 0; } }
 
 /* Ruban des poses */
@@ -226,12 +211,35 @@
 @keyframes glisser-mains { from { transform: translateX(6vw); } to { transform: translateX(-22vw); } }
 @keyframes monter-main { from { transform: translateY(var(--bas, 25%)) rotate(5deg); } }
 
-/* Fin du site */
+/* Fin du site : un rappel, comme sur un téléphone */
 .fin { position: relative; height: 100svh; min-height: 600px; overflow: hidden; background: #dd7c93; }
-.fin-phrase { position: absolute; left: 50%; top: 64%; width: min(92vw, 80svh); translate: -50% -50%; border: 2px solid var(--framboise); background: rgb(255 252 235 / 0.94); padding: 0.75em 0.9em; text-align: center; text-wrap: balance; font-family: var(--font-heading); font-size: clamp(1.3rem, 3.3svh, 2.4rem); line-height: 1.2; font-variation-settings: "opsz" 11; }
+.rappel { position: absolute; left: 50%; top: 56%; width: min(88vw, 24rem); translate: -50% -50%; overflow: hidden; border-radius: 16px; background: rgb(255 255 255 / 0.96); text-align: center; box-shadow: 0 18px 50px rgb(58 8 20 / 0.35); }
+.rappel-actions { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid rgb(58 8 20 / 0.2); }
+.rappel-actions > * { display: grid; min-height: 3.4rem; place-items: center; font-size: 1.1rem; outline-offset: -4px !important; }
+.rappel-actions > * + * { border-left: 1px solid rgb(58 8 20 / 0.2); }
+.rappel-vu { animation: vibrer 0.5s both; }
+@keyframes vibrer { 20%, 60% { transform: translateX(-7px) rotate(-1deg); } 40%, 80% { transform: translateX(7px) rotate(1deg); } }
+
+/* Cartes de fidélité : on les retourne d'un geste */
+.carte { width: min(88vw, 27rem); aspect-ratio: 85.6 / 54; perspective: 1400px; }
+.carte-dedans { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.9s cubic-bezier(0.3, 1.2, 0.4, 1); }
+.carte[aria-pressed="true"] .carte-dedans { transform: rotateY(180deg); }
+.carte:hover .carte-dedans { transform: rotateY(-9deg) rotateX(5deg); } .carte[aria-pressed="true"]:hover .carte-dedans { transform: rotateY(171deg) rotateX(5deg); }
+.face { container-type: inline-size; position: absolute; inset: 0; overflow: hidden; border-radius: 4.6% / 7.2%; backface-visibility: hidden; text-align: left; box-shadow: 0 16px 30px -10px rgb(58 8 20 / 0.45); }
+.face-dos { transform: rotateY(180deg); background: linear-gradient(120deg, #fff, #fdeaf1); color: var(--framboise); }
+.face-rose { background: linear-gradient(125deg, #f0a5bf, #df7fa0 55%, #ec9ab6); color: #fff; }
+.face-leopard { background: linear-gradient(rgb(20 8 6 / 0.72), rgb(20 8 6 / 0) 34% 46%, rgb(20 8 6 / 0.78) 74%), url(/leopard.webp) 30% 40% / 78%; color: #fff; }
+.or { background: linear-gradient(110deg, #a8741d, #f7dc8d 28%, #c9973a 52%, #fbe9ae 72%, #b07a22); }
+.case { aspect-ratio: 1; border: 0.35cqw solid var(--framboise); border-radius: 50%; }
+
+/* Encadrés des infos pratiques : l'icône et le titre coupent le filet */
+.cadre { position: relative; border: 1.5px solid var(--framboise); padding: 2.6rem 1.3rem 1.6rem; text-align: center; }
+.cadre svg { position: absolute; left: 50%; top: 0; width: 4.5rem; height: 2.6rem; translate: -50% -50%; background: var(--background); color: var(--framboise); }
 
 /* Bande léopard bordée de chrome, entre deux parties du site */
 .bande-leopard::before { content: ""; display: block; height: clamp(3rem, 7vw, 5.5rem); border-block: 5px solid; border-image: linear-gradient(90deg, #fff, #9d838d 22%, #fdf7f9 40%, #b39ca5 65%, #fff 82%, #a28a93) 1; background: url(/leopard.webp) center / 26rem; }
 
-@media (min-width: 1024px) { .acte-nom { left: 0; right: 48%; } }
-@media (max-width: 1023px) { .acte-nom { justify-content: space-between; padding-block: 4.2rem 2.2rem; } .enseigne img { width: min(74vw, 32svh); } }
+
+/* Choix du motif : une rangée de petits ongles */
+.motifs { position: relative; display: flex; gap: 0.45rem; margin-inline: -1.25rem; padding: 3px 1.25rem 0.5rem; overflow-x: auto; scrollbar-width: none; }
+@media (min-width: 1024px) { .motifs { flex-wrap: wrap; margin-inline: 0; padding-inline: 3px; } }

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { IconPhone } from "@tabler/icons-react";
+import { IconMenu2, IconShoppingBag, IconX } from "@tabler/icons-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { euros, poses, site } from "@/lib/site";
 
@@ -16,14 +16,15 @@ const MAINS = [
   { slug: "french", l: 814, h: 916 },
   { slug: "deco-1", l: 948, h: 1000 },
 ];
-const LOGO = { l: 1500, h: 858 };
 /** Les mêmes, une par une au centre, avec leur prix. */
 const VEDETTES = ["deco-1", "french", "duo", "full-deco"].map((slug) => ({ ...MAINS.find((m) => m.slug === slug)!, pose: poses.find((p) => p.slug === slug)! }));
 
+const LIENS = [["#poses", "Poses et tarifs"], ["#machine", "Tirage au sort"], ["#carte", "Carte de fidélité"], ["#avant-de-venir", "Avant de venir"], ["#contact", "Contact"]];
+
 /**
  * L'entrée est un film rendu en 3D : la porte s'ouvre dans les nuages, on la traverse.
- * Ensuite un téléphone sonne. Le défilement (--d, de 0 à 1), ou le bouton « Décrocher », lève le combiné :
- * elle écoute, on zoome sur son visage qui change (perso-visage.webp se fond), on glisse vers ses ongles, les quatre mains entrent, puis chaque pose passe au centre.
+ * Ensuite le nom en fourrure au fond et la femme (premier-plan.webp) devant, sur fond blanc. Le défilement (--d, de 0 à 1)
+ * zoome jusqu'à ses ongles, les quatre mains entrent, puis chaque pose passe au centre.
  * L'entrée ne passe qu'une fois par visite, et jamais si la visiteuse a réduit les animations
  * ou si le téléphone bloque la lecture (économie d'énergie, réseau trop lent).
  */
@@ -33,6 +34,7 @@ export function Accueil() {
   const [etape, setEtape] = useState<"porte" | "entree" | "ouvert">("porte");
   const [acte, setActe] = useState(0);
   const [rang, setRang] = useState(0);
+  const [menu, setMenu] = useState(false);
   const ouvert = etape === "ouvert";
 
   useEffect(() => {
@@ -45,7 +47,10 @@ export function Accueil() {
       return () => cancelAnimationFrame(image);
     }
     const v = film.current!;
-    const ouvrir = () => setEtape("ouvert");
+    const ouvrir = () => {
+      if (v.ended) section.current?.setAttribute("data-film", "");
+      setEtape("ouvert");
+    };
     const limite = setTimeout(ouvrir, 5000);
     const lance = () => {
       clearTimeout(limite);
@@ -74,9 +79,8 @@ export function Accueil() {
       const course = s.offsetHeight - window.innerHeight;
       const d = course > 0 ? Math.min(1, Math.max(0, -s.getBoundingClientRect().top / course)) : 0;
       s.style.setProperty("--d", d.toFixed(4));
-      s.toggleAttribute("data-parle", d >= 0.163);
-      setActe(d < 0.055 ? 0 : d < 0.35 ? 1 : d < 0.62 ? 2 : 3);
-      setRang(Math.min(3, Math.max(0, Math.floor((d - 0.62) / 0.09))));
+      setActe(d < 0.07 ? 0 : d < 0.22 ? 1 : d < 0.44 ? 2 : 3);
+      setRang(Math.min(3, Math.max(0, Math.floor((d - 0.44) / 0.135))));
     };
     suivre();
     window.addEventListener("scroll", suivre, { passive: true });
@@ -87,35 +91,11 @@ export function Accueil() {
     };
   }, []);
 
-  /** Le combiné se lève et la scène se joue toute seule ; un geste de la visiteuse reprend la main. */
-  const decrocher = () => {
-    const s = section.current!;
-    const haut = window.scrollY + s.getBoundingClientRect().top;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      document.getElementById("poses")?.scrollIntoView();
-      return;
-    }
-    const but = haut + (s.offsetHeight - window.innerHeight) * 0.57;
-    const depart = window.scrollY;
-    const stop = new AbortController();
-    for (const geste of ["wheel", "touchstart", "keydown", "pointerdown"]) window.addEventListener(geste, () => stop.abort(), { signal: stop.signal, passive: true });
-    let debut = 0;
-    const avancer = (t: number) => {
-      if (stop.signal.aborted) return;
-      debut ||= t;
-      const u = Math.min(1, (t - debut) / 8000);
-      window.scrollTo({ top: depart + (but - depart) * (u < 0.1 ? u * u * 5 : u > 0.9 ? 0.9 - (1 - u) ** 2 * 5 + 0.05 : u - 0.05) / 0.95, behavior: "instant" });
-      if (u < 1) requestAnimationFrame(avancer);
-      else stop.abort();
-    };
-    requestAnimationFrame(avancer);
-  };
-
   return (
     <section
       ref={section}
       data-etape={etape}
-      className="accueil nuit"
+      className="accueil"
       onPointerMove={(e) => {
         if (etape === "entree" || e.pointerType !== "mouse") return;
         e.currentTarget.style.setProperty("--px", String((e.clientX / window.innerWidth) * 2 - 1));
@@ -124,11 +104,11 @@ export function Accueil() {
     >
       <div className="plateau">
         <div className="salle">
-          <div aria-hidden className="telephone">
-            <Image src="/telephone/combine.webp" alt="" fill sizes="(min-width: 1024px) 46vw, 90vw" loading="eager" draggable={false} className="combine" />
-            <Image src="/telephone/corps.webp" alt="" fill sizes="(min-width: 1024px) 46vw, 90vw" loading="eager" draggable={false} className="corps" />
+          <div aria-hidden className="nom-fond">
+            <Image src="/your.webp" alt="" width={1275} height={450} loading="eager" draggable={false} className="nom-your" />
+            <Image src="/nailsk.webp" alt="" width={1665} height={450} loading="eager" draggable={false} className="nom-nailsk" />
           </div>
-          <div aria-hidden className="perso"><Image src="/photos/perso.webp" alt="" fill sizes="200vw" loading="eager" draggable={false} /><Image src="/photos/perso-visage.webp" alt="" fill sizes="200vw" loading="eager" draggable={false} className="visage" /></div>
+          <div aria-hidden className="perso"><Image src="/photos/premier-plan.webp" alt="" fill sizes="200vw" loading="eager" draggable={false} /></div>
           {MAINS.map((m) => (
             <Link key={m.slug} href={`/reserver/${m.slug}/`} aria-label={`Réserver : ${poses.find((p) => p.slug === m.slug)!.nom}`} tabIndex={acte >= 2 ? undefined : -1} className={`main main-${m.slug}`}>
               <Image src={`/mains/${m.slug}.webp`} alt="" width={m.l} height={m.h} loading="eager" draggable={false} />
@@ -143,27 +123,23 @@ export function Accueil() {
           </div>
         )}
 
-        <header className="apparait absolute inset-x-0 top-0 z-10 flex justify-center bg-bordeaux px-5 py-1">
-          <nav aria-label="Principale" className="flex items-center gap-7">
-            <a href="#poses" className="flex min-h-11 items-center hover:underline">Poses et tarifs</a>
-            <a href="#machine" className="flex min-h-11 items-center hover:underline">Tirage</a>
-            <a href="#avant-de-venir" className="flex min-h-11 items-center hover:underline">Règles</a>
+        <header className="apparait absolute inset-x-0 top-0 z-30 bg-background" onKeyDown={(e) => e.key === "Escape" && setMenu(false)}>
+          <div className="grid h-14 grid-cols-[3rem_1fr_3rem] items-center px-2 lg:px-6">
+            <button type="button" aria-expanded={menu} aria-controls="menu" aria-label={menu ? "Fermer le menu" : "Ouvrir le menu"} onClick={() => setMenu(!menu)} className="grid size-12 place-items-center">{menu ? <IconX className="size-7" stroke={1.6} /> : <IconMenu2 className="size-7" stroke={1.6} />}</button>
+            <p className="text-center font-semibold">{site.nom}</p>
+            <a href="#poses" aria-label="Réserver une pose" className="grid size-12 place-items-center"><IconShoppingBag className="size-7" stroke={1.6} /></a>
+          </div>
+          <nav id="menu" aria-label="Principale" hidden={!menu} className="border-t bg-background px-5 pt-2 pb-5 lg:px-9">
+            {LIENS.map(([h, nom]) => <a key={h} href={h} onClick={() => setMenu(false)} className="flex min-h-14 items-center border-b font-heading text-3xl hover:text-primary">{nom}</a>)}
           </nav>
         </header>
 
         <div inert={acte !== 0} className="acte acte-nom">
-          <h1 className="enseigne"><Image src="/logo.webp" alt="Ynailsk" width={LOGO.l} height={LOGO.h} loading="eager" draggable={false} /></h1>
+          <h1 className="sr-only">{site.nom}, pose d’ongles à {site.ville}</h1>
           <div className="apparait pointer-events-auto">
-            <p className="mx-auto mt-3 max-w-[21rem] text-lg text-pretty lg:max-w-[30rem] lg:text-xl">Pose d’ongles en résine à {site.ville}, à&nbsp;partir&nbsp;de&nbsp;{euros(PREMIER_PRIX)}.</p>
-            <div className="mt-5 flex justify-center gap-3">
-              <Button className="h-14 px-7 text-lg! lg:px-10" onClick={decrocher}><IconPhone className="size-6" />Décrocher</Button>
-              <a href="#poses" className={buttonVariants({ variant: "outline", className: "h-14 border-primary! bg-transparent! px-6 text-lg!" })}>Réserver</a>
-            </div>
+            <p className="mx-auto max-w-[21rem] text-xl text-pretty lg:max-w-none">Pose d’ongles en résine à {site.ville}, à&nbsp;partir&nbsp;de&nbsp;{euros(PREMIER_PRIX)}.</p>
+            <a href="#poses" className={buttonVariants({ className: "mt-5 h-14 px-10 text-lg!" })}>Réserver</a>
           </div>
-        </div>
-
-        <div inert={acte !== 1} className="acte acte-parole">
-          <h2 className="titre">Allô ? <em className="accent block">On parle de vos ongles.</em></h2>
         </div>
 
         <div inert={acte !== 2} className="acte acte-mains">

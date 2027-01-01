@@ -69,7 +69,7 @@ export function Machine() {
   const pose = gagnee === undefined ? undefined : poses[gagnee];
 
   return (
-    <section ref={section} id="machine" aria-labelledby="titre-machine" className="nuit overflow-hidden py-16 lg:grid lg:min-h-svh lg:grid-cols-[2fr_3fr] lg:items-center lg:py-0">
+    <section ref={section} id="machine" aria-labelledby="titre-machine" className="overflow-hidden py-16 lg:grid lg:min-h-svh lg:grid-cols-[2fr_3fr] lg:items-center lg:py-0">
       <div className="px-5 lg:pl-10">
         <h2 id="titre-machine" className="titre">Pas d’idée ? <em className="accent">Tirez le levier.</em></h2>
         <p className="mt-4 max-w-sm leading-relaxed">Chaque rouleau est un doigt. La machine compose une main complète, d’après de vraies poses.</p>

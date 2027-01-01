@@ -45,7 +45,7 @@ export function Cartes() {
   return (
     <section id="carte" aria-labelledby="titre-carte" className="overflow-hidden px-5 pt-16 pb-24 lg:px-10 lg:pt-24">
       <h2 id="titre-carte" className="titre">Carte <em className="accent">de fidélité.</em></h2>
-      <p className="mt-4 max-w-md text-lg leading-relaxed">Bordeaux ou rose, à vous de choisir. Touchez une carte pour voir les dix cases à tamponner.</p>
+      <p className="mt-4 max-w-md text-lg leading-relaxed">Léopard ou rose, à vous de choisir. Touchez une carte pour voir les dix cases à tamponner.</p>
       <div className="mt-12 flex flex-col items-center gap-10 lg:flex-row lg:justify-center lg:gap-16">
         {MODELES.map((m) => {
           const retournee = dos.includes(m.id);

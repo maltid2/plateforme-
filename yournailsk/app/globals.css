@@ -153,7 +153,7 @@
 .face { container-type: inline-size; position: absolute; inset: 0; overflow: hidden; border-radius: 4.6% / 7.2%; backface-visibility: hidden; text-align: left; box-shadow: 0 16px 30px -10px rgb(58 8 20 / 0.45); }
 .face-dos { transform: rotateY(180deg); background: linear-gradient(120deg, #fff, #fdeaf1); color: var(--framboise); }
 .face-rose { background: linear-gradient(125deg, #f0a5bf, #df7fa0 55%, #ec9ab6); color: #fff; }
-.face-bordeaux { background: linear-gradient(125deg, #7a0f35, #55091e 45%, #8d1740 62%, #4a0719); color: #fff; }
+.face-leopard { background: linear-gradient(rgb(28 10 4 / 0.78), rgb(28 10 4 / 0.12) 34% 50%, rgb(28 10 4 / 0.82) 76%), url("/carte-leopard.webp") center / cover; color: #fff; text-shadow: 0 0.3cqw 1.2cqw rgb(20 8 2 / 0.9); }
 .or { background: linear-gradient(110deg, #a8741d, #f7dc8d 28%, #c9973a 52%, #fbe9ae 72%, #b07a22); }
 .carte-fixe { position: relative; } .carte-fixe .face-dos { transform: none; }
 .tampon { width: 52%; fill: var(--framboise); transform-origin: center; animation: poser 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; rotate: 8deg; }

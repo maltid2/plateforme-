@@ -48,7 +48,7 @@ export function MaCarte() {
 }
 
 function Creation({ creee }: { creee: (id: string) => void }) {
-  const [modele, setModele] = useState<Modele>("bordeaux");
+  const [modele, setModele] = useState<Modele>("leopard");
   const [prenom, setPrenom] = useState("");
   const [telephone, setTelephone] = useState("");
   const [essaye, setEssaye] = useState(false);

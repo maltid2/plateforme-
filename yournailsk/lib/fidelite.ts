@@ -1,7 +1,7 @@
 import { supabaseCle, supabaseUrl } from "@/lib/medias";
 
-export type Modele = "bordeaux" | "rose";
-export const MODELES: { id: Modele; nom: string }[] = [{ id: "bordeaux", nom: "Bordeaux" }, { id: "rose", nom: "Rose" }];
+export type Modele = "leopard" | "rose";
+export const MODELES: { id: Modele; nom: string }[] = [{ id: "leopard", nom: "Léopard" }, { id: "rose", nom: "Rose" }];
 export const CASES = 10;
 
 /** Ce que la cliente voit de sa carte. */

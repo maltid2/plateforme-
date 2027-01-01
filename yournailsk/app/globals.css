@@ -99,15 +99,15 @@
 .titre { font-size: clamp(2.9rem, 11.5vw, 4.5rem); font-variation-settings: "opsz" 28; }
 @media (min-width: 1024px) { .titre { font-size: clamp(4rem, 5.6vw, 6.5rem); } }
 
-/* Accueil : le nom en fourrure au fond, elle devant */
+/* Accueil : le nom en fourrure au fond, au milieu d'elle */
 .accueil { display: flex; flex-direction: column; min-height: min(100svh, 62rem); padding-bottom: 2rem; }
 .accueil > :last-child { margin-block: auto; }
-.affiche { width: min(100vw, 142svh); margin: auto auto 1.5rem; }
+.affiche { width: min(100vw, 142svh); margin: auto auto 1.5rem; padding-top: 4.5%; }
 .nom-fond { display: flex; justify-content: center; }
 .nom-fond img { height: auto; filter: drop-shadow(0 10px 8px rgb(58 8 20 / 0.28)); }
 .nom-your { width: 43.5%; } .nom-nailsk { width: 55%; margin-left: -1.5%; }
-.fille { position: relative; display: block; width: 94%; height: auto; margin: -8.5% auto 0; }
-@media (max-aspect-ratio: 1/1) { .nom-fond { flex-direction: column; align-items: center; } .nom-your { width: 78%; } .nom-nailsk { width: 98%; margin: -4% 0 0; } .fille { width: 98%; margin-top: -13%; } }
+.fille { position: relative; display: block; width: 94%; height: auto; margin: -22% auto 0; }
+@media (max-aspect-ratio: 1/1) { .nom-fond { flex-direction: column; align-items: center; } .nom-your { width: 78%; } .nom-nailsk { width: 98%; margin: -4% 0 0; } .affiche { padding-top: 0; } .fille { width: 98%; margin-top: -42%; } }
 @media (prefers-reduced-motion: no-preference) { .nom-fond img { animation: souffle 5s ease-in-out infinite; transform-origin: 50% 90%; } }
 @keyframes souffle { 50% { transform: scaleY(1.012) skewX(-0.5deg); } }
 

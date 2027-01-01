@@ -166,3 +166,11 @@
 /* Choix du motif : une rangée de petits ongles */
 .motifs { position: relative; display: flex; gap: 0.45rem; margin-inline: -1.25rem; padding: 3px 1.25rem 0.5rem; overflow-x: auto; scrollbar-width: none; }
 @media (min-width: 1024px) { .motifs { flex-wrap: wrap; margin-inline: 0; padding-inline: 3px; } }
+
+/* Couleurs d'ongle au choix : un petit ongle par teinte */
+.couleurs { display: flex; gap: 0.35rem; margin-inline: -1.25rem; padding: 4px 1.25rem; overflow-x: auto; scrollbar-width: none; }
+.pastille { position: absolute; inset: 1px 7px; border: 1px solid rgb(58 8 20 / 0.25); border-radius: 50% 50% 46% 46% / 62% 62% 34% 34%; background-image: linear-gradient(100deg, transparent 22%, rgb(255 255 255 / 0.65) 26% 34%, transparent 42%); transition: scale 0.2s; }
+.pastille-modele { background-color: #fff; background-image: linear-gradient(135deg, #f58fb8 0 33%, #fff 33% 66%, #a986dc 66%); }
+.couleurs :checked + .pastille { outline: 2.5px solid var(--primary); outline-offset: 2px; }
+.couleurs :focus-visible + .pastille { outline: 3px solid var(--ring); outline-offset: 2px; }
+@media (min-width: 1024px) { .couleurs { flex-wrap: wrap; margin-inline: 0; padding-inline: 4px; } }

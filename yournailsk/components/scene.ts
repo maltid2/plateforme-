@@ -62,7 +62,7 @@ export async function creerScene(canvas: HTMLCanvasElement, modeles: string[], i
   scene.add(machine);
   const laque = new THREE.MeshPhysicalMaterial({ color: "#e57f96", roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04 });
   const chrome = new THREE.MeshPhysicalMaterial({ color: "#f4eaee", metalness: 1, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.05 });
-  const satin = new THREE.MeshStandardMaterial({ color: "#fbd3e0", roughness: 0.6, envMapIntensity: 0.6 });
+  const satin = new THREE.MeshBasicMaterial({ color: "#fff7f4", toneMapped: false });
   const nacre = new THREE.MeshPhysicalMaterial({ color: "#ffffff", roughness: 0.15, clearcoat: 1 });
   const rose = new THREE.MeshPhysicalMaterial({ color: "#f08fb2", roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.08 });
   const poser = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, parent: THREE.Object3D = machine) => {
@@ -160,7 +160,7 @@ export async function creerScene(canvas: HTMLCanvasElement, modeles: string[], i
   });
 
   // Rouleaux : chacun porte le même doigt de toutes les poses, dans un ordre différent
-  const fabriquer = atelierOngles();
+  const fabriquer = await atelierOngles();
   const cylindre = new THREE.CylinderGeometry(RAYON, RAYON, PAS_X, 72, 1, true).rotateZ(Math.PI / 2);
   const rouleaux = [0, 1, 2, 3, 4].map((doigt) => {
     const g = new THREE.Group();

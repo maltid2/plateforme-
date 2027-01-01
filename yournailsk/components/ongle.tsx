@@ -40,12 +40,31 @@ const STYLES: Record<string, { base: string; bout?: string; fondu?: boolean }> =
   bijoux: { base: "#f8d3dc", bout: "#ffffff", fondu: true },
 };
 
+/** Teintes au choix. Elles colorent le bout d'une French ou d'un dégradé, et tout l'ongle sinon. */
+export const COULEURS = {
+  nude: { nom: "Nude", teinte: "#dfa08c" },
+  rose: { nom: "Rose", teinte: "#f58fb8" },
+  fuchsia: { nom: "Fuchsia", teinte: "#e0267c" },
+  rouge: { nom: "Rouge", teinte: "#cf1232" },
+  bordeaux: { nom: "Bordeaux", teinte: "#6b0c24" },
+  orange: { nom: "Orange", teinte: "#ff7a2f" },
+  jaune: { nom: "Jaune", teinte: "#ffd02e" },
+  vert: { nom: "Vert", teinte: "#128a5e" },
+  bleu: { nom: "Bleu", teinte: "#2f7fd0" },
+  lilas: { nom: "Lilas", teinte: "#a986dc" },
+  blanc: { nom: "Blanc", teinte: "#ffffff" },
+  noir: { nom: "Noir", teinte: "#1b1618" },
+};
+export type Couleur = keyof typeof COULEURS;
+
 /** Un doigt et son ongle, redessinés à chaque choix : longueur, forme et décors. */
-export function Ongle({ slug, bout, amande, choix, motif, vignette }: { slug: string; bout: number; amande: boolean; choix: string[]; motif?: Motif; vignette?: boolean }) {
+export function Ongle({ slug, bout, amande, choix, motif, couleur, vignette }: { slug: string; bout: number; amande: boolean; choix: string[]; motif?: Motif; couleur?: Couleur; vignette?: boolean }) {
   const id = useId();
   const t = useSuivi(bout);
   const a = useSuivi(amande ? 1 : 0);
-  const s = STYLES[motif ?? slug] ?? STYLES.french;
+  const style = STYLES[motif ?? slug] ?? STYLES.french;
+  const teinte = couleur && COULEURS[couleur].teinte;
+  const s = !teinte ? style : motif === "fleurs" ? { base: teinte } : style.bout && motif !== "croco" ? { ...style, bout: teinte } : { ...style, base: teinte };
   const w = 50 - 43 * a;
   const flanc = 380 - (380 - t) * 0.55;
   const epaule = w + 8 + 22 * a;
@@ -70,7 +89,7 @@ export function Ongle({ slug, bout, amande, choix, motif, vignette }: { slug: st
       </defs>
       <path d="M52,520 V338 C52,262 96,236 150,236 S248,262 248,338 V520 Z" fill={`url(#${id}p)`} />
       <path d="M78,384 C80,432 220,432 222,384" fill="none" stroke="#5d3421" strokeWidth="5" strokeLinecap="round" opacity=".55" />
-      <path d={trace} fill={s.base} stroke={s.base} strokeWidth="8" strokeLinejoin="round" />
+      <path d={trace} fill={s.base} stroke={s.base} strokeWidth="8" strokeLinejoin="round" style={{ transition: "fill .35s, stroke .35s" }} />
       <g clipPath={`url(#${id}c)`}>
         {s.bout && s.fondu && <rect x="70" y={t - 6} width="160" height={long * 0.8} fill={`url(#${id}o)`} />}
         {s.bout && !s.fondu && <path d={`M70,${t - 10} H230 V${t + 74} Q150,${t + 22} 70,${t + 74} Z`} fill={s.bout} />}

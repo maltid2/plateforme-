@@ -16,7 +16,7 @@ const TIRAGES: { slug: string; motif?: Motif }[] = [
   { slug: "deco-1", motif: "etoiles" },
   { slug: "deco-1", motif: "rayures" },
   { slug: "deco-1", motif: "fleurs" },
-  { slug: "deco-2", motif: "leopard" },
+  { slug: "deco-2", motif: "blanc" },
   { slug: "deco-2", motif: "gouttes" },
   { slug: "duo", motif: "croco" },
   { slug: "full-deco", motif: "bijoux" },

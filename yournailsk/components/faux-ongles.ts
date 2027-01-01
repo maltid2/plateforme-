@@ -113,22 +113,7 @@ const etoile = (c: CanvasRenderingContext2D, x: number, y: number, t: number, co
   c.fill();
 };
 const peints: Record<string, Modele["peindre"]> = {
-  leopard: (c) => {
-    fond(c, "#f4cfa6", "#d9964c");
-    semer(66, (x, y, k) => {
-      c.fillStyle = "#a8642c";
-      c.beginPath();
-      c.ellipse(x, y, 15, 12, k, 0, 7);
-      c.fill();
-      c.strokeStyle = "#2a1510";
-      c.lineWidth = 11;
-      for (let i = 0; i < 3; i++) {
-        c.beginPath();
-        c.arc(x, y, 21, k + i * 2.1, k + i * 2.1 + 1.4);
-        c.stroke();
-      }
-    });
-  },
+  blanc: (c) => fond(c, "#fbeff2", "#ffffff"),
   coeurs: (c) => {
     fond(c, "#ffd6e4", "#ff6fa8", 100, H);
     semer(92, (x, y, k) => coeur(c, x, y, 22, k % 2 ? "#ffffff" : "#d4115f"));
@@ -170,7 +155,7 @@ const pleine = (cle: string, forme: Forme, accent: Decor[], secours: Modele): Mo
   return [m, secours, { ...m, decors: accent }, m, secours];
 };
 Object.assign(MODELES, {
-  leopard: pleine("leopard", "amande", [gemme(0.15)], blanche("amande", 360, 200)),
+  blanc: pleine("blanc", "amande", [gemme(0.15)], blanche("amande", 360, 200)),
   coeurs: pleine("coeurs", "amande", [{ type: "noeud", y: 0.3, taille: 1 }], rose()),
   etoiles: pleine("etoiles", "stiletto", [gemme(0.12), gemme(0.24)], blanche("stiletto", 330, 170, [gemme(0.12)])),
   rayures: pleine("rayures", "carre", [fleur("#ff5f9e", 0.42, 1)], rose()),

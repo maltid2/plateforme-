@@ -23,7 +23,7 @@ function useSuivi(cible: number) {
   return v;
 }
 
-export const MOTIFS = { french: "French", fleurs: "Fleurs", leopard: "Léopard", coeurs: "Cœurs", etoiles: "Étoiles", rayures: "Rayures", croco: "Croco", gouttes: "Gouttes", bijoux: "Bijoux" };
+export const MOTIFS = { french: "French", fleurs: "Fleurs", blanc: "Blanc", coeurs: "Cœurs", etoiles: "Étoiles", rayures: "Rayures", croco: "Croco", gouttes: "Gouttes", bijoux: "Bijoux" };
 export type Motif = keyof typeof MOTIFS;
 
 /** Couleur de base et couleur du bout, par prestation ou par motif. */
@@ -31,7 +31,7 @@ const STYLES: Record<string, { base: string; bout?: string; fondu?: boolean }> =
   simple: { base: "#f4b7ae" },
   french: { base: "#f6c1b8", bout: "#ffffff" },
   fleurs: { base: "#f9c3d2", bout: "#ffffff" },
-  leopard: { base: "#f3c3a4", bout: "#e0a25c", fondu: true },
+  blanc: { base: "#fffdfb" },
   coeurs: { base: "#f9c3d2", bout: "#ff5fa0", fondu: true },
   etoiles: { base: "#f6c1cf", bout: "#b87bdc", fondu: true },
   rayures: { base: "#ffe4ee" },
@@ -74,12 +74,6 @@ export function Ongle({ slug, bout, amande, choix, motif, vignette }: { slug: st
       <g clipPath={`url(#${id}c)`}>
         {s.bout && s.fondu && <rect x="70" y={t - 6} width="160" height={long * 0.8} fill={`url(#${id}o)`} />}
         {s.bout && !s.fondu && <path d={`M70,${t - 10} H230 V${t + 74} Q150,${t + 22} 70,${t + 74} Z`} fill={s.bout} />}
-        {motif === "leopard" && semis.map(({ x, y, k }) => (
-          <g key={k} transform={`translate(${x} ${y}) rotate(${k * 67}) scale(${0.8 + ((k * 7) % 5) / 10})`}>
-            <ellipse rx="8" ry="6.5" fill="#a8642c" opacity=".75" />
-            <path d="M-9,4 C-15,-5 -6,-13 2,-10 M6,-8 C15,-5 13,5 8,8 M3,11 C-1,12 -5,11 -7,8" fill="none" stroke="#2a1510" strokeWidth="5.5" strokeLinecap="round" />
-          </g>
-        ))}
         {motif === "rayures" && Array.from({ length: Math.ceil(long / 26) + 2 }, (_, k) => <path key={k} d={`M60,${t + k * 26 + 8} Q150,${t + k * 26 - 16} 240,${t + k * 26 + 8}`} fill="none" stroke={k % 2 ? "#951745" : "#f0559a"} strokeWidth="9" />)}
         {motif === "croco" && <path d={semis.map(({ x, y }) => `M${x - 15},${y - 12} Q${x},${y - 17} ${x + 15},${y - 12} Q${x + 18},${y} ${x + 15},${y + 12} Q${x},${y + 17} ${x - 15},${y + 12} Q${x - 18},${y} ${x - 15},${y - 12} Z`).join("")} fill="#fff" fillOpacity=".2" stroke="#fff" strokeOpacity=".75" strokeWidth="2.5" />}
         {motif === "gouttes" && semis.filter(({ k }) => k % 3 !== 1).map(({ x, y, k }) => <ellipse key={k} cx={x} cy={y} rx={6 + (k % 4) * 2.4} ry={7 + (k % 4) * 2.6} fill={`url(#${id}g)`} stroke="#fff" strokeOpacity=".6" />)}
@@ -92,6 +86,7 @@ export function Ongle({ slug, bout, amande, choix, motif, vignette }: { slug: st
       {motif === "coeurs" && [[126, 0.24, 1.2], [176, 0.42, 1.6], [124, 0.6, 1.7], [172, 0.8, 1.3]].map(([x, f, e], i) => (
         <g key={i} className="pose-decor" style={{ animationDelay: `${i * 60}ms` }}><path d={coeur(x, h(f), e)} fill={["#e0115f", "#ff4f93", "#c2185b", "#ff79ac"][i]} stroke="#fff" strokeWidth="2" /><ellipse cx={x - 7 * e} cy={h(f) - 5 * e} rx={3.4 * e} ry={2 * e} transform={`rotate(-35 ${x - 7 * e} ${h(f) - 5 * e})`} fill="#fff" opacity=".85" /></g>
       ))}
+      {motif === "blanc" && [[150, 0.9, 8], [132, 0.84, 6], [168, 0.84, 6], [150, 0.74, 6.5], [150, 0.6, 5.5], [150, 0.47, 4.5]].map(([x, f, r], i) => <circle key={i} className="pose-decor" style={{ animationDelay: `${i * 50}ms` }} cx={x} cy={h(f)} r={r} fill={`url(#${id}r)`} stroke="#c9a5b3" strokeWidth=".8" />)}
       {motif === "etoiles" && [[150, 0.2, 13], [124, 0.42, 17], [178, 0.56, 20], [134, 0.8, 15]].map(([x, f, r], i) => <path key={i} className="pose-decor" style={{ animationDelay: `${i * 60}ms` }} d={etoile(x, h(f), r)} fill={i % 2 ? "#f7d774" : "#fff"} stroke={i % 2 ? "#b9852b" : "#c9a5dd"} strokeWidth="1.8" strokeLinejoin="round" />)}
       {motif === "fleurs" && <Fleur x={128} y={h(0.5)} r={0.8} id={id} perle />}
       {(motif === "fleurs" || a2("fleur")) && <Fleur x={160} y={h(0.8)} r={1.35} id={id} perle />}

@@ -325,4 +325,4 @@ function Ticket({ pose, motif, lignes, total, lien, prenom }: { pose: Pose; moti
 const COURT: Record<string, string> = { amande: "Amande ou stiletto", milk: "Résine milk", fleur: "Fleur 3D", art1: "Nail art niveau 1" };
 
 /** Motif proposé au départ, pour les prestations avec déco. */
-const DEPART: Record<string, Motif> = { "deco-1": "fleurs", "deco-2": "leopard", "full-deco": "bijoux", duo: "coeurs" };
+const DEPART: Record<string, Motif> = { "deco-1": "fleurs", "deco-2": "blanc", "full-deco": "bijoux", duo: "coeurs" };

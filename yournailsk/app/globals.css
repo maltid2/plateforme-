@@ -10,6 +10,7 @@
   --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
   --font-heading: "Bodoni Moda Variable", "Bodoni 72", Didot, serif;
   --font-ticket: "Courier Prime", "Courier New", monospace;
+  --font-signature: "Mea Culpa", "Snell Roundhand", cursive;
   --font-main: "Nothing You Could Do", "Segoe Script", cursive;
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -23,7 +24,7 @@
   --radius-lg: 0px;
 }
 
-/* Fond blanc, framboise pour les boutons et les accents, léopard et rose pour les images. */
+/* Fond blanc, framboise pour les boutons et les accents, rose pour le nom et les fonds. */
 :root {
   color-scheme: light;
   --framboise: #951745;
@@ -31,6 +32,7 @@
   --encre: #3a0814;
   --chrome: linear-gradient(180deg, #fff, #e6d8de 28%, #8d747d 50%, #f8f1f4 56%, #cdb9c1 80%, #fff);
   --rose: #bd7482;
+  --rose-vif: #d6267b;
   --background: #ffffff;
   --foreground: var(--encre);
   --primary: var(--framboise);
@@ -92,16 +94,14 @@
 .titre { font-size: clamp(2.9rem, 11.5vw, 4.5rem); font-variation-settings: "opsz" 28; }
 @media (min-width: 1024px) { .titre { font-size: clamp(4rem, 5.6vw, 6.5rem); } }
 
-/* Accueil : le nom en fourrure au fond, au milieu d'elle */
+/* Accueil : le nom calligraphié au fond, au milieu d'elle */
 .accueil { display: flex; flex-direction: column; min-height: min(100svh, 62rem); padding-bottom: 2rem; }
 .accueil > :last-child { margin-block: auto; }
 .affiche { width: min(100vw, 150svh); margin: auto auto 1.25rem; }
-.nom-fond { display: flex; justify-content: center; }
-.nom-fond img { filter: drop-shadow(0 10px 8px rgb(58 8 20 / 0.28)); }
-.nom-your { width: 43.6%; aspect-ratio: 1275 / 585; } .nom-nailsk { width: 56.9%; aspect-ratio: 1665 / 585; margin-left: -1.5%; }
-.fille { position: relative; display: block; width: 84%; height: auto; margin: -16% auto 0; }
-@media (max-aspect-ratio: 1/1) { .nom-fond { flex-direction: column; align-items: center; } .nom-your { width: 99%; aspect-ratio: 1275 / 480; } .nom-nailsk { width: 99.5%; aspect-ratio: 1665 / 585; margin: -4% 0 0; } .fille { width: 99%; margin-top: -25%; } }
-@media (prefers-reduced-motion: no-preference) { .nom-fond img { animation: souffle 5s ease-in-out infinite; transform-origin: 50% 90%; } }
+.affiche { container-type: inline-size; }
+.nom-fond { font-family: var(--font-signature); font-size: 23.4cqw; line-height: 1; white-space: nowrap; text-align: center; color: var(--rose-vif); -webkit-text-stroke: 0.006em; padding-top: 0.12em; }
+.fille { position: relative; display: block; width: 84%; height: auto; margin: -13% auto 0; }
+@media (max-aspect-ratio: 1/1) { .nom-fond { font-size: 40cqw; line-height: 0.76; padding-top: 0.22em; } .nom-fond span { display: block; } .nom-fond span:first-child { margin-left: -0.42em; } .nom-fond span:last-child { margin-left: 0.06em; } .fille { width: 99%; margin-top: -19%; } }
 /* Ouverture : page blanche, elle apparaît, puis le nom grandit derrière elle en devenant net */
 @media (prefers-reduced-motion: no-preference) {
   .accueil :is(.fille, .nom-fond, .mot) { opacity: 0; }
@@ -113,7 +113,6 @@
 @keyframes paraitre { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sortir { from { opacity: 0; filter: blur(26px); transform: scale(0.72); } 45% { opacity: 0.75; } to { opacity: 1; filter: blur(0); transform: none; } }
 @keyframes nettete { from { opacity: 0; filter: blur(8px); } to { opacity: 1; filter: blur(0); } }
-@keyframes souffle { 50% { transform: scaleY(1.012) skewX(-0.5deg); } }
 
 /* Encadrés des infos pratiques : l'icône ou le titre coupe le filet */
 .infos { display: grid; gap: 3.5rem 1.5rem; max-width: 72rem; margin-inline: auto; padding: 4rem 1.25rem 5rem; scroll-margin-top: 0; }
@@ -123,8 +122,8 @@
 .cadre-titre h2 { position: absolute; left: 50%; top: 0; translate: -50% -50%; padding-inline: 1rem; background: var(--background); }
 @media (min-width: 700px) { .infos { grid-template-columns: repeat(6, 1fr); } .cadre { grid-column: span 3; } .cadre-tiers { grid-column: span 2; } }
 
-/* Ruban des poses : des publications sur fond léopard */
-.collection { background: url(/leopard.webp) center / 1100px; }
+/* Ruban des poses : des publications sur fond rose */
+.collection { background: linear-gradient(160deg, #f9cfdd, #ee9dba); }
 .collection-cadre { display: flex; flex-direction: column; }
 .ruban { display: flex; align-items: center; gap: 1.25rem; width: 100%; padding: 2rem 1.25rem; overflow-x: auto; }
 .ruban li { flex: none; width: min(70vw, 20rem, 42svh); }
@@ -154,14 +153,14 @@
 .face { container-type: inline-size; position: absolute; inset: 0; overflow: hidden; border-radius: 4.6% / 7.2%; backface-visibility: hidden; text-align: left; box-shadow: 0 16px 30px -10px rgb(58 8 20 / 0.45); }
 .face-dos { transform: rotateY(180deg); background: linear-gradient(120deg, #fff, #fdeaf1); color: var(--framboise); }
 .face-rose { background: linear-gradient(125deg, #f0a5bf, #df7fa0 55%, #ec9ab6); color: #fff; }
-.face-leopard { background: linear-gradient(rgb(20 8 6 / 0.72), rgb(20 8 6 / 0) 34% 46%, rgb(20 8 6 / 0.78) 74%), url(/leopard.webp) 30% 40% / 78%; color: #fff; }
+.face-bordeaux { background: linear-gradient(125deg, #7a0f35, #55091e 45%, #8d1740 62%, #4a0719); color: #fff; }
 .or { background: linear-gradient(110deg, #a8741d, #f7dc8d 28%, #c9973a 52%, #fbe9ae 72%, #b07a22); }
 .carte-fixe { position: relative; } .carte-fixe .face-dos { transform: none; }
 .tampon { width: 52%; fill: var(--framboise); transform-origin: center; animation: poser 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; rotate: 8deg; }
 .case { display: grid; place-items: center; aspect-ratio: 1; border: 0.35cqw solid var(--framboise); border-radius: 50%; }
 
-/* Bande léopard bordée de chrome, entre deux parties du site */
-.bande-leopard::before { content: ""; display: block; height: clamp(3rem, 7vw, 5.5rem); border-block: 5px solid; border-image: linear-gradient(90deg, #fff, #9d838d 22%, #fdf7f9 40%, #b39ca5 65%, #fff 82%, #a28a93) 1; background: url(/leopard.webp) center / 26rem; }
+/* Bande rose bordée de chrome, entre deux parties du site */
+.bande-rose::before { content: ""; display: block; height: clamp(3rem, 7vw, 5.5rem); border-block: 5px solid; border-image: linear-gradient(90deg, #fff, #9d838d 22%, #fdf7f9 40%, #b39ca5 65%, #fff 82%, #a28a93) 1; background: linear-gradient(#f6b9ce, #e88fb0); }
 
 
 /* Choix du motif : une rangée de petits ongles */

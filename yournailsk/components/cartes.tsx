@@ -11,7 +11,7 @@ export function Recto({ modele, nom = "Prénom", numero = "9419000000000001" }: 
   return (
     <span className={`face block face-${modele}`}>
       <span className="absolute top-[8%] right-[6%] text-[4.4cqw] font-medium tracking-wider">CLIENTE VIP</span>
-      <span className="absolute top-[7%] left-[6%] font-heading text-[7cqw] leading-none" style={{ textShadow: "0 0.3cqw 1cqw rgb(20 8 6 / 0.7)" }}>Your_nailsk</span>
+      <span className="absolute top-[7%] left-[6%] font-(family-name:--font-signature) text-[13cqw] leading-none">Your Nailsk</span>
       <span className="or absolute top-[36%] left-[6%] h-[18%] w-[14%] rounded-[1.6cqw]">
         <svg viewBox="0 0 56 42" className="size-full" fill="none" stroke="#7a5212" strokeWidth="1.6"><path d="M0,14 H18 V28 H0 M56,14 H38 V28 H56 M18,14 Q28,2 38,14 M18,28 Q28,40 38,28 M28,0 V8 M28,42 V34" /></svg>
       </span>
@@ -45,7 +45,7 @@ export function Cartes() {
   return (
     <section id="carte" aria-labelledby="titre-carte" className="overflow-hidden px-5 pt-16 pb-24 lg:px-10 lg:pt-24">
       <h2 id="titre-carte" className="titre">Carte <em className="accent">de fidélité.</em></h2>
-      <p className="mt-4 max-w-md text-lg leading-relaxed">Léopard ou rose, à vous de choisir. Touchez une carte pour voir les dix cases à tamponner.</p>
+      <p className="mt-4 max-w-md text-lg leading-relaxed">Bordeaux ou rose, à vous de choisir. Touchez une carte pour voir les dix cases à tamponner.</p>
       <div className="mt-12 flex flex-col items-center gap-10 lg:flex-row lg:justify-center lg:gap-16">
         {MODELES.map((m) => {
           const retournee = dos.includes(m.id);

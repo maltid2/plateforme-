@@ -8,7 +8,7 @@ create table public.cartes (
   numero text not null unique default '9419' || lpad((('x' || substr(md5(gen_random_uuid()::text), 1, 12))::bit(48)::bigint % 1000000000000)::text, 12, '0'),
   prenom text not null check (char_length(prenom) between 1 and 40),
   telephone text not null check (telephone ~ '^\+[0-9]{9,15}$'),
-  modele text not null check (modele in ('leopard', 'rose')),
+  modele text not null check (modele in ('bordeaux', 'rose')),
   tampons smallint not null default 0 check (tampons between 0 and 10),
   cadeaux integer not null default 0,
   dernier_tampon timestamptz,

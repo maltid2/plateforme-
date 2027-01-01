@@ -64,15 +64,7 @@ export async function creerScene(canvas: HTMLCanvasElement, modeles: string[], i
   const chrome = new THREE.MeshPhysicalMaterial({ color: "#f4eaee", metalness: 1, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.05 });
   const satin = new THREE.MeshStandardMaterial({ color: "#fbd3e0", roughness: 0.6, envMapIntensity: 0.6 });
   const nacre = new THREE.MeshPhysicalMaterial({ color: "#ffffff", roughness: 0.15, clearcoat: 1 });
-  const pelage = await new THREE.TextureLoader().loadAsync("/leopard.webp");
-  pelage.colorSpace = THREE.SRGBColorSpace;
-  pelage.wrapS = pelage.wrapT = THREE.RepeatWrapping;
-  pelage.anisotropy = 8;
-  const leopard = (x: number, y: number) => {
-    const map = pelage.clone();
-    map.repeat.set(x, y);
-    return new THREE.MeshStandardMaterial({ map, roughness: 0.85, envMapIntensity: 0.8 });
-  };
+  const rose = new THREE.MeshPhysicalMaterial({ color: "#f08fb2", roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.08 });
   const poser = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, parent: THREE.Object3D = machine) => {
     const o = new THREE.Mesh(g, m);
     o.position.set(x, y, z);
@@ -109,7 +101,7 @@ export async function creerScene(canvas: HTMLCanvasElement, modeles: string[], i
   // Dos du tambour et flancs
   const angle = Math.PI * 2 - OUVERTURE * 2;
   // Axe du cylindre couché : l'ouverture fait face à la caméra
-  poser(new THREE.CylinderGeometry(RAYON + 0.3, RAYON + 0.3, DEMI * 2 + 0.2, 72, 1, true, OUVERTURE, angle).rotateZ(Math.PI / 2), leopard(3, 1.6), 0, 0, 0);
+  poser(new THREE.CylinderGeometry(RAYON + 0.3, RAYON + 0.3, DEMI * 2 + 0.2, 72, 1, true, OUVERTURE, angle).rotateZ(Math.PI / 2), rose, 0, 0, 0);
   for (const s of [1, -1]) {
     poser(new THREE.CylinderGeometry(RAYON + 0.28, RAYON + 0.28, 0.1, 72).rotateZ(Math.PI / 2), laque, s * (DEMI + 0.12), 0, 0);
     poser(new THREE.CylinderGeometry(0.85, 0.95, 0.3, 56).rotateZ((-s * Math.PI) / 2), chrome, s * (DEMI + 0.3), 0, 0.5);
@@ -120,7 +112,7 @@ export async function creerScene(canvas: HTMLCanvasElement, modeles: string[], i
   poser(new THREE.CylinderGeometry(0.34, 0.34, 0.26, 40), chrome, 0, 2.78, 0.9);
 
   // Socle et écran qui annonce la pose
-  pave(DEMI * 2 + 0.1, 1.3, 2.6, 0, -2.85, 0.1, leopard(1.8, 0.4), 0.16);
+  pave(DEMI * 2 + 0.1, 1.3, 2.6, 0, -2.85, 0.1, rose, 0.16);
   pave(DEMI * 2 + 0.5, 0.2, 3, 0, -3.55, 0.1, chrome, 0.09);
   const ecran = document.createElement("canvas");
   ecran.width = 1400;

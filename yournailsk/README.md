@@ -50,7 +50,7 @@ La cliente crée sa carte sur `/carte/` (prénom, téléphone, modèle) et la re
 ## Composants
 
 - `components/accueil.tsx`, `entete.tsx` et `infos.tsx` : la photo d'accueil, le menu et les encadrés d'infos pratiques.
-- `components/collection.tsx` : les poses, présentées comme des publications Instagram sur fond léopard. Le bouton lecture apparaît sur celles qui ont une vidéo.
+- `components/collection.tsx` : les poses, présentées comme des publications Instagram sur fond rose. Le bouton lecture apparaît sur celles qui ont une vidéo.
 - `components/machine.tsx`, `scene.ts` et `faux-ongles.ts` : la machine à sous en 3D, un rouleau par doigt. Les ongles de chaque pose sont dessinés dans `faux-ongles.ts`.
 - `components/admin.tsx`, `lib/preparer.ts` et `lib/medias.ts` : la page admin, la préparation des fichiers et leur lecture par le site.
 - `components/cartes.tsx`, `ma-carte.tsx` et `fidelite.tsx` : les cartes sur l'accueil, celle de la cliente, et les tampons dans la page admin.
@@ -58,7 +58,7 @@ La cliente crée sa carte sur `/carte/` (prénom, téléphone, modèle) et la re
 - `components/fin.tsx` : la dernière image, sur fond rose, avec le merci (`public/photos/fin.webp`).
 - `components/atelier.tsx` et `ongle.tsx` : la réservation (ongle à créer, formulaire, créneau, ticket d'acompte).
 
-Les couleurs (blanc, framboise, léopard, chrome) se changent en haut de `app/globals.css`. Les animations sont coupées si l'appareil est réglé sur « réduire les animations ».
+Les couleurs (blanc, framboise, rose, chrome) se changent en haut de `app/globals.css`. Les animations sont coupées si l'appareil est réglé sur « réduire les animations ».
 
 ## Parcours
 
@@ -69,7 +69,7 @@ Le site n'enregistre aucune donnée des clientes : le formulaire est transmis à
 
 ## Entrée du site
 
-Page blanche, la femme apparaît, puis le nom en fourrure (`public/your.webp` et `nailsk.webp`) sort de derrière elle en devenant net. L'effet dure 2 secondes et ne se joue pas si l'appareil réduit les animations.
+Page blanche, la femme apparaît, puis le nom calligraphié (police Mea Culpa) sort de derrière elle en devenant net. L'effet dure 2 secondes et ne se joue pas si l'appareil réduit les animations.
 
 `public/photos/allongee.webp` (la femme de l'accueil) et `public/photos/fin.webp` ne sont pas versionnés : le dépôt est public et leur accord n'est pas confirmé. Il faut les ajouter à la main avant la mise en ligne.
 La photo d'accueil a été détourée et agrandie avec Real-ESRGAN à partir de l'original de 1080 px.

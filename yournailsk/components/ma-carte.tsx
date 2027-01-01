@@ -137,7 +137,7 @@ function Affichage({ id, oublier }: { id: string; oublier: () => void }) {
       <button type="button" aria-pressed={dos} aria-label={dos ? "Voir le devant de la carte" : "Voir les tampons"} onClick={() => setDos(!dos)} className="carte mx-auto mt-6 block rounded-2xl">
         <span className="carte-dedans block"><Recto modele={carte.modele} nom={carte.prenom} numero={carte.numero} /><Verso tampons={carte.tampons} /></span>
       </button>
-      <div className="mx-auto mt-8 w-56 border-[1.5px] border-primary p-3" role="img" aria-label="QR code de votre carte" dangerouslySetInnerHTML={{ __html: renderSVG(lienTampon(carte.numero), { border: 1 }) }} />
+      <div className="mx-auto mt-8 w-64 border-[1.5px] border-primary p-3" role="img" aria-label="QR code de votre carte" dangerouslySetInnerHTML={{ __html: renderSVG(lienTampon(carte.numero), { border: 2 }) }} />
       <p className="mx-auto mt-4 max-w-xs text-center text-lg">Montrez ce code à la fin du rendez-vous pour recevoir votre tampon.</p>
       <Link href="/#poses" className={buttonVariants({ className: "mt-8 h-14 w-full text-lg!" })}>Réserver ma prochaine pose</Link>
       <h2 className="mt-12 text-3xl">Gardez-la sur votre téléphone</h2>

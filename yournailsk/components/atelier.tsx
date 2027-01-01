@@ -42,6 +42,7 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
   const [client, setClient] = useState(VIDE);
   const [erreur, setErreur] = useState<ReturnType<typeof erreurs>>({});
   const [adresse, setAdresse] = useState("");
+  const [baisse, setBaisse] = useState(false);
   const scene = useRef<HTMLDivElement>(null);
   const titre = useRef<HTMLHeadingElement>(null);
 
@@ -78,6 +79,17 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
     return () => window.removeEventListener("message", recu);
   }, [etape]);
 
+  /** Baisse le store, puis change d'étape derrière lui. */
+  function aller(vers: Etape) {
+    if (baisse) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setEtape(vers);
+    setBaisse(true);
+    setTimeout(() => {
+      setEtape(vers);
+      setBaisse(false);
+    }, 420);
+  }
+
   /** Position du doigt convertie en hauteur dans le dessin. */
   function hauteur(e: React.PointerEvent) {
     const r = scene.current!.getBoundingClientRect();
@@ -110,7 +122,7 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
     };
     Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, v));
     setAdresse(u.toString());
-    setEtape("creneau");
+    aller("creneau");
   }
 
   const champ = (id: keyof Client, nom: string, props: React.ComponentProps<"input"> = {}) => (
@@ -139,13 +151,11 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
 
   return (
     <main className={`flex min-h-svh flex-col overflow-x-clip ${etape === "vous" ? "table-papier" : etape === "ticket" ? "bg-(--rose)" : ""}`}>
-      <div key={etape} aria-hidden className="rideau">
-        {Array.from({ length: 6 }, (_, i) => <span key={i} style={{ "--i": i } as React.CSSProperties} />)}
-      </div>
+      <div key={baisse ? "baisse" : etape} aria-hidden className={baisse ? "store store-baisse" : "store"}><div /></div>
 
       <div className="flex items-center justify-between gap-3 px-3 pt-3 lg:px-8 lg:pt-6">
         {retour ? (
-          <Button variant="ghost" className="h-11 gap-2 px-2 text-base!" onClick={() => setEtape(retour)}><IconArrowLeft className="size-5" />Retour</Button>
+          <Button variant="ghost" className="h-11 gap-2 px-2 text-base!" onClick={() => aller(retour)}><IconArrowLeft className="size-5" />Retour</Button>
         ) : (
           <Link href="/" className="flex h-11 items-center gap-2 px-2"><IconArrowLeft className="size-5" />Accueil</Link>
         )}
@@ -228,7 +238,7 @@ export function Atelier({ pose, calendly }: { pose: Pose; calendly: string }) {
             <div className="sticky bottom-0 -mx-5 mt-2 flex items-center justify-between gap-4 bg-background px-5 py-3 lg:static lg:mx-0 lg:mt-4 lg:bg-transparent lg:px-0">
               <p aria-live="polite" className={`font-heading leading-none text-primary ${total === null ? "text-3xl lg:text-5xl" : "text-6xl lg:text-7xl"}`}>{affiche}</p>
               {pret ? (
-                <Button className="h-14 px-7 text-lg!" onClick={() => setEtape("vous")}>Continuer</Button>
+                <Button className="h-14 px-7 text-lg!" onClick={() => aller("vous")}>Continuer</Button>
               ) : (
                 <a href={site.agendaActuel} className={buttonVariants({ className: "h-14 px-6 text-lg!" })}>Ouvrir l’agenda</a>
               )}

@@ -62,4 +62,4 @@ Le site n'enregistre aucune donnée des clientes : le formulaire est transmis à
 Le site s'ouvre directement sur la photo d'accueil : le nom en fourrure (`public/your.webp` et `nailsk.webp`) au fond, la femme devant.
 
 `public/photos/allongee.webp` (la femme de l'accueil) et `public/photos/fin.webp` ne sont pas versionnés : le dépôt est public et leur accord n'est pas confirmé. Il faut les ajouter à la main avant la mise en ligne.
-La photo d'accueil a été reconstituée : sur l'image reçue, des lettres la recouvraient. L'original sans lettres serait plus net.
+La photo d'accueil a été reconstituée : sur l'image reçue, des lettres la recouvraient. Elle a ensuite été agrandie avec Real-ESRGAN. L'original sans lettres resterait préférable.

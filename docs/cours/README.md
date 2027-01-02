@@ -152,6 +152,7 @@ Statuts : `vu` · `à revoir` · `acquis`. Mis à jour à chaque fiche.
 | SQL : `ANALYZE TABLE` et statistiques EITS (`PERSISTENT FOR`, InnoDB, quand l'utiliser) | 3 | 2026-12-30 | vu (fiche rédigée, en attente de lecture) ; calibrage SQL toujours sans réponse |
 | Sécurité infra : vCenter VMSA-2026-0012 (CVE-2026-149566), « authentifié » ≠ inoffensif, deux avis à traiter ensemble | 4 | 2026-12-31 | vu (fiche rédigée, en attente de lecture) |
 | Projet : prouver qu'une PR d'agent est redondante (`A..B` / `A...B`, cas PR #54) — fiche courte | 5 | 2027-01-01 | vu (fiche rédigée, en attente de lecture) |
+| Poste de travail : profil temporaire, événement 1511, `ProfileList` et entrées `.bak` | 2/6 | 2027-01-02 | vu (fiche rédigée, en attente de lecture) |
 
 ## Calibrage
 

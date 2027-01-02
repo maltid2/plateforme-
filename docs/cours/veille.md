@@ -8,11 +8,6 @@ Règles : chaque entrée donne ce qui a été **lu à la source** avec URL et da
 
 ---
 
-## 2026-12-23 (mercredi)
-**Fenêtre glissante :** 1 section purgée (2026-12-13).
-**Catalogue CISA (KEV) :** version **2026.12.22**, **1863** entrées (+2 le 12-22). **Aucun ajout d'un éditeur de ta liste.** Ajouts du 12-22 (informatif, avis non lus, échéance 12-25) : **ServiceNow AI Platform** CVE-2026-138442 (réflexion non sûre) ; **Apple iOS et iPadOS** CVE-2026-145459 (injection SQL). Hors liste et hors pile du projet.
-**Rappels :** Cisco ASA/FTD, vCenter, Veeam VSPC, FortiWeb, Zyxel, Mitel MiCollab : échéances KEV passées, à traiter si ce n'est pas fait ; PAN-OS CVE-2026-0342 : correctifs disponibles. **Issue ATLAS :** aucune. **Fiche :** SQL, journal des requêtes lentes.
-
 ## 2026-12-24 (jeudi)
 **Fenêtre glissante :** 1 section purgée (2026-12-14).
 **Catalogue CISA (KEV) :** version **2026.12.23**, **1867** entrées (+4 le 12-23). **Aucun ajout d'un éditeur de ta liste.** Ajouts du 12-23 (informatif, avis non lus, échéance 12-26) : **Quantum CatDV Server** CVE-2026-156441 (authentification manquante) et CVE-2026-156442 (injection SQL) ; **Six Apart Movable Type** CVE-2026-125615 (injection de commandes OS) et CVE-2026-144980. Hors liste et hors pile du projet.
@@ -78,3 +73,9 @@ Règles : chaque entrée donne ce qui a été **lu à la source** avec URL et da
 - **Nouveau, hors liste, avis non lu :** HaloPSA (Halo Service Solutions) **CVE-2026-160777**, ajoutée le 2026-12-31, échéance 2027-01-03. À vérifier seulement si tu utilises HaloPSA.
 - **Rappels, non revérifiés aujourd'hui :** vCenter CVE-2026-149566 (échéance KEV 2027-01-02 ; corrigées 9.1.2.0100 / 9.0.2.0400 / 8.0 U3n) ; SonicWall SMA 1000 CVE-2026-152654 (échéance KEV passée le 12-31 ; avis éditeur toujours non lu) ; Trellix HX Console et PaperCut (échéance 01-02).
 - **Non vérifiés aujourd'hui :** PSIRT des éditeurs, CERT-FR, pannes. **Issue ATLAS :** aucune. **Fiche :** projet, PR #54 redondante (`main` a `next ^16.4.6` depuis `f5295a7`, 2026-11-18).
+
+## 2027-01-02 (samedi)
+**Fenêtre glissante :** 1 section purgée (dates < 2026-12-24).
+**Catalogue CISA (KEV) :** version **2026.12.31**, **1883** entrées, **inchangée** depuis hier (flux lu le 2027-01-02). Aucune nouvelle entrée.
+- **Échéances :** vCenter CVE-2026-149566, Trellix HX Console et PaperCut : **aujourd'hui 2027-01-02** ; HaloPSA CVE-2026-160777 : 2027-01-03 (hors liste, avis non lu). vCenter corrigé : 9.1.2.0100 / 9.0.2.0400 / 8.0 U3n (avis VMSA-2026-0012.1, lu le 12-31).
+- **Non vérifiés aujourd'hui :** PSIRT des éditeurs, CERT-FR, pannes, avis SonicWall (toujours illisible). **Issue ATLAS :** aucune. **Fiche :** poste de travail, profil temporaire / événement 1511.
